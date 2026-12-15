@@ -1,6 +1,7 @@
 name:
   en: Shorten Link (is.gd)
   zh-CN: is.gd 快速生成短链接
+version: "1.0.0"
 identifier: com.flyclip.extension.shorten-link
 description:
   en: Shorten the selected URL using the is.gd API.

@@ -1,6 +1,7 @@
 name:
   en: Link Cleaner
   zh-CN: 链接参数清洗
+version: "1.0.0"
 identifier: com.flyclip.extension.link-cleaner
 description:
   en: Remove tracking query parameters (utm_*, spm, ref, fbclid, etc.) from

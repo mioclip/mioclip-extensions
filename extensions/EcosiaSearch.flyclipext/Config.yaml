@@ -1,6 +1,7 @@
 name:
   en: Ecosia Search
   zh-CN: Ecosia 植树环保搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.ecosia-search
 description:
   en: Search the web with Ecosia, the search engine that plants trees with its

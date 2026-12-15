@@ -1,6 +1,7 @@
 name:
   en: Archive.today Web Snapshot
   zh-CN: Archive.today 网页快照/去墙
+version: "1.0.0"
 identifier: com.flyclip.extension.archive-today
 description:
   en: View or archive web pages on Archive.today (Archive.is), bypassing paywalls

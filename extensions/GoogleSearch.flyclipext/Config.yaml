@@ -4,6 +4,7 @@ name:
 description:
   en: Search the web with Google Search.
   zh-CN: 使用 Google 搜索选中的关键词。
+version: "1.0.0"
 identifier: com.flyclip.extension.google-search
 icon: iconify:simple-icons:google
 options:

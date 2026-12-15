@@ -4,6 +4,7 @@ name:
 description:
   en: Convert between Full-width and Half-width characters.
   zh-CN: 全角标点字符与半角英文字符双向转换。
+version: "1.0.0"
 identifier: com.flyclip.extension.full-half-width
 icon: 全半
 actions:

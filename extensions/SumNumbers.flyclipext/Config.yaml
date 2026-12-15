@@ -1,6 +1,7 @@
 name:
   en: Sum Numbers
   zh-CN: 数字提取与求和
+version: "1.0.0"
 identifier: com.flyclip.extension.sum-numbers
 description:
   en: Find and calculate the sum, average, count, and min/max of all numbers in

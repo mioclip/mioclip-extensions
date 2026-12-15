@@ -1,6 +1,7 @@
 name:
   en: Obsidian Quick Capture
   zh-CN: Obsidian 笔记快速捕获
+version: "1.0.0"
 identifier: com.flyclip.extension.obsidian-capture
 description:
   en: Create a new note or append selected text to your Obsidian knowledge vault

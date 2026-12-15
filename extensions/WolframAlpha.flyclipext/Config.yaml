@@ -1,6 +1,7 @@
 name:
   en: Wolfram|Alpha
   zh-CN: Wolfram|Alpha 计算知识引擎
+version: "1.0.0"
 identifier: com.flyclip.extension.wolfram-alpha
 description:
   en: Calculate expert-level answers using Wolfram Alpha AI and curated knowledge

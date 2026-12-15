@@ -4,6 +4,7 @@ name:
 description:
   en: Ask DeepSeek AI with selected text.
   zh-CN: 发送选中文本给 DeepSeek 深度求索 AI 助手分析。
+version: "1.0.0"
 identifier: com.flyclip.extension.deepseek
 icon: DS
 actions:

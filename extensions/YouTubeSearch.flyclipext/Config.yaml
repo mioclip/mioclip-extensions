@@ -4,6 +4,7 @@ name:
 description:
   en: Search videos on YouTube.
   zh-CN: 在 YouTube 上搜索全球精彩视频。
+version: "1.0.0"
 identifier: com.flyclip.extension.youtube-search
 icon: iconify:simple-icons:youtube
 actions:

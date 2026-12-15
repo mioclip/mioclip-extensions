@@ -4,6 +4,7 @@ name:
 description:
   en: Sort lines ascending, descending, or remove duplicate lines.
   zh-CN: 多行文本升序、降序排序与行去重。
+version: "1.0.0"
 identifier: com.flyclip.extension.sort-lines
 icon: AZ
 options:

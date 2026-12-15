@@ -1,6 +1,7 @@
 name:
   en: ROT13 Cipher
   zh-CN: ROT13 密文转换
+version: "1.0.0"
 identifier: com.flyclip.extension.rot13
 description:
   en: Apply or decode the classic ROT13 Caesar cipher on English text.

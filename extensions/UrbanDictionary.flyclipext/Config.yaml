@@ -4,6 +4,7 @@ name:
 description:
   en: Look up slang and idioms on Urban Dictionary.
   zh-CN: 在 Urban Dictionary 查询英语流行俚语与俗语含义。
+version: "1.0.0"
 identifier: com.flyclip.extension.urban-dictionary
 icon: UD
 actions:

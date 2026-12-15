@@ -1,6 +1,7 @@
 name:
   en: Convert Currency
   zh-CN: 汇率查询与换算
+version: "1.0.0"
 identifier: com.flyclip.extension.convert-currency
 description:
   en: Quickly query currency exchange rates and convert amounts on Google Finance

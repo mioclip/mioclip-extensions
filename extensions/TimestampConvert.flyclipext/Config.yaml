@@ -4,6 +4,7 @@ name:
 description:
   en: Convert Unix epoch timestamps to local date-time strings.
   zh-CN: Unix 时间戳转换为本地日期时间，或获取当前秒级时间戳。
+version: "1.0.0"
 identifier: com.flyclip.extension.timestamp-converter
 icon: ⏱️
 actions:

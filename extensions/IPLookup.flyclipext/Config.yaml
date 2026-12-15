@@ -4,6 +4,7 @@ name:
 description:
   en: Query IP address geolocation and WHOIS info.
   zh-CN: 查询 IP 地址的地理位置、归属地与网络 ASN 信息。
+version: "1.0.0"
 identifier: com.flyclip.extension.ip-lookup
 icon: IP
 options:

@@ -4,6 +4,7 @@ name:
 description:
   en: Look up words in Youdao Dictionary.
   zh-CN: 有道词典划词查词与权威翻译释义。
+version: "1.0.0"
 identifier: com.flyclip.extension.youdao-dict
 icon: 有道
 actions:

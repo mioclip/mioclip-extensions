@@ -1,6 +1,7 @@
 name:
   en: X (Twitter) Search
   zh-CN: X (Twitter) 动态搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.twitter-search
 description:
   en: Search real-time tweets, users, and hashtags on X (Twitter).

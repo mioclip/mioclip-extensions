@@ -1,6 +1,7 @@
 name:
   en: Startpage Search
   zh-CN: Startpage 匿名搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.startpage-search
 description:
   en: Search with Google search results with total privacy protection.

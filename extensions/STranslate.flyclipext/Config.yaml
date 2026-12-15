@@ -4,6 +4,7 @@ name:
 description:
   en: Trigger Windows open-source STranslate tool for deep translation.
   zh-CN: 通过本地服务或命令行调用 Windows 开源神器 STranslate 进行即时翻译。
+version: "1.0.0"
 identifier: com.flyclip.extension.stranslate
 icon: ST
 platforms: [windows] # 明确标记 Windows 平台，方便多设备 WebDAV 同步时按需启用

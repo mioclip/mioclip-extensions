@@ -1,6 +1,7 @@
 name:
   en: Medium Search
   zh-CN: Medium 博客文章搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.medium-search
 description:
   en: Search in-depth technical blogs and stories on Medium.

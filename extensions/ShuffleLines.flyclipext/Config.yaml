@@ -1,6 +1,7 @@
 name:
   en: Shuffle Lines
   zh-CN: 随机打乱多行
+version: "1.0.0"
 identifier: com.flyclip.extension.shuffle-lines
 description:
   en: Randomize the order of selected lines using the Fisher-Yates algorithm.

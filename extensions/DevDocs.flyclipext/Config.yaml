@@ -1,6 +1,7 @@
 name:
   en: DevDocs API Docs
   zh-CN: DevDocs 开发文档
+version: "1.0.0"
 identifier: com.flyclip.extension.devdocs
 description:
   en: Instant search across multiple API documentations in a single fast interface.

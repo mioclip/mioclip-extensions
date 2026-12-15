@@ -1,6 +1,7 @@
 name:
   en: Goodreads Book Search
   zh-CN: Goodreads 读书与书评
+version: "1.0.0"
 identifier: com.flyclip.extension.goodreads
 description:
   en: Find books, book reviews, quotes, and author pages on Goodreads.

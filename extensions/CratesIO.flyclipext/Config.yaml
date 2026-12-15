@@ -1,6 +1,7 @@
 name:
   en: Crates.io Rust Crates
   zh-CN: Crates.io Rust 包搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.crates-io
 description:
   en: Search Rust packages and libraries on Crates.io.

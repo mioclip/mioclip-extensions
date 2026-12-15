@@ -1,6 +1,7 @@
 name:
   en: Xiaohongshu (RED)
   zh-CN: 小红书搜索与直达
+version: "1.0.0"
 identifier: com.flyclip.extension.xiaohongshu
 description:
   en: Search lifestyle, shopping notes and travel guides on Xiaohongshu (RED).

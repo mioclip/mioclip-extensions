@@ -4,6 +4,7 @@ name:
 description:
   en: Translate selected text with Google Translate worldwide.
   zh-CN: 使用 Google 翻译选中文本，支持多站点切换与目标语言设定。
+version: "1.0.0"
 identifier: com.flyclip.extension.google-translate
 icon: iconify:simple-icons:googletranslate
 options:

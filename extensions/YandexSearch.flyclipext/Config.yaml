@@ -1,6 +1,7 @@
 name:
   en: Yandex Search
   zh-CN: Yandex 搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.yandex-search
 description:
   en: Search the web with Yandex, the leading Eastern European search engine.

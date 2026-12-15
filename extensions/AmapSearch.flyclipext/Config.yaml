@@ -1,6 +1,7 @@
 name:
   en: Amap (AutoNavi Maps)
   zh-CN: 高德地图位置搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.amap-search
 description:
   en: Search addresses and locations across China on Amap (AutoNavi).

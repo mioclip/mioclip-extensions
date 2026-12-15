@@ -1,6 +1,7 @@
 name:
   en: CyberChef
   zh-CN: CyberChef 数据分析工具
+version: "1.0.0"
 identifier: com.flyclip.extension.cyberchef
 description:
   en: Send selected text directly into the CyberChef Cyber Swiss Army Knife for

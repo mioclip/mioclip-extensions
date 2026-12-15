@@ -4,6 +4,7 @@ name:
 description:
   en: Search with Baidu Search Engine.
   zh-CN: 使用百度搜索选中的关键词。
+version: "1.0.0"
 identifier: com.flyclip.extension.baidu-search
 icon: iconify:simple-icons:baidu
 actions:

@@ -4,6 +4,7 @@ name:
 description:
   en: Prettify or minify JSON text in place.
   zh-CN: JSON 格式化美化排版或单行压缩。
+version: "1.0.0"
 identifier: com.flyclip.extension.json-formatter
 icon: "{}"
 actions:

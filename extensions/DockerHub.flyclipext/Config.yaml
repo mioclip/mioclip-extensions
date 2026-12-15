@@ -1,6 +1,7 @@
 name:
   en: Docker Hub
   zh-CN: Docker Hub 容器镜像搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.dockerhub
 description:
   en: Search official and community Docker container images on Docker Hub.

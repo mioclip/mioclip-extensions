@@ -1,6 +1,7 @@
 name:
   en: PyPI Python Packages
   zh-CN: PyPI Python 包搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.pypi-search
 description:
   en: Search Python packages and modules on the Python Package Index (PyPI).

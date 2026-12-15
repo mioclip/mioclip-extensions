@@ -4,6 +4,7 @@ name:
 description:
   en: Search products on JD.com.
   zh-CN: 在京东商城搜索选中的商品与数码好物。
+version: "1.0.0"
 identifier: com.flyclip.extension.jd-search
 icon: iconify:simple-icons:jd
 actions:

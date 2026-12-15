@@ -4,6 +4,7 @@ name:
 description:
   en: Percent-encode and decode URL parameters.
   zh-CN: URL 百分号编码与反向解码。
+version: "1.0.0"
 identifier: com.flyclip.extension.url-encode
 icon: "%20"
 actions:

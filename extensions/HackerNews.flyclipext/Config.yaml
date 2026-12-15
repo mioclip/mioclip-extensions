@@ -1,6 +1,7 @@
 name:
   en: Hacker News Search
   zh-CN: Hacker News 技术热点搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.hackernews-search
 description:
   en: Search stories, comments, and tech startup discussions on Hacker News.

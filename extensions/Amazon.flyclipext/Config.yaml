@@ -4,6 +4,7 @@ name:
 description:
   en: Search Amazon worldwide with site selection.
   zh-CN: 在全球 Amazon 亚马逊商城（美/中/日/英/德）搜索商品。
+version: "1.0.0"
 identifier: com.flyclip.extension.amazon
 icon: iconify:simple-icons:amazon
 options:

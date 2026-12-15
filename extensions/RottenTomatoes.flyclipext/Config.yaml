@@ -1,6 +1,7 @@
 name:
   en: Rotten Tomatoes
   zh-CN: 烂番茄影视评分
+version: "1.0.0"
 identifier: com.flyclip.extension.rotten-tomatoes
 description:
   en: Search movie and TV show ratings and tomatometer scores on Rotten Tomatoes.

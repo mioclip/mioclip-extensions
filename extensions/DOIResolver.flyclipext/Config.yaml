@@ -1,6 +1,7 @@
 name:
   en: DOI Resolver
   zh-CN: DOI 数字文献解析
+version: "1.0.0"
 identifier: com.flyclip.extension.doi-resolver
 description:
   en: Resolve Digital Object Identifier (DOI) strings and jump directly to the

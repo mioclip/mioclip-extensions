@@ -4,6 +4,7 @@ name:
 description:
   en: Convert text between UPPER, lower, Title, camelCase, snake_case, kebab-case.
   zh-CN: 全能大小写命名风格转换（大写/小写/词首/小驼峰/下划线/连字符）。
+version: "1.0.0"
 identifier: com.flyclip.extension.case-converter
 icon: Aa
 actions:

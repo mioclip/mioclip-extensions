@@ -1,6 +1,7 @@
 name:
   en: eBay Global Marketplace
   zh-CN: eBay 跨境商品搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.ebay-search
 description:
   en: Search auctions and buy-it-now products worldwide on eBay.

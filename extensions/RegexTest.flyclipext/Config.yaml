@@ -4,6 +4,7 @@ name:
 description:
   en: Test and debug regular expressions in Regex101.
   zh-CN: 在 Regex101 中测试并分析正则表达式。
+version: "1.0.0"
 identifier: com.flyclip.extension.regex101
 icon: ".*"
 options:

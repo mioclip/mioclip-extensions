@@ -1,6 +1,7 @@
 name:
   en: Brave Search
   zh-CN: Brave 隐私搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.brave-search
 description:
   en: Search the web privately using Brave independent search engine index.

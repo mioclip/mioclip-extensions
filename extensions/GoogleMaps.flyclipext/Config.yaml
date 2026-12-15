@@ -1,6 +1,7 @@
 name:
   en: Google Maps
   zh-CN: Google 地图位置搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.google-maps
 description:
   en: Search addresses, locations, and directions on Google Maps.

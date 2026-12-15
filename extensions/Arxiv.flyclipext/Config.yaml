@@ -1,6 +1,7 @@
 name:
   en: arXiv Research Papers
   zh-CN: arXiv 预印本学术搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.arxiv-search
 description:
   en: Search open access research papers in AI, computer science, physics,

@@ -1,6 +1,7 @@
 name:
   en: Kagi Search
   zh-CN: Kagi 高级无广告搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.kagi-search
 description:
   en: Fast, private, and ad-free search powered by Kagi.

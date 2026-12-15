@@ -1,0 +1,16 @@
+name:
+  en: Send Email
+  zh-CN: 发邮件
+description:
+  en: Compose a message to the selected email address in your default mail app.
+  zh-CN: 选中邮箱地址后，在默认邮件应用中撰写邮件。
+version: "1.0.0"
+identifier: com.flyclip.extension.send-email
+icon: mail
+actions:
+  - title:
+      en: Send Email
+      zh-CN: 发邮件
+    icon: mail
+    command: mail
+    requirements: [email]

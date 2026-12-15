@@ -4,6 +4,7 @@ name:
 description:
   en: Evaluate math expressions instantly (e.g. 128*1024, (50+20)/3).
   zh-CN: 即时计算选中的数学表达式并显示结果。
+version: "1.0.0"
 identifier: com.flyclip.extension.calculate
 icon: "=?"
 actions:

@@ -4,6 +4,7 @@ name:
 description:
   en: Translate text with Baidu Translate.
   zh-CN: 使用百度翻译引擎翻译选中文本。
+version: "1.0.0"
 identifier: com.flyclip.extension.baidu-translate
 icon: iconify:simple-icons:baidu
 options:

@@ -4,6 +4,7 @@ name:
 description:
   en: Search Wikipedia encyclopedia in multiple languages.
   zh-CN: 在维基百科中搜索选中文本词条。
+version: "1.0.0"
 identifier: com.flyclip.extension.wikipedia
 icon: iconify:simple-icons:wikipedia
 options:

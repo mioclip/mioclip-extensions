@@ -4,6 +4,7 @@ name:
 description:
   en: High-accuracy neural machine translation with DeepL.
   zh-CN: 使用 DeepL 神经网络高质量翻译选中文本。
+version: "1.0.0"
 identifier: com.flyclip.extension.deepl-translate
 icon: iconify:simple-icons:deepl
 options:

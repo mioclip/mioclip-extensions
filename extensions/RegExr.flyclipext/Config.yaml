@@ -1,6 +1,7 @@
 name:
   en: RegExr
   zh-CN: RegExr 正则测试与解释
+version: "1.0.0"
 identifier: com.flyclip.extension.regexr
 description:
   en: Open regex pattern on RegExr with real-time matching and explanation.

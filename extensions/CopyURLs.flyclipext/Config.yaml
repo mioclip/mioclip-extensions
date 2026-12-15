@@ -1,6 +1,7 @@
 name:
   en: Copy URLs
   zh-CN: 提取所有网址
+version: "1.0.0"
 identifier: com.flyclip.extension.copy-urls
 description:
   en: Extract and copy only URL links found in selected text to clipboard as a

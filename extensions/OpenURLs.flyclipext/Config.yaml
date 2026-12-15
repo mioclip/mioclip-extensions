@@ -1,6 +1,7 @@
 name:
   en: Open URLs
   zh-CN: 批量打开链接
+version: "1.0.0"
 identifier: com.flyclip.extension.open-urls
 description:
   en: Extract all web URLs from selected text and open them simultaneously in your

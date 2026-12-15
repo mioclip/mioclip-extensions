@@ -1,6 +1,7 @@
 name:
   en: Save to Pocket
   zh-CN: Pocket 稍后读
+version: "1.0.0"
 identifier: com.flyclip.extension.pocket-save
 description:
   en: Save the selected URL to Pocket for comfortable offline reading.

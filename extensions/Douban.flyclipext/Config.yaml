@@ -4,6 +4,7 @@ name:
 description:
   en: Search movies, books, and music on Douban.
   zh-CN: 在豆瓣搜索高分电影、热门图书与音乐条目。
+version: "1.0.0"
 identifier: com.flyclip.extension.douban-search
 icon: iconify:simple-icons:douban
 options:

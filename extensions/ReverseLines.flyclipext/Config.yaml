@@ -1,6 +1,7 @@
 name:
   en: Reverse Lines
   zh-CN: 多行倒序排列
+version: "1.0.0"
 identifier: com.flyclip.extension.reverse-lines
 description:
   en: Reverse the order of selected lines (bottom to top).

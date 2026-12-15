@@ -4,6 +4,7 @@ name:
 description:
   en: Send selected text to Anthropic Claude AI.
   zh-CN: 发送选中文本给 Anthropic Claude 对话交互。
+version: "1.0.0"
 identifier: com.flyclip.extension.claude
 icon: iconify:simple-icons:anthropic
 actions:

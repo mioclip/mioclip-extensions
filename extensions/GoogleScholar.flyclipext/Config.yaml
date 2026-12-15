@@ -1,6 +1,7 @@
 name:
   en: Google Scholar
   zh-CN: Google 学术搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.google-scholar
 description:
   en: Search peer-reviewed papers, theses, books, abstracts and court opinions on

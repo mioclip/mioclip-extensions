@@ -4,6 +4,7 @@ name:
 description:
   en: Search questions and discussions on Zhihu.
   zh-CN: 在知乎搜索相关问题、高赞回答与专栏文章。
+version: "1.0.0"
 identifier: com.flyclip.extension.zhihu-search
 icon: iconify:simple-icons:zhihu
 actions:

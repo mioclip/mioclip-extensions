@@ -4,6 +4,7 @@ name:
 description:
   en: Join multi-line text into a single line with custom delimiters.
   zh-CN: 多行合并为单行，支持指定逗号、空格、分号等分隔符。
+version: "1.0.0"
 identifier: com.flyclip.extension.join-lines
 icon: ->
 options:

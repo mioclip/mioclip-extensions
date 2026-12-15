@@ -4,6 +4,7 @@ name:
 description:
   en: Collapse duplicate spaces or strip all whitespace characters.
   zh-CN: 消除所有多余空格或压缩连续空白字符。
+version: "1.0.0"
 identifier: com.flyclip.extension.remove-spaces
 icon: "␣"
 actions:

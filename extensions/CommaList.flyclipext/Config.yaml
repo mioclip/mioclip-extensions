@@ -1,6 +1,7 @@
 name:
   en: Comma List
   zh-CN: 逗号列表与换行互转
+version: "1.0.0"
 identifier: com.flyclip.extension.comma-list
 description:
   en: Split comma/semicolon separated items into multiple lines, or merge multiple

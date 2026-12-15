@@ -1,6 +1,7 @@
 name:
   en: OpenStreetMap
   zh-CN: OpenStreetMap 开放地图
+version: "1.0.0"
 identifier: com.flyclip.extension.openstreetmap
 description:
   en: Search geographical locations on OpenStreetMap, the free wiki world map.

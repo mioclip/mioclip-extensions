@@ -1,6 +1,7 @@
 name:
   en: npm Package Search
   zh-CN: npm 开源包搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.npm-search
 description:
   en: Search Node.js / JavaScript packages on npmjs.com.

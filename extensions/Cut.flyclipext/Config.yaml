@@ -4,6 +4,7 @@ name:
 description:
   en: Cut selected text to clipboard.
   zh-CN: 剪切所选文本到剪贴板。
+version: "1.0.0"
 identifier: com.flyclip.extension.cut
 icon: scissors
 actions:

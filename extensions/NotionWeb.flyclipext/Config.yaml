@@ -1,6 +1,7 @@
 name:
   en: Notion Search
   zh-CN: Notion 工作区搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.notion-search
 description:
   en: Open and search inside your Notion workspace.

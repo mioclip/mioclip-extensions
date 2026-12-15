@@ -1,6 +1,7 @@
 name:
   en: Reddit Search
   zh-CN: Reddit 社区讨论搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.reddit-search
 description:
   en: Search community posts and discussions on Reddit.

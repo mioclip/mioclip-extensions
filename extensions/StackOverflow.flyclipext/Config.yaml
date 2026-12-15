@@ -1,6 +1,7 @@
 name:
   en: Stack Overflow
   zh-CN: Stack Overflow 编程问答
+version: "1.0.0"
 identifier: com.flyclip.extension.stackoverflow
 description:
   en: Search coding questions and solutions on Stack Overflow.

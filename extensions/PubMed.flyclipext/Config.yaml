@@ -1,6 +1,7 @@
 name:
   en: PubMed
   zh-CN: PubMed 医学文献检索
+version: "1.0.0"
 identifier: com.flyclip.extension.pubmed
 description:
   en: Search biomedical and life sciences journal literature at the National

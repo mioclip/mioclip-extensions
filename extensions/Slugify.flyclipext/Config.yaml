@@ -1,6 +1,7 @@
 name:
   en: Slugify
   zh-CN: URL 别名化 (Slug)
+version: "1.0.0"
 identifier: com.flyclip.extension.slugify
 description:
   en: Convert text into a URL-friendly, lowercase, hyphen-separated slug.

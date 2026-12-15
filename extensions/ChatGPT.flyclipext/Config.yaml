@@ -4,6 +4,7 @@ name:
 description:
   en: Ask ChatGPT or analyze text with OpenAI.
   zh-CN: 快速将选中文本发送给 ChatGPT 进行提问或智能分析。
+version: "1.0.0"
 identifier: com.flyclip.extension.chatgpt
 icon: iconify:simple-icons:openai
 actions:

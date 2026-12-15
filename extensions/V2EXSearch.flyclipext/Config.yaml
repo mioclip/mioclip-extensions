@@ -1,6 +1,7 @@
 name:
   en: V2EX Community
   zh-CN: V2EX 程序员社区搜索
+version: "1.0.0"
 identifier: com.flyclip.extension.v2ex-search
 description:
   en: Search discussions and questions on V2EX developer community.

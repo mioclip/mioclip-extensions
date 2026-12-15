@@ -1,6 +1,7 @@
 name:
   en: PoorText (Plain Text)
   zh-CN: 纯文本脱色/去样式
+version: "1.0.0"
 identifier: com.flyclip.extension.poor-text
 description:
   en: Strip all HTML markup, rich text styling, and trailing whitespace, returning

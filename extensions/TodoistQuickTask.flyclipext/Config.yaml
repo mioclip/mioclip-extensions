@@ -1,6 +1,7 @@
 name:
   en: Todoist Add Task
   zh-CN: Todoist 快速添加待办
+version: "1.0.0"
 identifier: com.flyclip.extension.todoist-task
 description:
   en: Add the selected text as a new task in Todoist web app.

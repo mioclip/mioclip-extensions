@@ -4,6 +4,7 @@ name:
 description:
   en: Calculate MD5 and SHA-256 hashes of selected text.
   zh-CN: 快速计算文本的 MD5 与 SHA-256 哈希值。
+version: "1.0.0"
 identifier: com.flyclip.extension.hash-generator
 icon: "#"
 options:
