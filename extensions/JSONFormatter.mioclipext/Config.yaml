@@ -1,0 +1,33 @@
+name:
+  en: JSON Formatter
+  zh-CN: JSON 格式化
+description:
+  en: Prettify or minify JSON text in place.
+  zh-CN: JSON 格式化美化排版或单行压缩。
+version: "1.0.0"
+identifier: com.mioclip.extension.json-formatter
+icon: "{}"
+actions:
+  - title: 格式化 JSON
+    identifier: format
+    javascript: |
+      try {
+        const obj = JSON.parse(mioclip.input.text);
+        return JSON.stringify(obj, null, 2);
+      } catch (e) {
+        return "[JSON 解析失败: 语法格式有误]";
+      }
+    requirements: [text]
+    after: paste-result
+
+  - title: 压缩 JSON
+    identifier: minify
+    javascript: |
+      try {
+        const obj = JSON.parse(mioclip.input.text);
+        return JSON.stringify(obj);
+      } catch (e) {
+        return "[JSON 解析失败: 语法格式有误]";
+      }
+    requirements: [text]
+    after: paste-result

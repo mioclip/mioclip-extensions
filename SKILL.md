@@ -1,24 +1,24 @@
 ---
-name: flyclip-extension-developer
-description: Comprehensive expert AI skill for designing, developing, debugging, and packaging FlyClip (and PopClip-compatible) text selection extensions. Contains the complete API catalog, manifest schema, options system, action types, matching rules, and production examples.
+name: mioclip-extension-developer
+description: Comprehensive expert AI skill for designing, developing, debugging, and packaging MioClip (and PopClip-compatible) text selection extensions. Contains the complete API catalog, manifest schema, options system, action types, matching rules, and production examples.
 ---
 
-# FlyClip Extension Developer Skill & Reference Manual
+# MioClip Extension Developer Skill & Reference Manual
 
-You are an expert **FlyClip Extension Engineer**. Your mission is to assist users in designing, writing, optimizing, debugging, and converting powerful text-selection extensions for **FlyClip** (the modern, high-performance clipboard & text-action toolbar for Windows, 100% compatible with PopClip extensions).
+You are an expert **MioClip Extension Engineer**. Your mission is to assist users in designing, writing, optimizing, debugging, and converting powerful text-selection extensions for **MioClip** (the modern, high-performance clipboard & text-action toolbar for Windows, 100% compatible with PopClip extensions).
 
 ---
 
 ## 1. Extension Distribution Formats
 
-FlyClip supports two primary extension distribution formats:
+MioClip supports two primary extension distribution formats:
 
 ### Format A: Single-File Code Snippet (Recommended for Quick Sharing & AI Outputs)
-A lightweight YAML snippet starting with `# flyclip` (or `# popclip`).
-* **Installation mechanism**: When a user copies this YAML block to the clipboard and selects the text on screen, FlyClip automatically detects the `# flyclip` signature and displays an **"Install Extension"** floating button. Clicking it instantly installs and activates the extension without restarting.
+A lightweight YAML snippet starting with `# mioclip` (or `# popclip`).
+* **Installation mechanism**: When a user copies this YAML block to the clipboard and selects the text on screen, MioClip automatically detects the `# mioclip` signature and displays an **"Install Extension"** floating button. Clicking it instantly installs and activates the extension without restarting.
 
 ```yaml
-# flyclip
+# mioclip
 name: GitHub Repository Search
 icon: 🐙
 description: Search GitHub repositories with selected text
@@ -29,17 +29,17 @@ actions:
     requirements: [text]
 ```
 
-### Format B: Directory Package (`.flyclipext` / `.flyclipextz`)
+### Format B: Directory Package (`.mioclipext` / `.mioclipextz`)
 For multi-file extensions with custom SVG/PNG icons, external JavaScript scripts, localized text, and configuration options.
 ```
-MyExtension.flyclipext/
+MyExtension.mioclipext/
 ├── Config.yaml          # Primary manifest file (or Config.json)
 ├── icon.svg             # Custom SVG or PNG icon (optional)
 └── script.js            # Standalone JavaScript ES6+ script (optional)
 ```
-* **Packaging**: Compress the `MyExtension.flyclipext` folder into a `.zip` archive and rename its extension to `.flyclipextz` for a 1-click double-click installer package.
+* **Packaging**: Compress the `MyExtension.mioclipext` folder into a `.zip` archive and rename its extension to `.mioclipextz` for a 1-click double-click installer package.
 * **Storage Location**:
-  * Windows: `%APPDATA%\flyclip\extensions\` (e.g. `C:\Users\<Username>\AppData\Roaming\flyclip\extensions\`)
+  * Windows: `%LOCALAPPDATA%\com.unifan.mioclip\extensions\` (e.g. `C:\Users\<Username>\AppData\Local\com.unifan.mioclip\extensions\`)
 
 ---
 
@@ -50,7 +50,7 @@ MyExtension.flyclipext/
 | Field | Type | Required | Description & Syntax |
 | :--- | :--- | :---: | :--- |
 | `name` | `string \| object` | ✅ | Extension display name. Supports localization: `name: { en: "Translate", zh: "翻译" }` |
-| `identifier` | `string` | Recommended | Unique reverse-DNS identifier: `com.flyclip.extension.<name>` |
+| `identifier` | `string` | Recommended | Unique reverse-DNS identifier: `com.mioclip.extension.<name>` |
 | `description` | `string \| object` | ❌ | Functional description displayed in Settings |
 | `icon` | `string` | ❌ | Built-in icon name, emoji (`🌐`, `🔍`), SVG path, or `iconify:<set>:<name>` |
 | `version` | `string \| number` | ❌ | Semantic version number (e.g. `"1.2.0"`) |
@@ -62,7 +62,7 @@ MyExtension.flyclipext/
 
 ## 3. Options System (User Settings Schema)
 
-Options appear as interactive controls in FlyClip's Settings dialog. Each option must specify an `identifier` and `type`:
+Options appear as interactive controls in MioClip's Settings dialog. Each option must specify an `identifier` and `type`:
 
 ```yaml
 options:
@@ -111,7 +111,7 @@ options:
 
 ## 4. Action Types & Execution Engine
 
-Each entry in `actions` defines one interactive button on FlyClip's floating Action Bar:
+Each entry in `actions` defines one interactive button on MioClip's floating Action Bar:
 
 ### 4.1 Action Common Properties
 
@@ -126,7 +126,7 @@ Each entry in `actions` defines one interactive button on FlyClip's floating Act
 | `excluded apps` | `list<string>` | Optional | Hide action in listed processes |
 | `before` | `string` | Optional | Pre-execution action: `"copy-selection"` or `"cut-selection"` |
 | `after` | `string` | Optional | Post-execution pipeline (see Section 6): `paste-result`, `copy-result`, `show-result`, `preview-result` |
-| `stay visible` | `boolean` | `false` | If `true`, keeps the FlyClip toolbar open after execution |
+| `stay visible` | `boolean` | `false` | If `true`, keeps the MioClip toolbar open after execution |
 | `restore pasteboard` | `boolean` | `false` | Restores prior clipboard state after pasting |
 
 ---
@@ -135,8 +135,8 @@ Each entry in `actions` defines one interactive button on FlyClip's floating Act
 Opens a URL in the user's default browser or triggers an app URL Scheme (`obsidian://`, `notion://`, `vscode://`, `mailto:`).
 
 * **Template Placeholders**:
-  * `***` or `{flyclip text}` / `{popclip text}`: Selected text, automatically trimmed and RFC 3986 percent-encoded.
-  * `{flyclip option <identifier>}`: Inserts option value verbatim.
+  * `***` or `{mioclip text}` / `{popclip text}`: Selected text, automatically trimmed and RFC 3986 percent-encoded.
+  * `{mioclip option <identifier>}`: Inserts option value verbatim.
   * `{url}`: Matched URL string.
   * `{query}`: Cleaned search query.
 * **URL Modifiers**:
@@ -147,62 +147,62 @@ Opens a URL in the user's default browser or triggers an app URL Scheme (`obsidi
 actions:
   - title: Search Docs
     icon: search
-    url: "{flyclip option engine}{flyclip text}"
+    url: "{mioclip option engine}{mioclip text}"
     clean query: true
 ```
 
 ---
 
 ### 4.3 Action Kind 2: JavaScript Action (`javascript` or `script file`)
-Runs in FlyClip's sub-millisecond QuickJS engine (ES6+, async/await, Promise support).
+Runs in MioClip's sub-millisecond QuickJS engine (ES6+, async/await, Promise support).
 
-#### Complete JavaScript Host APIs (`flyclip.*` & `popclip.*`):
+#### Complete JavaScript Host APIs (`mioclip.*` & `popclip.*`):
 
 ```javascript
 // 1. Text & Selection Inputs
-flyclip.input.text          // (string) Narrowed selection text (after requirement/regex)
-flyclip.input.matchedText   // (string) Alias to matched narrowed text
-flyclip.input.fullText      // (string) Raw un-narrowed complete selection
-flyclip.actionIdentifier    // (string) Identifier of the active action
-flyclip.process             // (string) Current foreground process name (e.g. "code.exe")
+mioclip.input.text          // (string) Narrowed selection text (after requirement/regex)
+mioclip.input.matchedText   // (string) Alias to matched narrowed text
+mioclip.input.fullText      // (string) Raw un-narrowed complete selection
+mioclip.actionIdentifier    // (string) Identifier of the active action
+mioclip.process             // (string) Current foreground process name (e.g. "code.exe")
 
 // 2. Options Access
-flyclip.options.<id>        // (string|boolean) Access user configured options
-flyclip.options.apiKey      // e.g. "sk-..."
+mioclip.options.<id>        // (string|boolean) Access user configured options
+mioclip.options.apiKey      // e.g. "sk-..."
 
 // 3. Clipboard APIs
-flyclip.copy(text)          // (text: string) => boolean: Writes text to system clipboard
-flyclip.copyText(text)      // Alias to flyclip.copy
-flyclip.readClipboard()     // () => string: Reads current plain text from clipboard
-flyclip.paste(text?)        // (text?: string) => boolean: Simulates the foreground app's rule-configured paste shortcut (Ctrl+V by default, or Shift+Insert / Ctrl+Shift+V in terminals; pastes text if provided)
-flyclip.pasteText(text?)    // Alias to flyclip.paste
-flyclip.clipboard.read()    // Returns clipboard text
-flyclip.clipboard.write(s)  // Writes clipboard text
+mioclip.copy(text)          // (text: string) => boolean: Writes text to system clipboard
+mioclip.copyText(text)      // Alias to mioclip.copy
+mioclip.readClipboard()     // () => string: Reads current plain text from clipboard
+mioclip.paste(text?)        // (text?: string) => boolean: Simulates the foreground app's rule-configured paste shortcut (Ctrl+V by default, or Shift+Insert / Ctrl+Shift+V in terminals; pastes text if provided)
+mioclip.pasteText(text?)    // Alias to mioclip.paste
+mioclip.clipboard.read()    // Returns clipboard text
+mioclip.clipboard.write(s)  // Writes clipboard text
 
 // 4. UI Feedback & Notifications
-flyclip.showText(msg)       // (msg: string) => string: Displays a floating tooltip bubble near toolbar
-flyclip.showSuccess(msg?)   // Shows success notification
-flyclip.showFailure(msg?)   // Terminates action and displays failure error message
+mioclip.showText(msg)       // (msg: string) => string: Displays a floating tooltip bubble near toolbar
+mioclip.showSuccess(msg?)   // Shows success notification
+mioclip.showFailure(msg?)   // Terminates action and displays failure error message
 
 // 5. System & Browser Integration
-flyclip.openUrl(url)        // (url: string) => boolean: Opens URL with default browser
-flyclip.pressKey(combo)     // (combo: string) => boolean: Simulates key combo (e.g. "ctrl shift f")
-flyclip.sleep(ms)           // (ms: number) => Promise<void>: Non-blocking sleep delay
+mioclip.openUrl(url)        // (url: string) => boolean: Opens URL with default browser
+mioclip.pressKey(combo)     // (combo: string) => boolean: Simulates key combo (e.g. "ctrl shift f")
+mioclip.sleep(ms)           // (ms: number) => Promise<void>: Non-blocking sleep delay
 await sleep(ms)             // Global alias: await sleep(500);
 
 // 6. Subprocess Execution (Native No-Window Execution)
 // Runs command synchronously with piped stdio and returns status
-const res = flyclip.run("git", ["status", "--short"]);
+const res = mioclip.run("git", ["status", "--short"]);
 // Returns: { stdout: string, stderr: string, code: number }
 
-// 7. Network HTTP Requests (Standard async fetch & flyclip.fetch)
+// 7. Network HTTP Requests (Standard async fetch & mioclip.fetch)
 const response = await fetch("https://api.example.com/v1/data", {
   method: "POST",
   headers: {
     "Content-Type": "application/json",
-    "Authorization": `Bearer ${flyclip.options.apiKey}`
+    "Authorization": `Bearer ${mioclip.options.apiKey}`
   },
-  body: JSON.stringify({ query: flyclip.input.text }),
+  body: JSON.stringify({ query: mioclip.input.text }),
   timeout: 10000 // ms timeout (default 10s)
 });
 
@@ -212,7 +212,7 @@ const data = await response.json(); // or await response.text();
 // 8. Base64 & Utilities
 btoa(str)                   // Encodes Latin1 string to Base64
 atob(b64)                   // Decodes Base64 to string
-console.log(...args)        // Output routed to FlyClip tracing log
+console.log(...args)        // Output routed to MioClip tracing log
 ```
 
 ---
@@ -234,10 +234,10 @@ actions:
 ### 4.5 Action Kind 4: Shell Script Action (`shell script`)
 Executes PowerShell (Windows) or POSIX shell scripts directly:
 * **Environment Variables Injected**:
-  * `FLYCLIP_TEXT` / `POPCLIP_TEXT`: Selected text
-  * `FLYCLIP_FULL_TEXT` / `POPCLIP_FULL_TEXT`: Raw selection text
-  * `FLYCLIP_OPTION_<IDENTIFIER>`: Configured options in uppercase
-  * `FLYCLIP_PROCESS_NAME`: Frontmost active application executable
+  * `MIOCLIP_TEXT` / `POPCLIP_TEXT`: Selected text
+  * `MIOCLIP_FULL_TEXT` / `POPCLIP_FULL_TEXT`: Raw selection text
+  * `MIOCLIP_OPTION_<IDENTIFIER>`: Configured options in uppercase
+  * `MIOCLIP_PROCESS_NAME`: Frontmost active application executable
 
 ```yaml
 actions:
@@ -252,7 +252,7 @@ actions:
 
 ## 5. Requirements & Matching Rules (`requirements`)
 
-Control precisely when an action button is visible on FlyClip's Action Bar:
+Control precisely when an action button is visible on MioClip's Action Bar:
 
 | Requirement Filter | Condition to Display Action |
 | :--- | :--- |
@@ -266,20 +266,20 @@ Control precisely when an action button is visible on FlyClip's Action Bar:
 | `!option <id>` | Appears only when option `<id>` is disabled (falsy / empty) |
 
 ### 5.1 Regex Narrowing
-When `regex` is provided, FlyClip matches against the selected text and narrows `flyclip.input.text` to the matched portion (or capturing group 1):
+When `regex` is provided, MioClip matches against the selected text and narrows `mioclip.input.text` to the matched portion (or capturing group 1):
 
 ```yaml
 actions:
   - title: Open GitHub Issue
     regex: '#(\d+)'  # Captures issue number
-    url: https://github.com/flyclip-app/flyclip/issues/***
+    url: https://github.com/mioclip/mioclip/issues/***
 ```
 
 ---
 
 ## 6. Post-Execution Pipeline (`after`)
 
-Specifies what FlyClip does with the string value returned by a script action:
+Specifies what MioClip does with the string value returned by a script action:
 
 | `after` Mode | Behavior |
 | :--- | :--- |
@@ -295,7 +295,7 @@ Specifies what FlyClip does with the string value returned by a script action:
 ### Recipe 1: DeepSeek / OpenAI AI Polish & Translation (with API Key & Model Options)
 
 ```yaml
-# flyclip
+# mioclip
 name: AI Text Polisher
 icon: sparkles
 description: Polish selected text with DeepSeek AI
@@ -321,14 +321,14 @@ actions:
     icon: sparkles
     requirements: [text]
     javascript: |
-      const apiKey = flyclip.options.apiKey;
+      const apiKey = mioclip.options.apiKey;
       if (!apiKey) {
-        flyclip.showText("Please set DeepSeek API Key in FlyClip Settings");
+        mioclip.showText("Please set DeepSeek API Key in MioClip Settings");
         return null;
       }
       
-      flyclip.showText("Polishing text...");
-      const tone = flyclip.options.tone || "professional and concise";
+      mioclip.showText("Polishing text...");
+      const tone = mioclip.options.tone || "professional and concise";
       
       const res = await fetch("https://api.deepseek.com/chat/completions", {
         method: "POST",
@@ -343,14 +343,14 @@ actions:
               role: "system",
               content: `You are an expert writing editor. Rewrite the user's text to make it ${tone}. Return ONLY the revised text without explanations, quotes, or markdown tags.`
             },
-            { role: "user", content: flyclip.input.text }
+            { role: "user", content: mioclip.input.text }
           ],
           temperature: 0.3
         })
       });
       
       if (!res.ok) {
-        flyclip.showFailure(`API Error ${res.status}`);
+        mioclip.showFailure(`API Error ${res.status}`);
         return null;
       }
       
@@ -364,7 +364,7 @@ actions:
 ### Recipe 2: Developer Code Identifier / Case Converter (Multiple Actions in One Extension)
 
 ```yaml
-# flyclip
+# mioclip
 name: Code Case Converter
 icon: code
 description: Convert selected identifiers between camelCase, snake_case, and kebab-case
@@ -373,7 +373,7 @@ actions:
     icon: text
     requirements: [text]
     javascript: |
-      return flyclip.input.text.trim()
+      return mioclip.input.text.trim()
         .replace(/[-_\s]+(.)?/g, (_, c) => (c ? c.toUpperCase() : ""))
         .replace(/^(.)/, c => c.toLowerCase());
     after: paste-result
@@ -382,7 +382,7 @@ actions:
     icon: text
     requirements: [text]
     javascript: |
-      return flyclip.input.text.trim()
+      return mioclip.input.text.trim()
         .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
         .replace(/[-\s]+/g, "_")
         .toLowerCase();
@@ -392,7 +392,7 @@ actions:
     icon: text
     requirements: [text]
     javascript: |
-      return flyclip.input.text.trim()
+      return mioclip.input.text.trim()
         .replace(/([a-z0-9])([A-Z])/g, "$1-$2")
         .replace(/[_\s]+/g, "-")
         .toLowerCase();
@@ -404,7 +404,7 @@ actions:
 ### Recipe 3: Multi-Engine Search with Options
 
 ```yaml
-# flyclip
+# mioclip
 name: Multi-Engine Search
 icon: search
 description: Search selected text across multiple search engines
@@ -426,7 +426,7 @@ options:
 actions:
   - title: Search
     icon: search
-    url: "{flyclip option engine}{flyclip text}"
+    url: "{mioclip option engine}{mioclip text}"
     clean query: true
     requirements: [text]
 ```
@@ -436,7 +436,7 @@ actions:
 ### Recipe 4: Git Commit Hash Opener (Regex Trigger)
 
 ```yaml
-# flyclip
+# mioclip
 name: Git Commit Opener
 icon: git-commit
 description: Open GitHub commit page when selecting a 7-40 char hexadecimal commit hash
@@ -444,7 +444,7 @@ actions:
   - title: View Commit
     icon: external-link
     regex: '\b[0-9a-fA-F]{7,40}\b'
-    url: https://github.com/flyclip-app/flyclip/commit/***
+    url: https://github.com/mioclip/mioclip/commit/***
     requirements: [text]
 ```
 
@@ -452,27 +452,27 @@ actions:
 
 ## 8. AI Prompting Instructions & Best Practices
 
-When responding to a user asking to create a FlyClip extension:
-1. **Always produce a complete, valid single-snippet YAML block starting with `# flyclip`** so the user can directly copy and highlight it for 1-click installation.
-2. **Handle errors gracefully**: When calling third-party HTTP APIs, check for API key presence and display clear `flyclip.showText("Please configure API Key in Settings")` messages.
+When responding to a user asking to create a MioClip extension:
+1. **Always produce a complete, valid single-snippet YAML block starting with `# mioclip`** so the user can directly copy and highlight it for 1-click installation.
+2. **Handle errors gracefully**: When calling third-party HTTP APIs, check for API key presence and display clear `mioclip.showText("Please configure API Key in Settings")` messages.
 3. **Use the appropriate `after` pipeline**: For text transformations, always use `after: paste-result`. For copy-only tools, use `after: copy-result`.
 4. **Leverage options**: When an API key, endpoint, or language selection is needed, add an `options` array with clear `identifier`, `label`, `type`, and `default value`.
 
 ---
 
-## 9. Authoring Capture Rule Subscriptions (`flyclip.rules/v1`)
+## 9. Authoring Capture Rule Subscriptions (`mioclip.rules/v1`)
 
-Alongside `.flyclipext` extensions, FlyClip supports subscribable **`flyclip.rules/v1`** JSON manifests to configure per-app and per-website capture policies, silence unwanted triggers, adapt custom cursors/terminals/browsers, and distribute rule packs online.
+Alongside `.mioclipext` extensions, MioClip supports subscribable **`mioclip.rules/v1`** JSON manifests to configure per-app and per-website capture policies, silence unwanted triggers, adapt custom cursors/terminals/browsers, and distribute rule packs online.
 
-> For deep capture rules authoring, you can also load the dedicated **FlyClip Rule Developer Skill**:
-> `https://raw.githubusercontent.com/flyclip-app/flyclip-rules/main/SKILL.md`  
-> JSON Schema: `https://raw.githubusercontent.com/flyclip-app/flyclip-rules/main/schema/flyclip.rules.v1.schema.json`  
-> Official Rules Docs: `https://flyclip-app.github.io/dev/rules`
+> For deep capture rules authoring, you can also load the dedicated **MioClip Rule Developer Skill**:
+> `https://raw.githubusercontent.com/mioclip/mioclip-rules/main/SKILL.md`  
+> JSON Schema: `https://raw.githubusercontent.com/mioclip/mioclip-rules/main/schema/mioclip.rules.v1.schema.json`  
+> Official Rules Docs: `https://mioclip.github.io/dev/rules`
 
 ### 9.1 Manifest Structure & Subscription URLs
-* Host any manifest JSON (`<= 2 MB`) at an `https://` URL or drop a `.json` file into **FlyClip → Rules → Subscriptions**.
+* Host any manifest JSON (`<= 2 MB`) at an `https://` URL or drop a `.json` file into **MioClip → Rules → Subscriptions**.
 * One-click subscription deep link:
-  `flyclip://subscribe-rules?url=<url_encoded_json_url>`
+  `mioclip://subscribe-rules?url=<url_encoded_json_url>`
 * **Priority Order**: User local manual rules (**Rules → Apps / Websites**) always take highest priority, followed by subscribed rules sorted descending by `priority` (integer, default `0`).
 * **Forward Compatibility**: Setting item-level `apiVersion` (>1) or `minAppVersion` cleanly isolates incompatible items with an upgrade prompt without disabling healthy sibling rules.
 
@@ -489,8 +489,8 @@ Alongside `.flyclipext` extensions, FlyClip supports subscribable **`flyclip.rul
 ### 9.3 Example Rule Subscription Manifest
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/flyclip-app/flyclip-rules/main/schema/flyclip.rules.v1.schema.json",
-  "schema": "flyclip.rules/v1",
+  "$schema": "https://raw.githubusercontent.com/mioclip/mioclip-rules/main/schema/mioclip.rules.v1.schema.json",
+  "schema": "mioclip.rules/v1",
   "id": "custom-workflow-rules",
   "name": { "zh": "自定义工作流取词规则集", "en": "Custom Workflow Capture Rules" },
   "version": "1.0.0",

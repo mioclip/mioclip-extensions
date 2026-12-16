@@ -1,0 +1,13 @@
+name:
+  en: Bing Search
+  zh-CN: 必应搜索
+description:
+  en: Search with Microsoft Bing.
+  zh-CN: 使用微软必应 Bing 搜索选中文本。
+version: "1.0.0"
+identifier: com.mioclip.extension.bing-search
+icon: iconify:simple-icons:microsoftbing
+actions:
+  - title: Bing
+    url: https://www.bing.com/search?q=***
+    requirements: [text]

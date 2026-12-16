@@ -1,0 +1,42 @@
+name:
+  en: Timestamp Converter
+  zh-CN: 时间戳转换
+description:
+  en: Convert Unix epoch timestamps to local date-time strings.
+  zh-CN: Unix 时间戳转换为本地日期时间，或获取当前秒级时间戳。
+version: "1.0.0"
+identifier: com.mioclip.extension.timestamp-converter
+icon: ⏱️
+actions:
+  - title: 时间戳转日期 (To Date)
+    identifier: to_date
+    javascript: |
+      const s = mioclip.input.text.trim();
+      if (/^\d{10}$/.test(s)) {
+        const d = new Date(parseInt(s, 10) * 1000);
+        return d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0') + ' ' +
+          String(d.getHours()).padStart(2, '0') + ':' +
+          String(d.getMinutes()).padStart(2, '0') + ':' +
+          String(d.getSeconds()).padStart(2, '0');
+      } else if (/^\d{13}$/.test(s)) {
+        const d = new Date(parseInt(s, 10));
+        return d.getFullYear() + '-' +
+          String(d.getMonth() + 1).padStart(2, '0') + '-' +
+          String(d.getDate()).padStart(2, '0') + ' ' +
+          String(d.getHours()).padStart(2, '0') + ':' +
+          String(d.getMinutes()).padStart(2, '0') + ':' +
+          String(d.getSeconds()).padStart(2, '0') + '.' +
+          String(d.getMilliseconds()).padStart(3, '0');
+      } else {
+        return "[无效的时间戳: 需为 10 位秒级或 13 位毫秒级数字]";
+      }
+    requirements: [text]
+    after: paste-result
+
+  - title: 当前时间戳 (Now)
+    identifier: now
+    javascript: return Math.floor(Date.now() / 1000).toString();
+    requirements: [text]
+    after: paste-result

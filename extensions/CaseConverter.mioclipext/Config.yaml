@@ -1,0 +1,60 @@
+name:
+  en: Case Converter
+  zh-CN: 大小写转换
+description:
+  en: Convert text between UPPER, lower, Title, camelCase, snake_case, kebab-case.
+  zh-CN: 全能大小写命名风格转换（大写/小写/词首/小驼峰/下划线/连字符）。
+version: "1.0.0"
+identifier: com.mioclip.extension.case-converter
+icon: Aa
+actions:
+  - title: 大写 (UPPER)
+    identifier: uppercase
+    javascript: return mioclip.input.text.toUpperCase();
+    requirements: [text]
+    after: paste-result
+
+  - title: 小写 (lower)
+    identifier: lowercase
+    javascript: return mioclip.input.text.toLowerCase();
+    requirements: [text]
+    after: paste-result
+
+  - title: 词首大写 (Title)
+    identifier: titlecase
+    javascript: return mioclip.input.text.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.substr(1).toLowerCase());
+    requirements: [text]
+    after: paste-result
+
+  - title: 驼峰 (camelCase)
+    identifier: camelcase
+    javascript: |
+      const words = mioclip.input.text.split(/[^a-zA-Z0-9]+/).filter(Boolean);
+      if (words.length === 0) return mioclip.input.text;
+      const first = words[0].toLowerCase();
+      const rest = words.slice(1).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('');
+      return first + rest;
+    requirements: [text]
+    after: paste-result
+
+  - title: 下划线 (snake_case)
+    identifier: snakecase
+    javascript: |
+      return mioclip.input.text
+        .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+        .replace(/[^a-zA-Z0-9]+/g, '_')
+        .replace(/^_+|_+$/g, '')
+        .toLowerCase();
+    requirements: [text]
+    after: paste-result
+
+  - title: 连字符 (kebab-case)
+    identifier: kebabcase
+    javascript: |
+      return mioclip.input.text
+        .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .toLowerCase();
+    requirements: [text]
+    after: paste-result

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Pack one or more `.flyclipext` folders into standalone `.flyclipextz` archive packages.
+    Pack one or more `.mioclipext` folders into standalone `.mioclipextz` archive packages.
 .EXAMPLE
     .\scripts\pack.ps1
     Packs all extensions in `extensions/` into `dist/`.
@@ -17,11 +17,11 @@ if (-not (Test-Path $OutputDir)) {
 }
 
 $sourceRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\extensions")).Path
-$extensions = Get-ChildItem -Path $sourceRoot -Directory -Filter "*.flyclipext"
+$extensions = Get-ChildItem -Path $sourceRoot -Directory -Filter "*.mioclipext"
 
 if ($Names -and $Names.Count -gt 0) {
     $extensions = $extensions | Where-Object {
-        $baseName = $_.Name -replace '\.flyclipext$', ''
+        $baseName = $_.Name -replace '\.mioclipext$', ''
         $Names -contains $_.Name -or $Names -contains $baseName
     }
 }
@@ -29,8 +29,8 @@ if ($Names -and $Names.Count -gt 0) {
 Write-Host "Packing extensions into $OutputDir..." -ForegroundColor Cyan
 $count = 0
 foreach ($ext in $extensions) {
-    $baseName = $ext.Name -replace '\.flyclipext$', ''
-    $zipPath = Join-Path $OutputDir "$baseName.flyclipextz"
+    $baseName = $ext.Name -replace '\.mioclipext$', ''
+    $zipPath = Join-Path $OutputDir "$baseName.mioclipextz"
     if (Test-Path $zipPath) {
         Remove-Item $zipPath -Force
     }
@@ -40,7 +40,7 @@ foreach ($ext in $extensions) {
         [System.IO.Compression.CompressionLevel]::Optimal,
         $false
     )
-    Write-Host " [PACKED] $($ext.Name) -> $baseName.flyclipextz" -ForegroundColor Green
+    Write-Host " [PACKED] $($ext.Name) -> $baseName.mioclipextz" -ForegroundColor Green
     $count++
 }
 

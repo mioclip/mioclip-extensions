@@ -1,0 +1,39 @@
+name:
+  en: Hash Generator
+  zh-CN: 哈希值计算
+description:
+  en: Calculate MD5 and SHA-256 hashes of selected text.
+  zh-CN: 快速计算文本的 MD5 与 SHA-256 哈希值。
+version: "1.0.0"
+identifier: com.mioclip.extension.hash-generator
+icon: "#"
+options:
+  - identifier: uppercase
+    label:
+      en: Output Uppercase Hex
+      zh: 输出大写十六进制
+    type: boolean
+    default value: false
+
+actions:
+  - title: MD5
+    identifier: md5
+    shell script: |
+      $bytes = [System.Text.Encoding]::UTF8.GetBytes($env:MIOCLIP_TEXT)
+      $md5 = [System.Security.Cryptography.MD5]::Create().ComputeHash($bytes)
+      $hex = [BitConverter]::ToString($md5).Replace('-', '')
+      if ($env:MIOCLIP_OPTION_UPPERCASE -ne "1") { $hex = $hex.ToLower() }
+      Write-Host -NoNewline $hex
+    requirements: [text]
+    after: paste-result
+
+  - title: SHA256
+    identifier: sha256
+    shell script: |
+      $bytes = [System.Text.Encoding]::UTF8.GetBytes($env:MIOCLIP_TEXT)
+      $sha = [System.Security.Cryptography.SHA256]::Create().ComputeHash($bytes)
+      $hex = [BitConverter]::ToString($sha).Replace('-', '')
+      if ($env:MIOCLIP_OPTION_UPPERCASE -ne "1") { $hex = $hex.ToLower() }
+      Write-Host -NoNewline $hex
+    requirements: [text]
+    after: paste-result

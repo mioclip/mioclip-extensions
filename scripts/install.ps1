@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
-    Install FlyClip extensions into the user's FlyClip extensions folder.
+    Install MioClip extensions into the user's MioClip extensions folder.
 .DESCRIPTION
-    Copies extensions from the `extensions/` directory to `%APPDATA%\flyclip\extensions`.
+    Copies extensions from the `extensions/` directory to `%LOCALAPPDATA%\com.unifan.mioclip\extensions`.
 .EXAMPLE
     .\scripts\install.ps1
     Installs all extensions.
@@ -14,7 +14,7 @@ param(
     [string[]]$Names
 )
 
-$targetDir = "$env:APPDATA\flyclip\extensions"
+$targetDir = "$env:LOCALAPPDATA\com.unifan.mioclip\extensions"
 if (-not (Test-Path $targetDir)) {
     New-Item -ItemType Directory -Path $targetDir -Force | Out-Null
     Write-Host "[INFO] Created extensions folder: $targetDir" -ForegroundColor Cyan
@@ -26,11 +26,11 @@ if (-not (Test-Path $sourceRoot)) {
     exit 1
 }
 
-$extensions = Get-ChildItem -Path $sourceRoot -Directory -Filter "*.flyclipext"
+$extensions = Get-ChildItem -Path $sourceRoot -Directory -Filter "*.mioclipext"
 
 if ($Names -and $Names.Count -gt 0) {
     $extensions = $extensions | Where-Object {
-        $baseName = $_.Name -replace '\.flyclipext$', ''
+        $baseName = $_.Name -replace '\.mioclipext$', ''
         $Names -contains $_.Name -or $Names -contains $baseName
     }
 }
@@ -41,7 +41,7 @@ if (-not $extensions -or $extensions.Count -eq 0) {
 }
 
 Write-Host "========================================" -ForegroundColor Green
-Write-Host " Installing FlyClip Extensions" -ForegroundColor Green
+Write-Host " Installing MioClip Extensions" -ForegroundColor Green
 Write-Host " Target: $targetDir" -ForegroundColor Green
 Write-Host "========================================" -ForegroundColor Green
 
@@ -55,4 +55,4 @@ foreach ($ext in $extensions) {
 
 Write-Host "----------------------------------------" -ForegroundColor Cyan
 Write-Host " Successfully installed $installedCount extension(s)!" -ForegroundColor Cyan
-Write-Host " Tip: Restart FlyClip or open Settings -> Extensions to see and configure them." -ForegroundColor Yellow
+Write-Host " Tip: Restart MioClip or open Settings -> Extensions to see and configure them." -ForegroundColor Yellow

@@ -1,0 +1,47 @@
+name:
+  en: Base64
+  zh-CN: Base64 编解码
+description:
+  en: Encode or decode Base64 strings with optional URL-safe mode.
+  zh-CN: Base64 快速编码与解码，支持 URL 安全模式开关。
+version: "1.0.0"
+identifier: com.mioclip.extension.base64
+icon: B64
+options:
+  - identifier: url_safe
+    label:
+      en: URL-safe Base64 (- and _)
+      zh: URL 安全模式 (使用 - 与 _)
+    type: boolean
+    default value: false
+
+actions:
+  - title: Base64 编码
+    identifier: encode
+    javascript: |
+      const str = mioclip.input.text;
+      let b64 = btoa(unescape(encodeURIComponent(str)));
+      if (mioclip.options.url_safe === "1" || mioclip.options.url_safe === true) {
+        b64 = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      }
+      return b64;
+    requirements: [text]
+    after: paste-result
+
+  - title: Base64 解码
+    identifier: decode
+    javascript: |
+      let s = mioclip.input.text.trim();
+      if (mioclip.options.url_safe === "1" || mioclip.options.url_safe === true) {
+        s = s.replace(/-/g, '+').replace(/_/g, '/');
+        while (s.length % 4 !== 0) {
+          s += '=';
+        }
+      }
+      try {
+        return decodeURIComponent(escape(atob(s)));
+      } catch (e) {
+        return "[Base64 解码错误: 格式不合法]";
+      }
+    requirements: [text]
+    after: paste-result

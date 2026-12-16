@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Validate all extensions in `extensions/` using FlyClip's parser and compiler.
+    Validate all extensions in `extensions/` using MioClip's parser and compiler.
 #>
 param()
 
 $extRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\extensions")).Path
-$flyclipRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\flyclip")).Path
+$mioclipRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..\mioclip")).Path
 
-Write-Host "Validating extensions in $extRoot using FlyClip engine..." -ForegroundColor Cyan
+Write-Host "Validating extensions in $extRoot using MioClip engine..." -ForegroundColor Cyan
 
-cargo run --manifest-path "$flyclipRoot\Cargo.toml" -p flyclip-ext --example corpus $extRoot
+cargo run --manifest-path "$mioclipRoot\Cargo.toml" -p mioclip-ext --example corpus $extRoot
