@@ -174,7 +174,7 @@ flyclip.options.apiKey      // e.g. "sk-..."
 flyclip.copy(text)          // (text: string) => boolean: Writes text to system clipboard
 flyclip.copyText(text)      // Alias to flyclip.copy
 flyclip.readClipboard()     // () => string: Reads current plain text from clipboard
-flyclip.paste(text?)        // (text?: string) => boolean: Simulates Ctrl+V (pastes text if provided)
+flyclip.paste(text?)        // (text?: string) => boolean: Simulates the foreground app's rule-configured paste shortcut (Ctrl+V by default, or Shift+Insert / Ctrl+Shift+V in terminals; pastes text if provided)
 flyclip.pasteText(text?)    // Alias to flyclip.paste
 flyclip.clipboard.read()    // Returns clipboard text
 flyclip.clipboard.write(s)  // Writes clipboard text
@@ -457,3 +457,62 @@ When responding to a user asking to create a FlyClip extension:
 2. **Handle errors gracefully**: When calling third-party HTTP APIs, check for API key presence and display clear `flyclip.showText("Please configure API Key in Settings")` messages.
 3. **Use the appropriate `after` pipeline**: For text transformations, always use `after: paste-result`. For copy-only tools, use `after: copy-result`.
 4. **Leverage options**: When an API key, endpoint, or language selection is needed, add an `options` array with clear `identifier`, `label`, `type`, and `default value`.
+
+---
+
+## 9. Authoring Capture Rule Subscriptions (`flyclip.rules/v1`)
+
+Alongside `.flyclipext` extensions, FlyClip supports subscribable **`flyclip.rules/v1`** JSON manifests to configure per-app and per-website capture policies, silence unwanted triggers, adapt custom cursors/terminals/browsers, and distribute rule packs online.
+
+> For deep capture rules authoring, you can also load the dedicated **FlyClip Rule Developer Skill**:
+> `https://raw.githubusercontent.com/flyclip-app/flyclip-rules/main/SKILL.md`  
+> JSON Schema: `https://raw.githubusercontent.com/flyclip-app/flyclip-rules/main/schema/flyclip.rules.v1.schema.json`  
+> Official Rules Docs: `https://flyclip-app.github.io/dev/rules`
+
+### 9.1 Manifest Structure & Subscription URLs
+* Host any manifest JSON (`<= 2 MB`) at an `https://` URL or drop a `.json` file into **FlyClip → Rules → Subscriptions**.
+* One-click subscription deep link:
+  `flyclip://subscribe-rules?url=<url_encoded_json_url>`
+* **Priority Order**: User local manual rules (**Rules → Apps / Websites**) always take highest priority, followed by subscribed rules sorted descending by `priority` (integer, default `0`).
+* **Forward Compatibility**: Setting item-level `apiVersion` (>1) or `minAppVersion` cleanly isolates incompatible items with an upgrade prompt without disabling healthy sibling rules.
+
+### 9.2 Rule Kinds (`website`, `app`, `adapter`)
+1. **`website`**: Uses `patterns: [...]` (exact host `figma.com`, wildcard `*.github.com`, path `github.com/*/edit/*`, whitelist `!docs.figma.com`, `regex:...`).
+2. **`app`**: Uses `match` + `mode` (`"disabled"`, `"pure_uia"` shown as **Non-invasive**, or `"aggressive"`).
+3. **`adapter`**: Uses `match` + fine-grained `adapter: { ... }`:
+   * **Matchers (`match`)**: One clause or array of OR-clauses with `process`, `windowClass`, `windowTitle` (requires `>= 1` positive selector) and optional negative exclusions `excludeProcess`, `excludeWindowClass`, `excludeWindowTitle`.
+   * **UIA & Editability**: `uia: "default" | "skip"`, `editable: "default" | "always" | "never" | "win32_edit_only" | "client_cursors"`, `editableCursors: ["ibeam", "arrow", "hidden", "custom"]`.
+   * **Safe Zones & Triggers**: `clientAreaOnly`, `clientInsets: { top?, right?, bottom?, left? }` (logical 96-DPI px to ignore borderless titlebars), `disableTriggers: ["drag", "double_click", "shift_click", "hold"]`, `suppressNonIbeam`, `cursorExempt`, `preferPlace: "auto" | "below" | "above"`.
+   * **Shortcuts & Timing**: `allowCtrlC`, `allowDeferred`, `copyShortcut` (`"ctrl+c" | "ctrl+insert" | "ctrl+shift+c" | "none"`), `pasteShortcut` (`"ctrl+v" | "shift+insert" | "ctrl+shift+v"`), `pasteSettleMs` (`10..2000`), `autoCopyMs`, `stagedWriteMs`.
+   * **Browser URL Extraction**: `isBrowser`, `addressBarIds`, `titleSuffixes`.
+
+### 9.3 Example Rule Subscription Manifest
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/flyclip-app/flyclip-rules/main/schema/flyclip.rules.v1.schema.json",
+  "schema": "flyclip.rules/v1",
+  "id": "custom-workflow-rules",
+  "name": { "zh": "自定义工作流取词规则集", "en": "Custom Workflow Capture Rules" },
+  "version": "1.0.0",
+  "ttlSec": 43200,
+  "rules": [
+    {
+      "id": "ssh-terminals",
+      "name": { "zh": "POSIX 终端快捷方式适配", "en": "POSIX Terminal Shortcuts" },
+      "description": { "zh": "使用 Ctrl+Insert / Shift+Insert 并禁用顶部标题栏区误触。", "en": "Use Ctrl+Insert / Shift+Insert and ignore borderless top chrome." },
+      "kind": "adapter",
+      "priority": 5,
+      "match": {
+        "process": ["mintty.exe", "xshell.exe"],
+        "excludeWindowTitle": ["*Password*"]
+      },
+      "adapter": {
+        "autoCopyMs": 100,
+        "copyShortcut": "ctrl+insert",
+        "pasteShortcut": "shift+insert",
+        "clientInsets": { "top": 40 }
+      }
+    }
+  ]
+}
+```
