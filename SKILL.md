@@ -52,17 +52,33 @@ MyExtension.mioclipext/
 | `name` | `string \| object` | ✅ | Extension display name. Supports localization: `name: { en: "Translate", zh: "翻译" }` |
 | `identifier` | `string` | Recommended | Unique reverse-DNS identifier: `com.mioclip.extension.<name>` |
 | `description` | `string \| object` | ❌ | Functional description displayed in Settings |
-| `icon` | `string` | ❌ | Built-in icon name, emoji (`🌐`, `🔍`), SVG path, or `iconify:<set>:<name>` |
+| `icon` | `string` | ❌ | Inline `<svg>` (`<= 8 KB`, `<= 128` primitives), built-in Lucide icon name (90+ icons, offline `iconify:` alias fallback), or `text` / `text:<label>` |
 | `version` | `string \| number` | ❌ | Semantic version number (e.g. `"1.2.0"`) |
 | `platforms` | `list<string>` | ❌ | Target OS filter: `[windows]`, `[macos]`. Defaults to all platforms |
 | `options` | `list<Option>` | ❌ | Interactive settings controls in the UI (API keys, dropdowns, switches) |
 | `actions` | `list<Action>` | ✅ | Array of one or more action objects (or a single root action) |
 
+### 2.2 Icon Specification (`icon`)
+
+MioClip renders toolbar icons purely offline via its native vector canvas (zero network icon fetching):
+
+1. **Inline `<svg>` (Best for custom brand glyphs)**:
+   * Embed `<svg viewBox="0 0 24 24" ...>...</svg>` directly as a string in `icon`.
+   * **Hard limits**: **≤ 8 KB (8192 UTF-8 bytes)** and **≤ 128 primitives** (`path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`, `<g>` style inheritance). `<script>` and remote `<image>`/`use` references are stripped.
+   * Prefer `currentColor` for strokes/fills so the glyph adapts seamlessly to Light and Dark themes.
+2. **Built-in Offline Lucide Library (90+ icons)**:
+   * Specify a canonical name like `translate`, `search`, `sparkles`, `copy`, `paste`, `scissors`, `link`, `globe`, `mail`, `code`, `terminal`, `braces`, `calculator`, `bookOpen`, `fileText`, `mapPin`, `camera`, `cloud`, `package`, `palette`, etc.
+   * Legacy `iconify:<set>:<name>` declarations are mapped offline to the closest built-in icon.
+3. **Plain Text & Custom Short Captions**:
+   * `text` or `none`: force-displays the action `title` in the toolbar pill.
+   * `text:<label>` (e.g. `text:AI`, `text:译`): displays a custom short caption (up to 16 chars) instead of the full title.
+4. **End-User Customization**: Users can override any extension's icon (via the standalone Appearance dialog in Extensions) to pick a built-in icon, custom text, or inline SVG, and reset to the extension default anytime.
+
 ---
 
 ## 3. Options System (User Settings Schema)
 
-Options appear as interactive controls in MioClip's Settings dialog. Each option must specify an `identifier` and `type`:
+Options appear as interactive controls in MioClip's Settings dialog. Each option must specify an `identifier` and `type`. **Option namespaces are strictly isolated per extension** at runtime, so multiple extensions using common identifiers like `action`, `exe_path`, or `port` never collide.
 
 ```yaml
 options:
@@ -132,7 +148,7 @@ Each entry in `actions` defines one interactive button on MioClip's floating Act
 | Field | Type | Default | Description |
 | :--- | :--- | :---: | :--- |
 | `title` | `string \| object` | Required | Button tooltip title (`title: { en: "Copy", zh: "复制" }`) |
-| `icon` | `string` | Optional | Icon name, emoji, or SVG path |
+| `icon` | `string` | Optional | Inline `<svg>` (`<= 8 KB`), built-in Lucide icon name, or `text` / `text:<label>` |
 | `identifier` | `string` | Optional | Action unique sub-identifier |
 | `requirements` | `list<string>` | `[text]` | Trigger condition gating (see Section 5) |
 | `regex` | `string` | Optional | Regular expression pattern for narrowing selection text |
