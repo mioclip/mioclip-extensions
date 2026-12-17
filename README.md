@@ -19,6 +19,7 @@
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
   - **分段/单选组 (Choice / Multiple)**：灵活切换翻译站点、目标语言、搜索分类、正则引擎等。
   - **文本输入 (Text / String)**：自定义分隔符、缩进格式或前缀。
+  - **文件路径 (Path)**：支持 `%ENV%` 展开、自动检测安装路径与原生文件浏览选择。
   - **密钥凭据 (Secret / Password)**：安全存储 API Key、Token。
 - **⚡ Windows 原生执行**：深度集成 PowerShell 7/5.1、系统默认浏览器及 Windows 键盘热键映射。
 - **🔄 双向语法别名支持**：原生优先使用 `MIOCLIP_*` 与 `{mioclip text}`，同时完全兼容 PopClip 的 `POPCLIP_*` 与 `{popclip text}` 语法。
@@ -243,6 +244,7 @@ actions:
 | **开关 (Toggle)** | `type: boolean` | `default value: false` | 渲染为开/关 Switch 控件 |
 | **多选组 (Choice)** | `type: multiple` | `values: [a, b]`<br>`value labels: [选项A, 选项B]` | 渲染为分段按钮 Chips 控件 |
 | **文本输入 (Text)** | `type: string` | `multiline: false` (或 `true`) | 渲染为单行或多行文本输入框 |
+| **文件路径 (Path)** | `type: path` (或 `file`) | `filters: [exe]`<br>`detect: { env, app names, executable, candidates }` | 支持 `%ENV%` 展开、自动检测路径及原生浏览选择（默认不限制文件后缀） |
 | **密钥凭据 (Secret)** | `type: secret` | - | 用于 API Key 等敏感信息输入 |
 
 ---

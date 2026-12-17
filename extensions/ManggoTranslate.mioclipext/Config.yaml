@@ -21,7 +21,7 @@ options:
     default value: "%LOCALAPPDATA%\\Programs\\Manggo\\Manggo.exe"
     detect:
       env: [MANGGO_EXE]
-      app names: [Manggo]
+      app names: [com.pylogmon.Manggo, Manggo]
       executable: Manggo.exe
       candidates:
         - "%LOCALAPPDATA%\\Programs\\Manggo\\Manggo.exe"
@@ -57,6 +57,9 @@ actions:
 
       if (!exe) {
         mioclip.showFailure("请先在扩展设置中配置 Manggo.exe 路径");
+        return;
+      }
+      if (action === "selection-text" && !text.trim()) {
         return;
       }
 

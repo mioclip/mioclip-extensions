@@ -101,7 +101,21 @@ options:
     multiline: true
     default value: "You are a professional editor. Improve the following text:"
 
-  # 5. Heading (Visual section separator)
+  # 5. File / Executable Path Picker (Renders input + native browse button; supports %ENV% expansion & auto-detection)
+  - identifier: exePath
+    label: { en: "Tool Executable", zh: "程序可执行文件路径" }
+    type: path                                  # Alias: "file"
+    filters: [exe]                              # Optional; omit for any file ("All Files (*.*)" is always selectable)
+    default value: "%LOCALAPPDATA%\\Programs\\MyTool\\MyTool.exe"
+    detect:                                     # Optional auto-detection order on Windows:
+      env: [MYTOOL_EXE]                         # 1. Environment variables
+      app names: [com.example.MyTool, MyTool]   # 2. Windows Registry App Paths & Uninstall (InstallLocation/DisplayIcon)
+      executable: MyTool.exe                    #    Executable joined to InstallLocation if present
+      candidates:                               # 3. %ENV%-expanded candidate paths checked on disk
+        - "%LOCALAPPDATA%\\Programs\\MyTool\\MyTool.exe"
+        - "%PROGRAMFILES%\\MyTool\\MyTool.exe"
+
+  # 6. Heading (Visual section separator)
   - identifier: advancedSection
     label: { en: "Advanced Settings", zh: "高级设置" }
     type: heading
@@ -190,10 +204,18 @@ mioclip.pressKey(combo)     // (combo: string) => boolean: Simulates key combo (
 mioclip.sleep(ms)           // (ms: number) => Promise<void>: Non-blocking sleep delay
 await sleep(ms)             // Global alias: await sleep(500);
 
-// 6. Subprocess Execution (Native No-Window Execution)
-// Runs command synchronously with piped stdio and returns status
-const res = mioclip.run("git", ["status", "--short"]);
+// 6. Subprocess Execution & App Launching
+// mioclip.run(cmd, args?, opts?) — Synchronously runs command with piped stdio and waits for exit
+// opts?: { showWindow?: boolean, hideWindow?: boolean } (Windows hides console windows by default)
+const res = mioclip.run("git", ["status", "--short"], { showWindow: false });
 // Returns: { stdout: string, stderr: string, code: number }
+
+// mioclip.spawn(cmd, args?, opts?) — Launches detached GUI/CLI process without blocking
+// Automatically grants Windows foreground activation handoff (AllowSetForegroundWindow(ASFW_ANY))
+// so single-instance desktop apps pop up reliably on the very first click.
+// Prefer `spawn` over `run` when triggering desktop apps so QuickJS doesn't wait for exit!
+const proc = mioclip.spawn(mioclip.options.exePath, ["--action", "selection-text", mioclip.input.text]);
+// Returns: { ok: boolean, pid: number, error: string }
 
 // 7. Network HTTP Requests (Standard async fetch & mioclip.fetch)
 const response = await fetch("https://api.example.com/v1/data", {
@@ -450,6 +472,43 @@ actions:
 
 ---
 
+### Recipe 5: Local Desktop App CLI Integration (Path Auto-Detection + `mioclip.spawn`)
+
+Use `type: path` with declarative `detect` (instead of hardcoding `C:\Users\...`) and `mioclip.spawn` (instead of `mioclip.run`) so MioClip finds installed executables across user profiles/registries, never blocks the thread, and hands off Windows foreground focus cleanly:
+
+```yaml
+# mioclip
+name: Local Desktop Tool
+platforms: [windows]
+options:
+  - identifier: exe_path
+    label: { en: "Executable Path", zh: "可执行文件路径" }
+    type: path
+    filters: [exe]
+    default value: "%LOCALAPPDATA%\\Programs\\MyTool\\MyTool.exe"
+    detect:
+      env: [MYTOOL_EXE]
+      app names: [com.example.MyTool, MyTool]
+      executable: MyTool.exe
+      candidates:
+        - "%LOCALAPPDATA%\\Programs\\MyTool\\MyTool.exe"
+actions:
+  - title: { en: "Send to Tool", zh: "发送到工具" }
+    requirements: [text]
+    javascript: |
+      const exe = (mioclip.options.exe_path || "").trim();
+      if (!exe) {
+        mioclip.showFailure("Please configure the executable path in extension options.");
+        return;
+      }
+      const res = mioclip.spawn(exe, ["--text", mioclip.input.text]);
+      if (!res.ok) {
+        mioclip.showFailure(`Launch failed: ${res.error}`);
+      }
+```
+
+---
+
 ## 8. AI Prompting Instructions & Best Practices
 
 When responding to a user asking to create a MioClip extension:
@@ -457,6 +516,7 @@ When responding to a user asking to create a MioClip extension:
 2. **Handle errors gracefully**: When calling third-party HTTP APIs, check for API key presence and display clear `mioclip.showText("Please configure API Key in Settings")` messages.
 3. **Use the appropriate `after` pipeline**: For text transformations, always use `after: paste-result`. For copy-only tools, use `after: copy-result`.
 4. **Leverage options**: When an API key, endpoint, or language selection is needed, add an `options` array with clear `identifier`, `label`, `type`, and `default value`.
+5. **Use `type: path` + `detect` + `mioclip.spawn` for local desktop apps**: Never hardcode user-specific paths or block QuickJS with `mioclip.run` when launching external GUI applications; declare `%ENV%`/registry `detect` rules and invoke via `mioclip.spawn(exe, args)` so Windows foreground handoff works reliably on first click.
 
 ---
 
