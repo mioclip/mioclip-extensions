@@ -1,0 +1,72 @@
+name:
+  en: Manggo
+  zh-CN: Manggo 翻译
+description:
+  en: Invoke Windows Manggo via CLI arguments (translate, replace, read aloud, or open input window).
+  zh-CN: 通过命令行直接调用 Windows 端 Manggo（支持划词翻译、译文复制、替换、朗读与输入翻译）。
+version: "1.0.0"
+identifier: com.mioclip.extension.manggo
+icon: translate
+platforms: [windows]
+options:
+  - identifier: exe_path
+    label:
+      en: Manggo Executable
+      zh-CN: Manggo 可执行文件路径
+    description:
+      en: Auto-detected from MANGGO_EXE, Windows installation records, or %LOCALAPPDATA%\Programs\Manggo\Manggo.exe. Customize or browse for portable builds.
+      zh-CN: 自动检测 MANGGO_EXE 环境变量、系统安装记录或 %LOCALAPPDATA%\Programs\Manggo\Manggo.exe，也可手动浏览选择便携版。
+    type: path
+    filters: [exe]
+    default value: "%LOCALAPPDATA%\\Programs\\Manggo\\Manggo.exe"
+    detect:
+      env: [MANGGO_EXE]
+      app names: [Manggo]
+      executable: Manggo.exe
+      candidates:
+        - "%LOCALAPPDATA%\\Programs\\Manggo\\Manggo.exe"
+        - "%PROGRAMFILES%\\Manggo\\Manggo.exe"
+
+  - identifier: action
+    label:
+      en: Action Mode
+      zh-CN: 调用动作
+    type: multiple
+    values:
+      - selection-text
+      - input-translation
+      - selection-translate-copy
+      - selection-translate-replace
+      - selection-read-aloud
+    value labels:
+      - 划词翻译传入原文 (selection-text)
+      - 打开输入翻译窗口 (input-translation)
+      - 翻译并复制译文 (selection-translate-copy)
+      - 翻译并替换选中原文 (selection-translate-replace)
+      - 朗读选中文字 (selection-read-aloud)
+    default value: selection-text
+
+actions:
+  - title:
+      en: Manggo
+      zh-CN: Manggo 翻译
+    javascript: |
+      const exe = (mioclip.options.exe_path || "").trim();
+      const action = (mioclip.options.action || "selection-text").trim();
+      const text = mioclip.input.text;
+
+      if (!exe) {
+        mioclip.showFailure("请先在扩展设置中配置 Manggo.exe 路径");
+        return;
+      }
+
+      const args = ["--action", action];
+      if (action === "selection-text" || action === "input-translation") {
+        args.push(text);
+      }
+
+      const res = mioclip.spawn(exe, args);
+      if (!res.ok) {
+        mioclip.showFailure(`启动 Manggo 失败: ${res.error}`);
+      }
+    requirements: [text]

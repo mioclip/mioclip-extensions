@@ -59,6 +59,7 @@
 | **YoudaoTranslate** | `com.mioclip.extension.youdao-dict` | 有道词典查词 | - |
 | **PotTranslate** | `com.mioclip.extension.pot-desktop` | Pot 跨平台划词翻译联动 | 翻译模式, OCR 模式, 朗读模式 |
 | **STranslate** | `com.mioclip.extension.stranslate` | STranslate 划词翻译联动 | 文本翻译, OCR 识别 |
+| **ManggoTranslate** | `com.mioclip.extension.manggo` | Windows Manggo 翻译命令行联动 | 路径自动检测与浏览, 划词/输入/复制/替换/朗读模式 |
 | **Wikipedia** | `com.mioclip.extension.wikipedia` | 维基百科搜索 | 语言版本 (中文/英文/日文/德文/法文/西班牙文/俄文) |
 | **MDNWebDocs** | `com.mioclip.extension.mdn-web-docs` | MDN Web 开发者文档 | 文档语言 (zh-CN, en-US, ja, fr, es) |
 | **UrbanDictionary** | `com.mioclip.extension.urban-dictionary` | Urban 英语俚语词典 | - |
