@@ -1,12 +1,12 @@
 name:
   en: Shuffle Lines
   zh-CN: 随机打乱多行
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.shuffle-lines
 description:
   en: Randomize the order of selected lines using the Fisher-Yates algorithm.
   zh-CN: 将选中的多行文本随机打乱排列顺序。
-icon: iconify:tabler:arrows-shuffle
+icon: shuffle
 actions:
   - title:
       en: Shuffle Lines

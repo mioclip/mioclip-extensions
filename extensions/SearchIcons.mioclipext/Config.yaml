@@ -4,9 +4,9 @@ name:
 description:
   en: Search 200,000+ open source vector icons on Iconify.
   zh-CN: 在 Iconify 搜索超过 20 万个开源矢量图标与 SVG 代码。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.iconify-search
-icon: iconify:simple-icons:iconify
+icon: palette
 actions:
   - title: Iconify
     url: https://icon-sets.iconify.design/?query=***

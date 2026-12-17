@@ -4,9 +4,9 @@ name:
 description:
   en: Collapse duplicate spaces or strip all whitespace characters.
   zh-CN: 消除所有多余空格或压缩连续空白字符。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.remove-spaces
-icon: "␣"
+icon: eraser
 actions:
   - title: 压缩空格
     identifier: collapse

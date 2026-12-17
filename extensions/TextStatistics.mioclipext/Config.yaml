@@ -4,9 +4,9 @@ name:
 description:
   en: Count characters, words, lines, and bytes in selected text.
   zh-CN: 实时统计字符数、词数、行数与字节大小并展示于提示栏。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.text-statistics
-icon: 123
+icon: 'text:123'
 actions:
   - title: 字数统计
     identifier: stats

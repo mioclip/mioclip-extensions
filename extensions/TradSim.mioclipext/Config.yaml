@@ -1,13 +1,13 @@
 name:
   en: Traditional/Simplified
   zh-CN: 简繁中文转换
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.traditional-simplified
 description:
   en: Convert text between Traditional and Simplified Chinese with smart
     dictionary mapping.
   zh-CN: 在简体中文与繁体中文之间快速互转。
-icon: iconify:tabler:language-hiragana
+icon: 'text:繁简'
 actions:
   - title:
       en: To Simplified (转简体)

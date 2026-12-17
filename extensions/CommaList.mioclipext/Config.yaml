@@ -1,13 +1,13 @@
 name:
   en: Comma List
   zh-CN: 逗号列表与换行互转
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.comma-list
 description:
   en: Split comma/semicolon separated items into multiple lines, or merge multiple
     lines into a delimited list.
   zh-CN: 在逗号/分号分隔的单行列表与多行换行列表之间自由互转。
-icon: iconify:tabler:list-numbers
+icon: listOrdered
 actions:
   - title:
       en: To Lines (转多行)

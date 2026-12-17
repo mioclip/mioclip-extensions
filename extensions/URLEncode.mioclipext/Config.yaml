@@ -4,9 +4,9 @@ name:
 description:
   en: Percent-encode and decode URL parameters.
   zh-CN: URL 百分号编码与反向解码。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.url-encode
-icon: "%20"
+icon: percent
 actions:
   - title: URL 编码
     identifier: encode

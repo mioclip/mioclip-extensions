@@ -4,9 +4,9 @@ name:
 description:
   en: Convert Unix epoch timestamps to local date-time strings.
   zh-CN: Unix 时间戳转换为本地日期时间，或获取当前秒级时间戳。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.timestamp-converter
-icon: ⏱️
+icon: clock
 actions:
   - title: 时间戳转日期 (To Date)
     identifier: to_date

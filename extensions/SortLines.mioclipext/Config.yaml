@@ -4,9 +4,9 @@ name:
 description:
   en: Sort lines ascending, descending, or remove duplicate lines.
   zh-CN: 多行文本升序、降序排序与行去重。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.sort-lines
-icon: AZ
+icon: 'text:AZ'
 options:
   - identifier: case_sensitive
     label:

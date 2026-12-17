@@ -1,12 +1,12 @@
 name:
   en: Goodreads Book Search
   zh-CN: Goodreads 读书与书评
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.goodreads
 description:
   en: Find books, book reviews, quotes, and author pages on Goodreads.
   zh-CN: 在 Goodreads 查找图书评分、书友长评与作者主页。
-icon: iconify:simple-icons:goodreads
+icon: bookOpen
 actions:
   - title: Goodreads
     url: https://www.goodreads.com/search?q=***

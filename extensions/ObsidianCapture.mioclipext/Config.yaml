@@ -1,13 +1,13 @@
 name:
   en: Obsidian Quick Capture
   zh-CN: Obsidian 笔记快速捕获
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.obsidian-capture
 description:
   en: Create a new note or append selected text to your Obsidian knowledge vault
     using obsidian:// URI scheme.
   zh-CN: 通过 obsidian:// 协议将划词内容快速保存或新建到 Obsidian 笔记库。
-icon: iconify:simple-icons:obsidian
+icon: sparkles
 options:
   - identifier: vaultName
     label:

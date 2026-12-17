@@ -1,13 +1,13 @@
 name:
   en: Sum Numbers
   zh-CN: 数字提取与求和
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.sum-numbers
 description:
   en: Find and calculate the sum, average, count, and min/max of all numbers in
     selected text.
   zh-CN: 自动提取选中文本中的全部数值，计算总和、均值与项数。
-icon: iconify:tabler:sum
+icon: sigma
 actions:
   - title:
       en: Sum (求和)

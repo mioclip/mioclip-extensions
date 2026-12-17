@@ -1,12 +1,12 @@
 name:
   en: Slugify
   zh-CN: URL 别名化 (Slug)
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.slugify
 description:
   en: Convert text into a URL-friendly, lowercase, hyphen-separated slug.
   zh-CN: 将选中文本转换为适合作为网页 URL 或文章别名的 slug 格式。
-icon: iconify:tabler:slug
+icon: type
 actions:
   - title:
       en: Slugify

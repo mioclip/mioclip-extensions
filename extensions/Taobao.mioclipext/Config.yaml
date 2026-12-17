@@ -4,9 +4,9 @@ name:
 description:
   en: Search items and deals on Taobao.
   zh-CN: 在淘宝网搜索选中的商品宝贝与优惠。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.taobao-search
-icon: iconify:simple-icons:taobao
+icon: 'text:淘宝'
 actions:
   - title: 淘宝
     url: https://s.taobao.com/search?q=***

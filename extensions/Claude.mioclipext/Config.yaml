@@ -4,9 +4,9 @@ name:
 description:
   en: Send selected text to Anthropic Claude AI.
   zh-CN: 发送选中文本给 Anthropic Claude 对话交互。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.claude
-icon: iconify:simple-icons:anthropic
+icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 3h-3.993l6.47 18h3.993L17.472 3zM6.528 3H2.535L9.006 21h3.993L6.528 3zm4.72 8.67l-2.016 5.613h4.032l-2.016-5.613z"/></svg>'
 actions:
   - title: Claude
     url: https://claude.ai/new?q=***

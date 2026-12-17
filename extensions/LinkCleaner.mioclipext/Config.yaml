@@ -1,13 +1,13 @@
 name:
   en: Link Cleaner
   zh-CN: 链接参数清洗
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.link-cleaner
 description:
   en: Remove tracking query parameters (utm_*, spm, ref, fbclid, etc.) from
     selected URLs.
   zh-CN: 自动剔除选中文本/链接中冗余的追踪参数（如 utm_*, spm, ref, fbclid 等）。
-icon: iconify:tabler:link-off
+icon: unlink
 actions:
   - title:
       en: Clean URL

@@ -1,13 +1,13 @@
 name:
   en: DOI Resolver
   zh-CN: DOI 数字文献解析
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.doi-resolver
 description:
   en: Resolve Digital Object Identifier (DOI) strings and jump directly to the
     published paper on doi.org.
   zh-CN: 识别文献 DOI 标识并在 doi.org 直达学术出版原文网页。
-icon: iconify:tabler:certificate
+icon: award
 actions:
   - title: Resolve DOI
     url: https://doi.org/{mioclip text}

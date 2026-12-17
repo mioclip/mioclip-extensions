@@ -4,9 +4,9 @@ name:
 description:
   en: Look up words in Youdao Dictionary.
   zh-CN: 有道词典划词查词与权威翻译释义。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.youdao-dict
-icon: 有道
+icon: 'text:有道'
 actions:
   - title: 有道词典
     url: https://dict.youdao.com/search?q={mioclip text}

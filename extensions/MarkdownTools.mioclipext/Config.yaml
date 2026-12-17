@@ -4,9 +4,9 @@ name:
 description:
   en: Wrap text in Markdown bold, inline code, code blocks, or blockquotes.
   zh-CN: 快速为选中文本添加 Markdown 粗体、行内代码、代码块或引用标记。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.markdown-tools
-icon: MD
+icon: 'text:MD'
 actions:
   - title: 粗体 (**text**)
     identifier: bold

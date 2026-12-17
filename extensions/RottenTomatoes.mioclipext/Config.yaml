@@ -1,12 +1,12 @@
 name:
   en: Rotten Tomatoes
   zh-CN: 烂番茄影视评分
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.rotten-tomatoes
 description:
   en: Search movie and TV show ratings and tomatometer scores on Rotten Tomatoes.
   zh-CN: 在烂番茄检索最新电影/美剧的新鲜度评分与专业影评。
-icon: iconify:simple-icons:rottentomatoes
+icon: film
 actions:
   - title: Rotten Tomatoes
     url: https://www.rottentomatoes.com/search?search=***

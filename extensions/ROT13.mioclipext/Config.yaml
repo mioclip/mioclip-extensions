@@ -1,12 +1,12 @@
 name:
   en: ROT13 Cipher
   zh-CN: ROT13 密文转换
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.rot13
 description:
   en: Apply or decode the classic ROT13 Caesar cipher on English text.
   zh-CN: 对选中的英文字母执行经典的 ROT13 凯撒密码位移加密/解密。
-icon: iconify:tabler:lock-code
+icon: key
 actions:
   - title:
       en: ROT13 Encode/Decode

@@ -4,9 +4,9 @@ name:
 description:
   en: Search Wikipedia encyclopedia in multiple languages.
   zh-CN: 在维基百科中搜索选中文本词条。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.wikipedia
-icon: iconify:simple-icons:wikipedia
+icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.09 13.124L8.176 4H5.5L1.5 15.035h2.518l.942-2.614h4.168l.935 2.614h2.027zm-5.18-2.614l1.378-3.924 1.385 3.924H6.91zm15.59 4.525L18.586 4h-2.676l-3.914 11.035h2.518l.942-2.614h4.168l.935 2.614h2.027zm-5.18-2.614l1.378-3.924 1.385 3.924h-2.763z"/></svg>'
 options:
   - identifier: lang
     label:

@@ -1,12 +1,12 @@
 name:
   en: Spotify Music Search
   zh-CN: Spotify 音乐与播客
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.spotify-search
 description:
   en: Search tracks, albums, artists and podcasts on Spotify.
   zh-CN: 在 Spotify 快速检索歌曲、专辑、歌手与播客节目。
-icon: iconify:simple-icons:spotify
+icon: music
 actions:
   - title: Spotify
     url: https://open.spotify.com/search/***

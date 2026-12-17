@@ -1,12 +1,12 @@
 name:
   en: Shorten Link (is.gd)
   zh-CN: is.gd 快速生成短链接
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.shorten-link
 description:
   en: Shorten the selected URL using the is.gd API.
   zh-CN: 通过 is.gd 免费服务将选中的长网址缩短为便携短链。
-icon: iconify:tabler:cut
+icon: link
 actions:
   - title:
       en: Shorten URL

@@ -1,12 +1,12 @@
 name:
   en: Notion Search
   zh-CN: Notion 工作区搜索
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.notion-search
 description:
   en: Open and search inside your Notion workspace.
   zh-CN: 在 Notion 工作区中快速发起全文检索与页面导航。
-icon: iconify:simple-icons:notion
+icon: fileText
 actions:
   - title: Notion
     url: https://www.notion.so/search?query=***

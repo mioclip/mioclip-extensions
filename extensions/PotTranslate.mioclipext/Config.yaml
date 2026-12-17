@@ -4,9 +4,9 @@ name:
 description:
   en: Send selected text to Pot Desktop via local HTTP API for instant translation/OCR.
   zh-CN: 通过本地 HTTP 服务将选中文本发送至 Pot Desktop 进行划词翻译或 OCR。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.pot-desktop
-icon: iconify:simple-icons:googletranslate
+icon: translate
 options:
   - identifier: port
     label: Pot 本地服务端口

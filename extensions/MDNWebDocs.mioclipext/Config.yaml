@@ -4,9 +4,9 @@ name:
 description:
   en: Search web APIs, HTML, CSS, and JS reference docs on MDN.
   zh-CN: 搜索 MDN Web Docs 权威开发者文档与 API 规范。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.mdn-web-docs
-icon: MDN
+icon: 'text:MDN'
 options:
   - identifier: locale
     label:

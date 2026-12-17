@@ -1,12 +1,12 @@
 name:
   en: OpenStreetMap
   zh-CN: OpenStreetMap 开放地图
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.openstreetmap
 description:
   en: Search geographical locations on OpenStreetMap, the free wiki world map.
   zh-CN: 在 OpenStreetMap 开放地理数据平台检索全球位置与地图。
-icon: iconify:simple-icons:openstreetmap
+icon: compass
 actions:
   - title: OpenStreetMap
     url: https://www.openstreetmap.org/search?query=***

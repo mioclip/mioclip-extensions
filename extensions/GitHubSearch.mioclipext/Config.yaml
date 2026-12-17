@@ -4,9 +4,9 @@ name:
 description:
   en: Search repositories, code, and issues on GitHub.
   zh-CN: 在 GitHub 搜索开源仓库、源码片段或 Issue 问题。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.github-search
-icon: iconify:simple-icons:github
+icon: github
 options:
   - identifier: search_type
     label:

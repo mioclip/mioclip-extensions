@@ -4,9 +4,9 @@ name:
 description:
   en: High-accuracy neural machine translation with DeepL.
   zh-CN: 使用 DeepL 神经网络高质量翻译选中文本。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.deepl-translate
-icon: iconify:simple-icons:deepl
+icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.002 2L2 7.773v8.454L12.002 22l10-5.773V7.773L12.002 2zm-1.077 15.656l-5.688-3.284V8.85l5.688 3.284v5.522zm2.154 0v-5.522l5.688-3.284v5.522l-5.688 3.284zM12.002 4.47l5.48 3.164-5.48 3.164-5.48-3.164 5.48-3.164z"/></svg>'
 options:
   - identifier: target_lang
     label:

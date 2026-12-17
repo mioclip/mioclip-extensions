@@ -4,9 +4,9 @@ name:
 description:
   en: Encode or decode HTML special character entities.
   zh-CN: HTML 特殊实体符号转义与反转义。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.html-encode
-icon: <&>
+icon: 'text:<>'
 actions:
   - title: HTML 转义
     identifier: encode

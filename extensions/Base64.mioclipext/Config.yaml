@@ -4,9 +4,9 @@ name:
 description:
   en: Encode or decode Base64 strings with optional URL-safe mode.
   zh-CN: Base64 快速编码与解码，支持 URL 安全模式开关。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.base64
-icon: B64
+icon: 'text:B64'
 options:
   - identifier: url_safe
     label:

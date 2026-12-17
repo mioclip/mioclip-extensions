@@ -4,9 +4,9 @@ name:
 description:
   en: Join multi-line text into a single line with custom delimiters.
   zh-CN: 多行合并为单行，支持指定逗号、空格、分号等分隔符。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.join-lines
-icon: ->
+icon: alignLeft
 options:
   - identifier: delimiter
     label:
