@@ -6,7 +6,7 @@ description:
   zh-CN: 通过命令行直接调用 Windows 端 Manggo（支持划词翻译、译文复制、替换、朗读与输入翻译）。
 version: "1.0.0"
 identifier: com.mioclip.extension.manggo
-icon: translate
+icon: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="1.22" y="5.44" width="3.38" height="13.31" rx="1.69"/><rect x="5.91" y="5.44" width="3.38" height="8.44" rx="1.69"/><circle cx="12" cy="17.06" r="1.73"/><rect x="14.71" y="5.44" width="3.38" height="8.44" rx="1.69"/><rect x="19.4" y="5.44" width="3.38" height="13.31" rx="1.69"/></svg>'
 platforms: [windows]
 options:
   - identifier: exe_path
