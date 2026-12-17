@@ -2,41 +2,89 @@ name:
   en: STranslate
   zh-CN: STranslate 翻译
 description:
-  en: Trigger Windows open-source STranslate tool for deep translation.
-  zh-CN: 通过本地服务或命令行调用 Windows 开源神器 STranslate 进行即时翻译。
-version: "1.0.0"
+  en: Trigger Windows STranslate via its local HTTP external-call API (with automatic executable detection & launch fallback).
+  zh-CN: 通过本地 HTTP 外部调用接口触发 Windows 端 STranslate（支持强制翻译、普通翻译、静默朗读、替换翻译，并自动识别安装路径在未运行时拉起）。
+version: "1.1.0"
 identifier: com.mioclip.extension.stranslate
 icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.25V5.25M1.5 5.25H16.5M13.5 5.25Q12.8 13.5 3.75 18M5.25 9Q6.5 13 14.25 17.5M12 21.75L17.25 11.25L22.5 21.75M12.75 20.25H17.25"/></svg>'
-platforms: [windows] # 明确标记 Windows 平台，方便多设备 WebDAV 同步时按需启用
+platforms: [windows]
 options:
-  - identifier: trigger_mode
-    label: 唤起方式
+  - identifier: action
+    label:
+      en: Action Mode
+      zh-CN: 调用动作
     type: multiple
-    values: [http, cli]
-    value labels: [本地 HTTP 服务, 命令行 CLI 唤起]
-    default value: http
+    values:
+      - translate_force
+      - translate
+      - tts_silence
+      - translate_replace
+    value labels:
+      - 强制翻译选中文本 (translate_force)
+      - 翻译选中文本 (translate)
+      - 静默朗读选中文本 (tts_silence)
+      - 替换翻译选中文本 (translate_replace)
+    default value: translate_force
+
   - identifier: port
-    label: HTTP 服务端口
+    label:
+      en: HTTP Service Port
+      zh-CN: HTTP 服务端口
+    description:
+      en: Enable External Call in STranslate Settings (default port 50020).
+      zh-CN: 需在 STranslate 设置中开启「外部调用」服务（默认端口 50020）。
     type: string
     default value: "50020"
 
+  - identifier: exe_path
+    label:
+      en: STranslate Executable (Auto-launch Fallback)
+      zh-CN: STranslate 可执行文件路径（未运行时自动启动）
+    description:
+      en: Auto-detected from STRANSLATE_EXE, Windows installation records, Scoop, or common paths. Used to launch STranslate if HTTP call fails.
+      zh-CN: 自动检测 STRANSLATE_EXE、系统安装记录、Scoop 或常见安装路径；本地 HTTP 连接失败时自动尝试拉起 STranslate。
+    type: path
+    filters: [exe]
+    default value: "%LOCALAPPDATA%\\STranslate\\STranslate.exe"
+    detect:
+      env: [STRANSLATE_EXE]
+      app names: [STranslate]
+      executable: STranslate.exe
+      candidates:
+        - "%USERPROFILE%\\scoop\\apps\\stranslate\\current\\STranslate.exe"
+        - "%LOCALAPPDATA%\\STranslate\\STranslate.exe"
+        - "%LOCALAPPDATA%\\Programs\\STranslate\\STranslate.exe"
+        - "%PROGRAMFILES%\\STranslate\\STranslate.exe"
+
 actions:
-  - title: STranslate
+  - title:
+      en: STranslate
+      zh-CN: STranslate 翻译
     javascript: |
       const text = mioclip.input.text.trim();
-      const mode = mioclip.options.trigger_mode || "http";
-      const port = mioclip.options.port || "50020";
+      const action = (mioclip.options.action || "translate_force").trim();
+      const port = (mioclip.options.port || "50020").trim() || "50020";
+      const exe = (mioclip.options.exe_path || "").trim();
 
-      if (mode === "http") {
-        try {
-          await mioclip.fetch(`http://127.0.0.1:${port}/translate_force`, {
-            method: "POST",
-            body: text
-          });
-        } catch (e) {
-          mioclip.run("STranslate", ["-t", text]);
+      if (action !== "translate_replace" && !text) {
+        return;
+      }
+
+      const url = `http://127.0.0.1:${port}/${action}`;
+      const init = action === "translate_replace"
+        ? { method: "GET" }
+        : { method: "POST", body: text };
+
+      try {
+        await mioclip.fetch(url, init);
+      } catch (e) {
+        if (exe) {
+          const launched = mioclip.spawn(exe, []);
+          if (launched.ok) {
+            mioclip.showFailure("已尝试启动 STranslate，请确认其「外部调用」已开启后重试");
+            return;
+          }
         }
-      } else {
-        mioclip.run("STranslate", ["-t", text]);
+        mioclip.showFailure(`无法连接 STranslate (127.0.0.1:${port})，请确认已运行并开启外部调用`);
       }
     requirements: [text]
