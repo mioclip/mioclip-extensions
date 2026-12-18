@@ -1,0 +1,98 @@
+name:
+  en: OpenAI Compatible API
+  zh-CN: OpenAI 兼容直连
+description:
+  en: Send selected text directly to any OpenAI-compatible API endpoint (OpenAI, DeepSeek, Groq, OneAPI, etc.).
+  zh-CN: 直连任意 OpenAI 兼容格式接口（支持自定义 Base URL、Key 与模型），划词直接气泡显示、复制或粘贴替换结果。
+version: "1.0.0"
+identifier: com.mioclip.extension.openai-chat
+icon: sparkles
+options:
+  - identifier: baseUrl
+    label:
+      en: API Base URL
+      zh-CN: API Base URL
+    type: string
+    default value: https://api.openai.com/v1
+  - identifier: apiKey
+    label:
+      en: API Key
+      zh-CN: API 密钥
+    type: secret
+  - identifier: model
+    label:
+      en: Model
+      zh-CN: 模型名称
+    type: string
+    default value: gpt-4o-mini
+  - identifier: systemPrompt
+    label:
+      en: System Prompt
+      zh-CN: 提示词 (System Prompt)
+    type: string
+    multiline: true
+    default value: You are a concise, helpful assistant. Reply in the same language as the user's text.
+  - identifier: outputMode
+    label:
+      en: Result Action
+      zh-CN: 结果处理方式
+    type: multiple
+    values:
+      - show
+      - copy
+      - paste
+    value labels:
+      - 气泡显示 (Show)
+      - 复制到剪贴板 (Copy)
+      - 直接粘贴替换 (Paste)
+    default value: show
+actions:
+  - title:
+      en: Ask AI
+      zh-CN: AI 处理
+    identifier: ask_openai
+    javascript: |
+      const apiKey = (mioclip.options.apiKey || "").trim();
+      if (!apiKey) {
+        mioclip.showFailure("请先在扩展设置中填写 API Key");
+        return;
+      }
+      const baseUrl = (mioclip.options.baseUrl || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
+      const model = (mioclip.options.model || "gpt-4o-mini").trim();
+      const systemPrompt = (mioclip.options.systemPrompt || "").trim();
+      const messages = [];
+      if (systemPrompt) {
+        messages.push({ role: "system", content: systemPrompt });
+      }
+      messages.push({ role: "user", content: mioclip.input.text });
+
+      const resp = await fetch(`${baseUrl}/chat/completions`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({ model, messages }),
+        timeout: 30000,
+      });
+      if (!resp.ok) {
+        const errText = await resp.text();
+        mioclip.showFailure(`API 错误 (${resp.status}): ${errText.slice(0, 120)}`);
+        return;
+      }
+      const data = await resp.json();
+      const reply = data?.choices?.[0]?.message?.content?.trim();
+      if (!reply) {
+        mioclip.showFailure("未返回有效文本内容");
+        return;
+      }
+      const mode = mioclip.options.outputMode || "show";
+      if (mode === "paste") {
+        mioclip.paste(reply);
+      } else if (mode === "copy") {
+        mioclip.copy(reply);
+        mioclip.showText(reply);
+      } else {
+        mioclip.showText(reply);
+      }
+    requirements: [text]

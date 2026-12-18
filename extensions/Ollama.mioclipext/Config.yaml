@@ -1,0 +1,85 @@
+name:
+  en: Ollama Local AI
+  zh-CN: Ollama 本地大模型
+description:
+  en: Process selected text locally using a running Ollama server with zero cloud cost.
+  zh-CN: 通过本地运行的 Ollama 服务处理选中文本，离线可用、零隐私泄露。
+version: "1.0.0"
+identifier: com.mioclip.extension.ollama
+icon: cpu
+options:
+  - identifier: endpoint
+    label:
+      en: Ollama Endpoint
+      zh-CN: Ollama 服务地址
+    type: string
+    default value: http://127.0.0.1:11434
+  - identifier: model
+    label:
+      en: Model
+      zh-CN: 模型名称
+    type: string
+    default value: qwen2.5:7b
+  - identifier: prompt
+    label:
+      en: Prompt Prefix
+      zh-CN: 提示词前缀
+    type: string
+    multiline: true
+    default value: 请简洁地解释或总结以下内容：
+  - identifier: outputMode
+    label:
+      en: Result Action
+      zh-CN: 结果处理方式
+    type: multiple
+    values:
+      - show
+      - copy
+      - paste
+    value labels:
+      - 气泡显示 (Show)
+      - 复制到剪贴板 (Copy)
+      - 直接粘贴替换 (Paste)
+    default value: show
+actions:
+  - title:
+      en: Ask Ollama
+      zh-CN: 本地 AI
+    identifier: ask_ollama
+    javascript: |
+      const endpoint = (mioclip.options.endpoint || "http://127.0.0.1:11434").trim().replace(/\/+$/, "");
+      const model = (mioclip.options.model || "qwen2.5:7b").trim();
+      const prefix = (mioclip.options.prompt || "").trim();
+      const content = prefix ? `${prefix}\n\n${mioclip.input.text}` : mioclip.input.text;
+
+      const resp = await fetch(`${endpoint}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model,
+          stream: false,
+          messages: [{ role: "user", content }],
+        }),
+        timeout: 60000,
+      });
+      if (!resp.ok) {
+        const errText = await resp.text();
+        mioclip.showFailure(`Ollama 错误 (${resp.status}): ${errText.slice(0, 120)}`);
+        return;
+      }
+      const data = await resp.json();
+      const reply = (data?.message?.content || data?.response || "").trim();
+      if (!reply) {
+        mioclip.showFailure("Ollama 未返回有效内容");
+        return;
+      }
+      const mode = mioclip.options.outputMode || "show";
+      if (mode === "paste") {
+        mioclip.paste(reply);
+      } else if (mode === "copy") {
+        mioclip.copy(reply);
+        mioclip.showText(reply);
+      } else {
+        mioclip.showText(reply);
+      }
+    requirements: [text]

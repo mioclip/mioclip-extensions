@@ -1,0 +1,16 @@
+name:
+  en: Google Images
+  zh-CN: Google 图片搜索
+description:
+  en: Search Google Images with the selected text.
+  zh-CN: 使用选中的关键词直接在 Google 图片搜索中查找相关图片。
+version: "1.0.0"
+identifier: com.mioclip.extension.google-images
+icon: image
+actions:
+  - title:
+      en: Images
+      zh-CN: Google 搜图
+    url: https://www.google.com/search?tbm=isch&q=***
+    clean query: true
+    requirements: [text]

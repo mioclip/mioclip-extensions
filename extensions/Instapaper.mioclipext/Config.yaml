@@ -1,0 +1,15 @@
+name:
+  en: Instapaper
+  zh-CN: Instapaper 稍后阅读
+description:
+  en: Save selected URLs directly to your Instapaper reading list.
+  zh-CN: 将选中的网页链接一键保存到 Instapaper 稍后阅读列表。
+version: "1.0.0"
+identifier: com.mioclip.extension.instapaper
+icon: bookmark
+actions:
+  - title:
+      en: Save to Instapaper
+      zh-CN: 存入 Instapaper
+    url: https://www.instapaper.com/hello2?url=***
+    requirements: [url]

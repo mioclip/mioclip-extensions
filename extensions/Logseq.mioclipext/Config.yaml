@@ -1,0 +1,15 @@
+name:
+  en: Logseq Quick Capture
+  zh-CN: Logseq 快速捕获
+description:
+  en: Send selected text to your Logseq graph via the logseq:// quickCapture URL scheme.
+  zh-CN: 通过 logseq:// 协议将划词内容一键快速捕获到 Logseq 知识库日志中。
+version: "1.0.0"
+identifier: com.mioclip.extension.logseq
+icon: layers
+actions:
+  - title:
+      en: Send to Logseq
+      zh-CN: 存入 Logseq
+    url: logseq://x-callback-url/quickCapture?content=***
+    requirements: [text]

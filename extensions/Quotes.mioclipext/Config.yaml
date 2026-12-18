@@ -1,0 +1,76 @@
+name:
+  en: Quotes
+  zh-CN: 引号包裹
+description:
+  en: Wrap selected text in quotation marks or backticks. Enable the quote styles you prefer in options.
+  zh-CN: 为选中文本一键套上双引号、单引号、反引号或中文直角引号。可在设置中勾选显示哪些样式。
+version: "1.0.0"
+identifier: com.mioclip.extension.quotes
+icon: quote
+options:
+  - identifier: double
+    label: '"..." 英文双引号'
+    type: boolean
+    default value: true
+  - identifier: curly_double
+    label: '“…” 中文弯双引号'
+    type: boolean
+    default value: true
+  - identifier: single
+    label: "'...' 英文单引号"
+    type: boolean
+    default value: false
+  - identifier: backtick
+    label: '`...` 反引号'
+    type: boolean
+    default value: false
+  - identifier: cjk_corner
+    label: '「…」 日/繁直角引号'
+    type: boolean
+    default value: false
+  - identifier: cjk_double
+    label: '『…』 双直角引号'
+    type: boolean
+    default value: false
+actions:
+  - title: '"..."'
+    identifier: double
+    icon: 'text:""'
+    javascript: return `"${mioclip.input.text}"`;
+    requirements: [text, option-double=1]
+    after: paste-result
+
+  - title: '“…”'
+    identifier: curly_double
+    icon: 'text:“”'
+    javascript: return `“${mioclip.input.text}”`;
+    requirements: [text, option-curly_double=1]
+    after: paste-result
+
+  - title: "'...'"
+    identifier: single
+    icon: "text:''"
+    javascript: return `'${mioclip.input.text}'`;
+    requirements: [text, option-single=1]
+    after: paste-result
+
+  - title: '`...`'
+    identifier: backtick
+    icon: 'text:``'
+    javascript: return '`' + mioclip.input.text + '`';
+    requirements: [text, option-backtick=1]
+    after: paste-result
+
+  - title: '「…」'
+    identifier: cjk_corner
+    icon: 'text:「」'
+    javascript: return `「${mioclip.input.text}」`;
+    requirements: [text, option-cjk_corner=1]
+    after: paste-result
+
+  - title: '『…』'
+    identifier: cjk_double
+    icon: 'text:『』'
+    javascript: return `『${mioclip.input.text}』`;
+    requirements: [text, option-cjk_double=1]
+    after: paste-result

@@ -1,0 +1,15 @@
+name:
+  en: Bing Translator
+  zh-CN: 必应翻译
+description:
+  en: Translate selected text on Microsoft Bing Translator.
+  zh-CN: 在微软必应翻译网页端快速翻译选中文本。
+version: "1.0.0"
+identifier: com.mioclip.extension.bing-translator
+icon: translate
+actions:
+  - title:
+      en: Bing Translate
+      zh-CN: 必应翻译
+    url: https://www.bing.com/translator/?text=***
+    requirements: [text]

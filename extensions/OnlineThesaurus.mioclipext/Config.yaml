@@ -1,0 +1,35 @@
+name:
+  en: Online Thesaurus
+  zh-CN: 英文同义词词库
+description:
+  en: Find English synonyms and antonyms on Thesaurus.com or Power Thesaurus.
+  zh-CN: 在 Thesaurus.com 或 Power Thesaurus 中快速查找英文同义词与反义词，写作润色必备。
+version: "1.0.0"
+identifier: com.mioclip.extension.online-thesaurus
+icon: bookOpen
+options:
+  - identifier: provider
+    label:
+      en: Thesaurus Source
+      zh-CN: 同义词库来源
+    type: multiple
+    values:
+      - thesaurus
+      - powerthesaurus
+    value labels:
+      - Thesaurus.com
+      - Power Thesaurus
+    default value: thesaurus
+actions:
+  - title:
+      en: Synonyms
+      zh-CN: 查同义词
+    identifier: lookup_thesaurus
+    javascript: |
+      const q = encodeURIComponent(mioclip.input.text.trim());
+      if (mioclip.options.provider === "powerthesaurus") {
+        mioclip.openUrl(`https://www.powerthesaurus.org/${q}/synonyms`);
+      } else {
+        mioclip.openUrl(`https://www.thesaurus.com/browse/${q}`);
+      }
+    requirements: [text]

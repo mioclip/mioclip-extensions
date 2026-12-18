@@ -1,0 +1,40 @@
+name:
+  en: Read Aloud (Say)
+  zh-CN: 语音朗读
+description:
+  en: Speak selected text aloud using Windows built-in Speech Synthesis.
+  zh-CN: 调用 Windows 系统内置语音引擎朗读选中的中文或英文文本，支持调节语速。
+version: "1.0.0"
+identifier: com.mioclip.extension.say
+icon: volume2
+platforms: [windows]
+options:
+  - identifier: rate
+    label:
+      en: Speech Rate
+      zh-CN: 朗读语速
+    type: multiple
+    values:
+      - "-2"
+      - "0"
+      - "2"
+      - "4"
+    value labels:
+      - "稍慢 (-2)"
+      - "标准 (0)"
+      - "较快 (+2)"
+      - "快速 (+4)"
+    default value: "0"
+actions:
+  - title:
+      en: Say
+      zh-CN: 朗读
+    identifier: say_text
+    javascript: |
+      const text = mioclip.input.text.trim();
+      if (!text) return;
+      const b64 = btoa(unescape(encodeURIComponent(text.slice(0, 2000))));
+      const rate = parseInt(mioclip.options.rate || "0", 10) || 0;
+      const cmd = `Add-Type -AssemblyName System.Speech; $s=New-Object System.Speech.Synthesis.SpeechSynthesizer; $s.Rate=${rate}; $t=[System.Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${b64}')); $s.Speak($t)`;
+      mioclip.spawn("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", cmd]);
+    requirements: [text]

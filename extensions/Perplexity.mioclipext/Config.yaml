@@ -1,0 +1,14 @@
+name:
+  en: Perplexity
+  zh-CN: Perplexity AI 搜索
+description:
+  en: Search and ask AI directly on Perplexity with the selected text.
+  zh-CN: 使用选中文本直接在 Perplexity AI 搜索引擎发起提问。
+version: "1.0.0"
+identifier: com.mioclip.extension.perplexity
+icon: search
+actions:
+  - title: Perplexity
+    url: https://www.perplexity.ai/search?q=***
+    clean query: true
+    requirements: [text]

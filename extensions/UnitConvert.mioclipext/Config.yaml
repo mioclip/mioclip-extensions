@@ -1,0 +1,59 @@
+name:
+  en: Unit Converter
+  zh-CN: 常用单位换算
+description:
+  en: Instantly convert length, weight, temperature, and data-size units in selected text.
+  zh-CN: 自动识别并换算选中文本中的长度（km/mi/m/ft/in/cm）、重量（kg/lb/g/oz）、温度（°C/°F/K）与存储容量（MB/GB/TB）。
+version: "1.0.0"
+identifier: com.mioclip.extension.unit-convert
+icon: sliders
+actions:
+  - title:
+      en: Convert Unit
+      zh-CN: 单位换算
+    identifier: unit_convert
+    javascript: |
+      const raw = mioclip.input.text.trim();
+      const m = raw.match(/^(-?\d+(?:\.\d+)?)\s*(°?[cfk]|km|mi|m|ft|in|cm|mm|kg|lb|lbs|g|oz|tb|gb|mb|kb|b)$/i);
+      if (!m) {
+        return "格式如: 10 km / 72 kg / 98.6 °F / 2.5 GB";
+      }
+      const v = parseFloat(m[1]);
+      const u = m[2].toLowerCase().replace("°", "").replace("lbs", "lb");
+      const fmt = (n) => Number(n.toFixed(4)).toString();
+
+      if (u === "c" || u === "f" || u === "k") {
+        const c = u === "c" ? v : u === "f" ? (v - 32) * 5 / 9 : v - 273.15;
+        return `${fmt(c)} °C = ${fmt(c * 9 / 5 + 32)} °F = ${fmt(c + 273.15)} K`;
+      }
+      const lenM = { mm: 0.001, cm: 0.01, m: 1, km: 1000, in: 0.0254, ft: 0.3048, mi: 1609.344 };
+      if (lenM[u] !== undefined) {
+        const meters = v * lenM[u];
+        if (u === "km") return `${fmt(v)} km = ${fmt(meters / 1609.344)} mi = ${fmt(meters)} m`;
+        if (u === "mi") return `${fmt(v)} mi = ${fmt(meters / 1000)} km = ${fmt(meters)} m`;
+        if (u === "ft") return `${fmt(v)} ft = ${fmt(meters)} m = ${fmt(meters / 0.0254)} in`;
+        if (u === "in") return `${fmt(v)} in = ${fmt(meters * 100)} cm = ${fmt(meters)} m`;
+        if (u === "cm") return `${fmt(v)} cm = ${fmt(meters / 0.0254)} in = ${fmt(meters)} m`;
+        if (u === "mm") return `${fmt(v)} mm = ${fmt(meters * 100)} cm = ${fmt(meters / 0.0254)} in`;
+        return `${fmt(v)} m = ${fmt(meters / 0.3048)} ft = ${fmt(meters / 1000)} km`;
+      }
+      const massG = { g: 1, kg: 1000, oz: 28.349523125, lb: 453.59237 };
+      if (massG[u] !== undefined) {
+        const grams = v * massG[u];
+        if (u === "kg") return `${fmt(v)} kg = ${fmt(grams / 453.59237)} lb = ${fmt(grams)} g`;
+        if (u === "lb") return `${fmt(v)} lb = ${fmt(grams / 1000)} kg = ${fmt(grams / 28.349523125)} oz`;
+        if (u === "oz") return `${fmt(v)} oz = ${fmt(grams)} g = ${fmt(grams / 1000)} kg`;
+        return `${fmt(v)} g = ${fmt(grams / 28.349523125)} oz = ${fmt(grams / 1000)} kg`;
+      }
+      const byteUnit = { b: 1, kb: 1024, mb: 1048576, gb: 1073741824, tb: 1099511627776 };
+      if (byteUnit[u] !== undefined) {
+        const bytes = v * byteUnit[u];
+        if (u === "tb") return `${fmt(v)} TB = ${fmt(bytes / 1073741824)} GB`;
+        if (u === "gb") return `${fmt(v)} GB = ${fmt(bytes / 1048576)} MB = ${fmt(bytes / 1099511627776)} TB`;
+        if (u === "mb") return `${fmt(v)} MB = ${fmt(bytes / 1073741824)} GB = ${fmt(bytes / 1024)} KB`;
+        if (u === "kb") return `${fmt(v)} KB = ${fmt(bytes / 1048576)} MB = ${fmt(bytes)} B`;
+        return `${fmt(v)} B = ${fmt(bytes / 1024)} KB = ${fmt(bytes / 1048576)} MB`;
+      }
+      return "暂不支持该单位";
+    requirements: [text]
+    after: show-result

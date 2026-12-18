@@ -1,0 +1,42 @@
+name:
+  en: TickTick / Dida365
+  zh-CN: 滴答清单 (TickTick)
+description:
+  en: Create a new task in Dida365 (China), TickTick Web, or desktop app with selected text.
+  zh-CN: 将选中文本快速添加为滴答清单 / TickTick 待办任务（支持网页版与客户端协议）。
+version: "1.0.0"
+identifier: com.mioclip.extension.ticktick
+icon: checkSquare
+options:
+  - identifier: mode
+    label:
+      en: Target
+      zh-CN: 打开方式
+    type: multiple
+    values:
+      - dida_web
+      - ticktick_web
+      - app
+    value labels:
+      - 滴答清单网页版 (dida365.com)
+      - TickTick 国际版 (ticktick.com)
+      - 本地客户端协议 (ticktick://)
+    default value: dida_web
+actions:
+  - title:
+      en: Add Task
+      zh-CN: 存入滴答清单
+    identifier: add_ticktick
+    javascript: |
+      const text = mioclip.input.text.trim();
+      const mode = mioclip.options.mode || "dida_web";
+      if (mode === "app") {
+        mioclip.openUrl(`ticktick://v1/add_task?title=${encodeURIComponent(text)}`);
+      } else if (mode === "ticktick_web") {
+        mioclip.copy(text);
+        mioclip.openUrl("https://ticktick.com/webapp/#q/all/tasks");
+      } else {
+        mioclip.copy(text);
+        mioclip.openUrl("https://dida365.com/webapp/#q/all/tasks");
+      }
+    requirements: [text]

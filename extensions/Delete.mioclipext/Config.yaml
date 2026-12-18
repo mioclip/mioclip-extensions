@@ -1,0 +1,16 @@
+name:
+  en: Delete Selection
+  zh-CN: 删除选中文本
+description:
+  en: Delete the selected text in editable inputs without touching your clipboard.
+  zh-CN: 在可编辑区域一键删除所选文本，且不会覆盖原有剪贴板内容。
+version: "1.0.0"
+identifier: com.mioclip.extension.delete-selection
+icon: trash
+actions:
+  - title:
+      en: Delete
+      zh-CN: 删除
+    identifier: delete
+    key combo: backspace
+    requirements: [cut]

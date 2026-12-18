@@ -1,0 +1,25 @@
+name:
+  en: Swap with Clipboard
+  zh-CN: 与剪贴板互换
+description:
+  en: Paste current clipboard text over the selection while copying the replaced selection to the clipboard.
+  zh-CN: 用剪贴板中的文本替换当前选中内容，同时把原来的选中文本存回剪贴板，实现内容对调。
+version: "1.0.0"
+identifier: com.mioclip.extension.swap-clipboard
+icon: arrowUpDown
+actions:
+  - title:
+      en: Swap
+      zh-CN: 与剪贴板互换
+    identifier: swap
+    javascript: |
+      const selected = mioclip.input.text;
+      const previous = mioclip.readClipboard();
+      if (!previous) {
+        mioclip.showFailure("剪贴板为空，无法互换");
+        return;
+      }
+      mioclip.paste(previous);
+      await mioclip.sleep(150);
+      mioclip.copy(selected);
+    requirements: [cut, paste]

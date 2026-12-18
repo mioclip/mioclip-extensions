@@ -1,0 +1,24 @@
+name:
+  en: Grok
+  zh-CN: Grok
+description:
+  en: Start a new conversation on grok.com with selected text and optional custom prompt.
+  zh-CN: 一键将选中文本和可选提示词发送至 Grok 网页端开始新对话。
+version: "1.0.0"
+identifier: com.mioclip.extension.grok
+icon: 'text:Grok'
+options:
+  - identifier: prompt
+    label:
+      en: Optional Prompt
+      zh-CN: 可选提示词前缀
+    type: string
+    default value: ""
+actions:
+  - title: Grok
+    identifier: grok
+    javascript: |
+      const p = (mioclip.options.prompt || "").trim();
+      const text = p ? `${p}\n\n${mioclip.input.text}` : mioclip.input.text;
+      mioclip.openUrl(`https://grok.com/?q=${encodeURIComponent(text)}`);
+    requirements: [text]

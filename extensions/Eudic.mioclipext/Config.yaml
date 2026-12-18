@@ -1,0 +1,35 @@
+name:
+  en: Eudic Dictionary
+  zh-CN: 欧路词典
+description:
+  en: Look up selected words in Eudic (web or local Windows desktop URL scheme).
+  zh-CN: 在欧路词典网页版或本地客户端中快速查询选中英文单词或短语。
+version: "1.0.0"
+identifier: com.mioclip.extension.eudic
+icon: 'text:欧路'
+options:
+  - identifier: mode
+    label:
+      en: Open Mode
+      zh-CN: 打开方式
+    type: multiple
+    values:
+      - web
+      - app
+    value labels:
+      - 欧路网页词典 (Web)
+      - 本地客户端协议 (eudic://)
+    default value: web
+actions:
+  - title:
+      en: Eudic
+      zh-CN: 欧路查词
+    identifier: eudic
+    javascript: |
+      const q = encodeURIComponent(mioclip.input.text.trim());
+      if (mioclip.options.mode === "app") {
+        mioclip.openUrl(`eudic://dict/${q}`);
+      } else {
+        mioclip.openUrl(`https://dict.eudic.net/dicts/en/${q}`);
+      }
+    requirements: [text]

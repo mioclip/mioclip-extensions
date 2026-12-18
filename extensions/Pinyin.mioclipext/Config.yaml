@@ -1,0 +1,37 @@
+name:
+  en: Chinese Pinyin
+  zh-CN: 汉字转拼音
+description:
+  en: Convert selected Chinese characters to Pinyin with optional tone marks.
+  zh-CN: 将选中的中文汉字快速转换为拼音（支持带声调或纯字母），结果可展示、复制或直接粘贴替换。
+version: "1.0.0"
+identifier: com.mioclip.extension.pinyin
+icon: 'text:拼'
+options:
+  - identifier: tone
+    label:
+      en: Keep tone marks
+      zh-CN: 保留声调符号 (如 pīn yīn)
+    type: boolean
+    default value: true
+  - identifier: outputMode
+    label:
+      en: Result Action
+      zh-CN: 结果处理方式
+    type: multiple
+    values:
+      - show
+      - copy
+      - paste
+    value labels:
+      - 气泡显示 (Show)
+      - 复制到剪贴板 (Copy)
+      - 直接粘贴替换 (Paste)
+    default value: show
+actions:
+  - title:
+      en: Pinyin
+      zh-CN: 转拼音
+    identifier: pinyin
+    javascript file: pinyin.js
+    requirements: [text]

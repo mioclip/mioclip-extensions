@@ -1,0 +1,55 @@
+name:
+  en: Append to Clipboard
+  zh-CN: 追加到剪贴板
+description:
+  en: Append (or prepend) selected text to the existing clipboard contents with a configurable separator.
+  zh-CN: 将选中文本追加（或前置拼接）到现有剪贴板内容中，方便多次划词收集资料。
+version: "1.0.0"
+identifier: com.mioclip.extension.append-clipboard
+icon: plus
+options:
+  - identifier: separator
+    label:
+      en: Separator
+      zh-CN: 拼接分隔符
+    type: multiple
+    values:
+      - newline
+      - space
+      - comma
+      - none
+    value labels:
+      - "换行 (Newline)"
+      - "空格 (Space)"
+      - "逗号 (, )"
+      - "无分隔 (None)"
+    default value: newline
+  - identifier: prepend
+    label:
+      en: Prepend before existing clipboard text
+      zh-CN: 拼接到现有剪贴板内容之前
+    type: boolean
+    default value: false
+actions:
+  - title:
+      en: Append
+      zh-CN: 追加复制
+    identifier: append
+    javascript: |
+      const selected = mioclip.input.text.trim();
+      const existing = (mioclip.readClipboard() || "").trim();
+      if (!existing) {
+        mioclip.copy(selected);
+        return;
+      }
+      const sepMap = {
+        newline: "\n",
+        space: " ",
+        comma: ", ",
+        none: "",
+      };
+      const sep = sepMap[mioclip.options.separator] ?? "\n";
+      const prepend = mioclip.options.prepend === true || mioclip.options.prepend === "1";
+      const combined = prepend ? (selected + sep + existing) : (existing + sep + selected);
+      mioclip.copy(combined);
+    requirements: [text]

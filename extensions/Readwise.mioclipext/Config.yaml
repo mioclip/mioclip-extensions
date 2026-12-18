@@ -1,0 +1,15 @@
+name:
+  en: Readwise Reader
+  zh-CN: Readwise 稍后阅读
+description:
+  en: Save selected URLs to Readwise Reader for highlighting and later reading.
+  zh-CN: 将选中的网页链接一键保存到 Readwise Reader，方便后续阅读与高亮批注。
+version: "1.0.0"
+identifier: com.mioclip.extension.readwise
+icon: bookmark
+actions:
+  - title:
+      en: Save to Readwise
+      zh-CN: 存入 Readwise
+    url: https://read.readwise.io/new/read/***
+    requirements: [url]

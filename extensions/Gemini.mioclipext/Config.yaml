@@ -1,0 +1,25 @@
+name:
+  en: Gemini
+  zh-CN: Gemini
+description:
+  en: Copy selected text with an optional prompt and open Google Gemini ready to paste.
+  zh-CN: 复制选中文本（可带自定义提示词前缀）并快速打开 Google Gemini 网页端，直接 Ctrl+V 即可提问。
+version: "1.0.0"
+identifier: com.mioclip.extension.gemini
+icon: sparkles
+options:
+  - identifier: prompt
+    label:
+      en: Optional Prompt
+      zh-CN: 可选提示词前缀
+    type: string
+    default value: ""
+actions:
+  - title: Gemini
+    identifier: gemini
+    javascript: |
+      const p = (mioclip.options.prompt || "").trim();
+      const text = p ? `${p}\n\n${mioclip.input.text}` : mioclip.input.text;
+      mioclip.copy(text);
+      mioclip.openUrl("https://gemini.google.com/app");
+    requirements: [text]

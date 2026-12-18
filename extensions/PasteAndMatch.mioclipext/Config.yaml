@@ -1,0 +1,22 @@
+name:
+  en: Paste and Match Style
+  zh-CN: 粘贴为纯文本
+description:
+  en: Paste clipboard contents as plain unformatted text across any editor or document.
+  zh-CN: 剥离富文本与 HTML 样式，将剪贴板内容以纯文本形式粘贴到当前光标处。
+version: "1.0.0"
+identifier: com.mioclip.extension.paste-and-match
+icon: paste
+actions:
+  - title:
+      en: Paste Plain
+      zh-CN: 纯文本粘贴
+    identifier: paste_plain
+    javascript: |
+      const text = mioclip.readClipboard();
+      if (!text) {
+        mioclip.showFailure("剪贴板中没有文本");
+        return;
+      }
+      mioclip.paste(text);
+    requirements: [paste]

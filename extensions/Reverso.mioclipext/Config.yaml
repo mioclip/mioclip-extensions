@@ -1,0 +1,35 @@
+name:
+  en: Reverso Context
+  zh-CN: Reverso 语境例句
+description:
+  en: Search real bilingual sentence examples and context translations on Reverso Context.
+  zh-CN: 在 Reverso Context 查询单词或短语在真实双语语境中的地道翻译与例句。
+version: "1.0.0"
+identifier: com.mioclip.extension.reverso
+icon: translate
+options:
+  - identifier: direction
+    label:
+      en: Language Pair
+      zh-CN: 语言方向
+    type: multiple
+    values:
+      - english-chinese
+      - chinese-english
+      - english-japanese
+      - english-french
+      - english-german
+    value labels:
+      - 英 → 中 (English-Chinese)
+      - 中 → 英 (Chinese-English)
+      - 英 → 日 (English-Japanese)
+      - 英 → 法 (English-French)
+      - 英 → 德 (English-German)
+    default value: english-chinese
+actions:
+  - title:
+      en: Reverso
+      zh-CN: 语境例句
+    url: https://context.reverso.net/translation/{mioclip option direction}/{mioclip text}
+    clean query: true
+    requirements: [text]

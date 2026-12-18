@@ -1,0 +1,87 @@
+name:
+  en: Brackets
+  zh-CN: 括号包裹
+description:
+  en: Wrap selected text in (), [], {}, <>, （）, 【】 or 《》. Enable the styles you use in options.
+  zh-CN: 为选中文本一键套上各种中英文括号。可在扩展设置中自由勾选需要显示在工具条上的括号样式。
+version: "1.0.0"
+identifier: com.mioclip.extension.brackets
+icon: 'text:()'
+options:
+  - identifier: round
+    label: "( ) 圆括号"
+    type: boolean
+    default value: true
+  - identifier: cjk_square
+    label: "【 】 实心方括号"
+    type: boolean
+    default value: true
+  - identifier: square
+    label: "[ ] 方括号"
+    type: boolean
+    default value: false
+  - identifier: curly
+    label: "{ } 花括号"
+    type: boolean
+    default value: false
+  - identifier: angle
+    label: "< > 尖括号"
+    type: boolean
+    default value: false
+  - identifier: cjk_round
+    label: "（ ） 中文圆括号"
+    type: boolean
+    default value: false
+  - identifier: cjk_book
+    label: "《 》 书名号"
+    type: boolean
+    default value: false
+actions:
+  - title: "(round)"
+    identifier: round
+    icon: 'text:()'
+    javascript: return `(${mioclip.input.text})`;
+    requirements: [text, option-round=1]
+    after: paste-result
+
+  - title: "【中文】"
+    identifier: cjk_square
+    icon: 'text:【】'
+    javascript: return `【${mioclip.input.text}】`;
+    requirements: [text, option-cjk_square=1]
+    after: paste-result
+
+  - title: "[square]"
+    identifier: square
+    icon: 'text:[]'
+    javascript: return `[${mioclip.input.text}]`;
+    requirements: [text, option-square=1]
+    after: paste-result
+
+  - title: "{curly}"
+    identifier: curly
+    icon: 'text:{}'
+    javascript: return `{${mioclip.input.text}}`;
+    requirements: [text, option-curly=1]
+    after: paste-result
+
+  - title: "<angle>"
+    identifier: angle
+    icon: 'text:<>'
+    javascript: return `<${mioclip.input.text}>`;
+    requirements: [text, option-angle=1]
+    after: paste-result
+
+  - title: "（中文）"
+    identifier: cjk_round
+    icon: 'text:（）'
+    javascript: return `（${mioclip.input.text}）`;
+    requirements: [text, option-cjk_round=1]
+    after: paste-result
+
+  - title: "《书名号》"
+    identifier: cjk_book
+    icon: 'text:《》'
+    javascript: return `《${mioclip.input.text}》`;
+    requirements: [text, option-cjk_book=1]
+    after: paste-result

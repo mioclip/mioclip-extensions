@@ -1,0 +1,36 @@
+name:
+  en: Paste and Enter
+  zh-CN: 粘贴并回车
+description:
+  en: Paste clipboard contents and immediately press Enter to submit.
+  zh-CN: 一键将剪贴板内容粘贴到输入框并自动按下回车提交，适合搜索栏与聊天窗口。
+version: "1.0.0"
+identifier: com.mioclip.extension.paste-and-enter
+icon: send
+options:
+  - identifier: plainText
+    label:
+      en: Paste as plain text
+      zh-CN: 以纯文本粘贴
+    type: boolean
+    default value: false
+actions:
+  - title:
+      en: Paste & Enter
+      zh-CN: 粘贴并回车
+    identifier: paste_and_enter
+    javascript: |
+      const plain = mioclip.options.plainText === true || mioclip.options.plainText === "1";
+      if (plain) {
+        const text = mioclip.readClipboard();
+        if (text) {
+          mioclip.paste(text);
+        } else {
+          mioclip.paste();
+        }
+      } else {
+        mioclip.paste();
+      }
+      await mioclip.sleep(60);
+      mioclip.pressKey("enter");
+    requirements: [paste]

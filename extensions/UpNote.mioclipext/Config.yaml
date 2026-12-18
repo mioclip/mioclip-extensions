@@ -1,0 +1,15 @@
+name:
+  en: UpNote
+  zh-CN: UpNote 快速笔记
+description:
+  en: Create a new Markdown note in UpNote with the selected text.
+  zh-CN: 通过 upnote:// 协议一键将选中文本新建为 UpNote 笔记。
+version: "1.0.0"
+identifier: com.mioclip.extension.upnote
+icon: fileText
+actions:
+  - title:
+      en: New UpNote
+      zh-CN: 存入 UpNote
+    url: upnote://x-callback-url/note/new?text=***&markdown=true
+    requirements: [text]

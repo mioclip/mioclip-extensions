@@ -1,0 +1,58 @@
+name:
+  en: Unicode Lens
+  zh-CN: Unicode 字符透视
+description:
+  en: Inspect Unicode code points (U+XXXX) and detect hidden zero-width characters in selected text.
+  zh-CN: 查看选中文本的每个 Unicode 码点（U+XXXX），一键揪出零宽空格、BOM 头等隐形字符。
+version: "1.0.0"
+identifier: com.mioclip.extension.unicode-lens
+icon: eye
+options:
+  - identifier: outputMode
+    label:
+      en: Result Action
+      zh-CN: 结果处理方式
+    type: multiple
+    values:
+      - show
+      - copy
+    value labels:
+      - 气泡显示 (Show)
+      - 复制到剪贴板 (Copy)
+    default value: show
+actions:
+  - title:
+      en: Code Points
+      zh-CN: Unicode 码点
+    identifier: unicode_lens
+    javascript: |
+      const names = {
+        0x0009: "TAB",
+        0x000A: "LF",
+        0x000D: "CR",
+        0x0020: "SPACE",
+        0x00A0: "NBSP",
+        0x200B: "ZWSP",
+        0x200C: "ZWNJ",
+        0x200D: "ZWJ",
+        0x200E: "LRM",
+        0x200F: "RLM",
+        0xFEFF: "BOM",
+      };
+      const cps = Array.from(mioclip.input.text);
+      const limit = 48;
+      const lines = cps.slice(0, limit).map((ch) => {
+        const cp = ch.codePointAt(0);
+        const hex = "U+" + cp.toString(16).toUpperCase().padStart(4, "0");
+        const tag = names[cp] ? `[${names[cp]}]` : (cp < 0x20 ? "[CTRL]" : ch);
+        return `${tag} (${hex})`;
+      });
+      if (cps.length > limit) {
+        lines.push(`... (+${cps.length - limit})`);
+      }
+      const out = lines.join("  ");
+      if (mioclip.options.outputMode === "copy") {
+        mioclip.copy(out);
+      }
+      mioclip.showText(out);
+    requirements: [text]

@@ -1,0 +1,43 @@
+name:
+  en: Online Dictionary
+  zh-CN: 权威英英词典
+description:
+  en: Look up words in Cambridge, Merriam-Webster, Oxford, or Dictionary.com.
+  zh-CN: 一键在剑桥、韦氏、牛津或 Dictionary.com 权威词典中查询单词释义与音标。
+version: "1.0.0"
+identifier: com.mioclip.extension.online-dictionary
+icon: bookOpen
+options:
+  - identifier: provider
+    label:
+      en: Dictionary Source
+      zh-CN: 词典来源
+    type: multiple
+    values:
+      - cambridge
+      - merriam
+      - oxford
+      - dictionary
+    value labels:
+      - Cambridge Dictionary (剑桥)
+      - Merriam-Webster (韦氏)
+      - Oxford Learner's (牛津)
+      - Dictionary.com
+    default value: cambridge
+actions:
+  - title:
+      en: Dictionary
+      zh-CN: 查词典
+    identifier: lookup_dict
+    javascript: |
+      const word = mioclip.input.text.trim();
+      const q = encodeURIComponent(word);
+      const slug = encodeURIComponent(word.toLowerCase().replace(/\s+/g, "-"));
+      const urls = {
+        cambridge: `https://dictionary.cambridge.org/search/direct/?q=${q}`,
+        merriam: `https://www.merriam-webster.com/dictionary/${q}`,
+        oxford: `https://www.oxfordlearnersdictionaries.com/definition/english/${slug}`,
+        dictionary: `https://www.dictionary.com/browse/${q}`,
+      };
+      mioclip.openUrl(urls[mioclip.options.provider] || urls.cambridge);
+    requirements: [text]
