@@ -1,0 +1,62 @@
+name:
+  en: Sotto
+  zh-CN: Sotto 翻译
+description:
+  en: Invoke Windows Sotto via CLI (--translate-stdin) to pop up instant translation for selected text.
+  zh-CN: 通过命令行标准输入（--translate-stdin）调用 Windows 端 Sotto 弹出划词翻译浮窗。
+version: "1.0.0"
+identifier: com.mioclip.extension.sotto
+icon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 1.75h7A2.75 2.75 0 0 1 14.25 4.5v5a2.75 2.75 0 0 1-2.75 2.75H7.2c-.4 0-.7.1-1.05.35L3.85 14.35c-.35.25-.75.02-.75-.4v-1.7a2.75 2.75 0 0 1-1.35-2.75v-5A2.75 2.75 0 0 1 4.5 1.75Z"/><path d="M9.7 5.05c-.43-.5-1.05-.7-1.64-.7-.94 0-1.6.52-1.6 1.25 0 1.62 3.4.94 3.4 2.73 0 .78-.74 1.29-1.7 1.29-.75 0-1.44-.28-1.91-.82"/></svg>'
+platforms: [windows]
+options:
+  - identifier: exe_path
+    label:
+      en: Sotto Executable
+      zh-CN: Sotto 可执行文件路径
+    description:
+      en: Auto-detected from SOTTO_EXE, Windows installation records, or %LOCALAPPDATA%\Programs\Sotto\Sotto.exe. Customize or browse for portable builds.
+      zh-CN: 自动检测 SOTTO_EXE 环境变量、系统安装记录或 %LOCALAPPDATA%\Programs\Sotto\Sotto.exe，也可手动浏览选择便携版。
+    type: path
+    filters: [exe]
+    default value: "%LOCALAPPDATA%\\Programs\\Sotto\\Sotto.exe"
+    detect:
+      env: [SOTTO_EXE]
+      app names: [Sotto, doyuli.Sotto]
+      executable: Sotto.exe
+      candidates:
+        - "%LOCALAPPDATA%\\Programs\\Sotto\\Sotto.exe"
+        - "%PROGRAMFILES%\\Sotto\\Sotto.exe"
+
+actions:
+  - title:
+      en: Sotto
+      zh-CN: Sotto 翻译
+    javascript: |
+      const exe = (mioclip.options.exe_path || "").trim();
+      const text = mioclip.input.text.trim().slice(0, 18000);
+
+      if (!exe) {
+        mioclip.showFailure("请先在扩展设置中配置 Sotto.exe 路径");
+        return;
+      }
+      if (!text) {
+        return;
+      }
+
+      if (mioclip.spawn && mioclip.spawn.supportsStdin) {
+        const res = mioclip.spawn(exe, ["--translate-stdin"], { stdin: text });
+        if (!res.ok) {
+          mioclip.showFailure(`启动 Sotto 失败: ${res.error}`);
+        }
+        return;
+      }
+
+      // Fallback for older MioClip versions without native `spawn(..., { stdin })`
+      const b64 = btoa(unescape(encodeURIComponent(text)));
+      const escapedExe = exe.replace(/'/g, "''");
+      const psCmd = `$p=New-Object System.Diagnostics.ProcessStartInfo; $p.FileName='${escapedExe}'; $p.Arguments='--translate-stdin'; $p.UseShellExecute=$false; $p.RedirectStandardInput=$true; $p.CreateNoWindow=$true; $proc=[System.Diagnostics.Process]::Start($p); $bytes=[Convert]::FromBase64String('${b64}'); $proc.StandardInput.BaseStream.Write($bytes,0,$bytes.Length); $proc.StandardInput.Close()`;
+      const res = mioclip.spawn("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd]);
+      if (!res.ok) {
+        mioclip.showFailure(`启动 Sotto 失败: ${res.error}`);
+      }
+    requirements: [text]
