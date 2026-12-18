@@ -1,7 +1,7 @@
 name:
   en: Reverse Lines
   zh-CN: 多行倒序排列
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.reverse-lines
 description:
   en: Reverse the order of selected lines (bottom to top).
@@ -23,6 +23,7 @@ actions:
       \              .join(\"\\n\");
 
       \          "
+    regex: '(?s)^.*\r?\n.*$'
     requirements:
       - text
     after: paste-result

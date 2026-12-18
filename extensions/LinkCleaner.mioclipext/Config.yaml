@@ -1,11 +1,10 @@
 name:
   en: Link Cleaner
   zh-CN: 链接参数清洗
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.link-cleaner
 description:
-  en: Remove tracking query parameters (utm_*, spm, ref, fbclid, etc.) from
-    selected URLs.
+  en: Remove tracking query parameters (utm_*, spm, ref, fbclid, etc.) from selected URLs.
   zh-CN: 自动剔除选中文本/链接中冗余的追踪参数（如 utm_*, spm, ref, fbclid 等）。
 icon: unlink
 actions:
@@ -13,72 +12,39 @@ actions:
       en: Clean URL
       zh-CN: 清洗链接
     identifier: clean_url
-    javascript: "
+    javascript: |
+      const input = mioclip.input.text.trim();
+      const trackingKeys = new Set([
+        "utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content",
+        "spm", "spm_id_from", "from_source", "from", "ref", "source",
+        "fbclid", "gclid", "gclsrc", "dclid", "msclkid", "twclid",
+        "_hsenc", "_hsmi", "mc_cid", "mc_eid", "yclid", "igshid",
+        "si", "feature", "share_source", "share_medium", "vd_source",
+      ]);
 
-      \            const input = mioclip.input.text.trim();
+      function cleanSingleUrl(raw) {
+        const hashIdx = raw.indexOf("#");
+        const baseAndQuery = hashIdx >= 0 ? raw.slice(0, hashIdx) : raw;
+        const hash = hashIdx >= 0 ? raw.slice(hashIdx) : "";
+        const qIdx = baseAndQuery.indexOf("?");
+        if (qIdx < 0) return raw;
+        const base = baseAndQuery.slice(0, qIdx);
+        const query = baseAndQuery.slice(qIdx + 1);
+        const kept = query.split("&").filter((part) => {
+          if (!part) return false;
+          const eq = part.indexOf("=");
+          const rawKey = eq >= 0 ? part.slice(0, eq) : part;
+          let key = rawKey.toLowerCase();
+          try {
+            key = decodeURIComponent(rawKey).toLowerCase();
+          } catch (_) {}
+          return !trackingKeys.has(key) && !key.startsWith("utm_");
+        });
+        return base + (kept.length > 0 ? "?" + kept.join("&") : "") + hash;
+      }
 
-      \            const trackingKeys = new Set([
-
-      \              'utm_source', 'utm_medium', 'utm_campaign', 'utm_term',
-      'utm_content',
-
-      \              'spm', 'spm_id_from', 'from_source', 'from', 'ref',
-      'source',
-
-      \              'fbclid', 'gclid', 'gclsrc', 'dclid', 'msclkid', 'twclid',
-
-      \              '_hsenc', '_hsmi', 'mc_cid', 'mc_eid', 'yclid', 'igshid',
-
-      \              'si', 'feature', 'share_source', 'share_medium',
-      'vd_source'
-
-      \            ]);
-
-
-      \            function cleanSingleUrl(raw) {
-
-      \              try {
-
-      \                const url = new URL(raw);
-
-      \                const params = new URLSearchParams(url.search);
-
-      \                const toDelete = [];
-
-      \                for (const key of params.keys()) {
-
-      \                  if (trackingKeys.has(key.toLowerCase()) ||
-      key.toLowerCase().startsWith('utm_')) {
-
-      \                    toDelete.push(key);
-
-      \                  }
-
-      \                }
-
-      \                toDelete.forEach(k => params.delete(k));
-
-      \                url.search = params.toString();
-
-      \                return url.toString();
-
-      \              } catch (e) {
-
-      \                return raw;
-
-      \              }
-
-      \            }
-
-
-      \            // Replace URLs in text
-
-      \            const urlRegex = /https?:\\/\\/[^\\s]+/gi;
-
-      \            return input.replace(urlRegex, match =>
-      cleanSingleUrl(match));
-
-      \          "
+      const urlRegex = /https?:\/\/[^\s'"<>()]+/gi;
+      return input.replace(urlRegex, (match) => cleanSingleUrl(match));
     requirements:
-      - text
+      - urls
     after: paste-result

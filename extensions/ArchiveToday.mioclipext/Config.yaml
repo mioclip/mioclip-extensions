@@ -1,7 +1,7 @@
 name:
   en: Archive.today Web Snapshot
   zh-CN: Archive.today 网页快照/去墙
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.archive-today
 description:
   en: View or archive web pages on Archive.today (Archive.is), bypassing paywalls
@@ -12,4 +12,4 @@ actions:
   - title: Archive.today
     url: https://archive.today/?run=1&url=***
     requirements:
-      - text
+      - url

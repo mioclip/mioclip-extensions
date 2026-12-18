@@ -1,7 +1,7 @@
 name:
   en: Shuffle Lines
   zh-CN: 随机打乱多行
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.shuffle-lines
 description:
   en: Randomize the order of selected lines using the Fisher-Yates algorithm.
@@ -27,6 +27,7 @@ actions:
       \            return lines.join(\"\\n\");
 
       \          "
+    regex: '(?s)^.*\r?\n.*$'
     requirements:
       - text
     after: paste-result

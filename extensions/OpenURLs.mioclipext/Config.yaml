@@ -1,7 +1,7 @@
 name:
   en: Open URLs
   zh-CN: 批量打开链接
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.open-urls
 description:
   en: Extract all web URLs from selected text and open them simultaneously in your
@@ -48,5 +48,5 @@ actions:
 
       \          "
     requirements:
-      - text
+      - urls
     after: show-result

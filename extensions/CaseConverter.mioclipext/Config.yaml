@@ -2,28 +2,51 @@ name:
   en: Case Converter
   zh-CN: 大小写转换
 description:
-  en: Convert text between UPPER, lower, Title, camelCase, snake_case, kebab-case.
-  zh-CN: 全能大小写命名风格转换（大写/小写/词首/小驼峰/下划线/连字符）。
-version: "1.0.1"
+  en: Convert text between UPPER, lower, Title, Sentence, camelCase, snake_case, kebab-case. Enable the styles you want on the bar.
+  zh-CN: 全能大小写命名风格转换（大写/小写/句首/词首/小驼峰/下划线/连字符），可在设置中自由开关要显示的按钮。
+version: "1.0.2"
 identifier: com.mioclip.extension.case-converter
 icon: 'text:Aa'
+options:
+  - identifier: uppercase
+    label: "UPPER (全大写)"
+    type: boolean
+    default value: true
+  - identifier: lowercase
+    label: "lower (全小写)"
+    type: boolean
+    default value: true
+  - identifier: camelcase
+    label: "camelCase (小驼峰)"
+    type: boolean
+    default value: true
+  - identifier: titlecase
+    label: "Title Case (词首大写)"
+    type: boolean
+    default value: false
+  - identifier: sentencecase
+    label: "Sentence case (句首大写)"
+    type: boolean
+    default value: false
+  - identifier: snakecase
+    label: "snake_case (下划线)"
+    type: boolean
+    default value: false
+  - identifier: kebabcase
+    label: "kebab-case (连字符)"
+    type: boolean
+    default value: false
 actions:
   - title: 大写 (UPPER)
     identifier: uppercase
     javascript: return mioclip.input.text.toUpperCase();
-    requirements: [text]
+    requirements: [text, option-uppercase=1]
     after: paste-result
 
   - title: 小写 (lower)
     identifier: lowercase
     javascript: return mioclip.input.text.toLowerCase();
-    requirements: [text]
-    after: paste-result
-
-  - title: 词首大写 (Title)
-    identifier: titlecase
-    javascript: return mioclip.input.text.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.substr(1).toLowerCase());
-    requirements: [text]
+    requirements: [text, option-lowercase=1]
     after: paste-result
 
   - title: 驼峰 (camelCase)
@@ -34,7 +57,22 @@ actions:
       const first = words[0].toLowerCase();
       const rest = words.slice(1).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('');
       return first + rest;
-    requirements: [text]
+    requirements: [text, option-camelcase=1]
+    after: paste-result
+
+  - title: 词首大写 (Title)
+    identifier: titlecase
+    javascript: return mioclip.input.text.replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+    requirements: [text, option-titlecase=1]
+    after: paste-result
+
+  - title: 句首大写 (Sentence)
+    identifier: sentencecase
+    javascript: |
+      return mioclip.input.text
+        .toLowerCase()
+        .replace(/(^\s*[a-z])|([.!?]\s+[a-z])/g, (m) => m.toUpperCase());
+    requirements: [text, option-sentencecase=1]
     after: paste-result
 
   - title: 下划线 (snake_case)
@@ -45,7 +83,7 @@ actions:
         .replace(/[^a-zA-Z0-9]+/g, '_')
         .replace(/^_+|_+$/g, '')
         .toLowerCase();
-    requirements: [text]
+    requirements: [text, option-snakecase=1]
     after: paste-result
 
   - title: 连字符 (kebab-case)
@@ -56,5 +94,5 @@ actions:
         .replace(/[^a-zA-Z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .toLowerCase();
-    requirements: [text]
+    requirements: [text, option-kebabcase=1]
     after: paste-result

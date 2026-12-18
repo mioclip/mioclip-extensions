@@ -1,7 +1,7 @@
 name:
   en: Wayback Machine Archive
   zh-CN: Wayback Machine 网页时光机
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.wayback-machine
 description:
   en: View historical snapshots of the selected URL or submit a new capture to
@@ -14,10 +14,10 @@ actions:
       zh-CN: 查看历史快照
     url: https://web.archive.org/web/*/{mioclip text}
     requirements:
-      - text
+      - url
   - title:
       en: Save to Archive Now
       zh-CN: 立即归档快照
     url: https://web.archive.org/save/{mioclip text}
     requirements:
-      - text
+      - url

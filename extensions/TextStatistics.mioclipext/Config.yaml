@@ -4,7 +4,7 @@ name:
 description:
   en: Count characters, words, lines, and bytes in selected text.
   zh-CN: 实时统计字符数、词数、行数与字节大小并展示于提示栏。
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.text-statistics
 icon: 'text:123'
 actions:
@@ -15,7 +15,7 @@ actions:
       const chars = t.length;
       const words = (t.match(/\S+/g) || []).length;
       const lines = t.split(/\r\n|\r|\n/).length;
-      const bytes = new TextEncoder().encode(t).length;
+      const bytes = unescape(encodeURIComponent(t)).length;
       return `${chars} 字符 · ${words} 词 · ${lines} 行 · ${bytes} B`;
     requirements: [text]
     after: show-result

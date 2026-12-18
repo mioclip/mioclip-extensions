@@ -1,7 +1,7 @@
 name:
   en: V2EX Community
   zh-CN: V2EX 程序员社区搜索
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.v2ex-search
 description:
   en: Search discussions and questions on V2EX developer community.
@@ -9,7 +9,7 @@ description:
 icon: 'text:V2'
 actions:
   - title: V2EX
-    url: https://www.google.com/search?q=site:v2ex.com/t/***
+    url: https://www.google.com/search?q=site:v2ex.com/t/%20***
     clean query: true
     requirements:
       - text
