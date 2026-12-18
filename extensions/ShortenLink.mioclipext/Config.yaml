@@ -1,7 +1,7 @@
 name:
   en: Shorten Link (is.gd)
   zh-CN: is.gd 快速生成短链接
-version: "1.0.2"
+version: "1.0.3"
 identifier: com.mioclip.extension.shorten-link
 description:
   en: Shorten the selected URL using the is.gd API.
@@ -15,7 +15,7 @@ actions:
     javascript: |
       const url = mioclip.input.text.trim();
       try {
-        const res = await fetch(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(url)}`, {
+        const res = await mioclip.fetch(`https://is.gd/create.php?format=simple&url=${encodeURIComponent(url)}`, {
           timeout: 10000,
         });
         const body = (await res.text()).trim();

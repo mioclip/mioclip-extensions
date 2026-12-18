@@ -4,7 +4,7 @@ name:
 description:
   en: Convert Unix epoch timestamps to local date-time strings.
   zh-CN: Unix 时间戳转换为本地日期时间，或获取当前秒级时间戳。
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.timestamp-converter
 icon: clock
 actions:
@@ -30,7 +30,8 @@ actions:
           String(d.getSeconds()).padStart(2, '0') + '.' +
           String(d.getMilliseconds()).padStart(3, '0');
       } else {
-        return "[无效的时间戳: 需为 10 位秒级或 13 位毫秒级数字]";
+        mioclip.showFailure("无效的时间戳：需为 10 位秒级或 13 位毫秒级数字");
+        return;
       }
     requirements: [text]
     after: paste-result

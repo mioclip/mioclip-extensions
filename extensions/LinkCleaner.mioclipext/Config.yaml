@@ -1,7 +1,7 @@
 name:
   en: Link Cleaner
   zh-CN: 链接参数清洗
-version: "1.0.2"
+version: "1.0.3"
 identifier: com.mioclip.extension.link-cleaner
 description:
   en: Remove tracking query parameters (utm_*, spm, ref, fbclid, etc.) from selected URLs.
@@ -43,7 +43,7 @@ actions:
         return base + (kept.length > 0 ? "?" + kept.join("&") : "") + hash;
       }
 
-      const urlRegex = /https?:\/\/[^\s'"<>()]+/gi;
+      const urlRegex = /(?:https?:\/\/[^\s'"<>()]+|\bwww\.[^\s'"<>()]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d{1,5})?(?:\/[^\s'"<>()]*)?\?[^\s'"<>()]+)/gi;
       return input.replace(urlRegex, (match) => cleanSingleUrl(match));
     requirements:
       - urls

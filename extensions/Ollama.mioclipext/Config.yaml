@@ -4,7 +4,7 @@ name:
 description:
   en: Process selected text locally using a running Ollama server with zero cloud cost.
   zh-CN: 通过本地运行的 Ollama 服务处理选中文本，离线可用、零隐私泄露。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.ollama
 icon: cpu
 options:
@@ -52,7 +52,7 @@ actions:
       const prefix = (mioclip.options.prompt || "").trim();
       const content = prefix ? `${prefix}\n\n${mioclip.input.text}` : mioclip.input.text;
 
-      const resp = await fetch(`${endpoint}/api/chat`, {
+      const resp = await mioclip.fetch(`${endpoint}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

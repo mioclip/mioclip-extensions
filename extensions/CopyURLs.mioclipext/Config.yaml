@@ -1,7 +1,7 @@
 name:
   en: Copy URLs
   zh-CN: 提取所有网址
-version: "1.0.2"
+version: "1.0.3"
 identifier: com.mioclip.extension.copy-urls
 description:
   en: Extract and copy only URL links found in selected text to clipboard as a
@@ -13,27 +13,26 @@ actions:
       en: Copy URLs List
       zh-CN: 提取网址清单
     identifier: copy_urls
-    javascript: "
+    javascript: |
+      const text = mioclip.input.text;
+      const urlRegex = /(?:[a-z][a-z0-9+.-]{1,31}:\/\/[^\s'"<>()]+|\bwww\.[^\s'"<>()]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d{1,5})?(?:[/?#][^\s'"<>()]*)?)/gi;
+      const rawMatches = text.match(urlRegex) || [];
+      const normalize = (raw) => {
+        let s = raw.replace(/[.,;:!?'"\])}>]+$/, "");
+        if (!s) return "";
+        if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
+          s = "https://" + s;
+        }
+        return s;
+      };
+      const uniqueUrls = Array.from(new Set(rawMatches.map(normalize).filter(Boolean)));
 
-      \            const text = mioclip.input.text;
+      if (uniqueUrls.length === 0) {
+        mioclip.showFailure("选中文本中没有找到有效 URL");
+        return;
+      }
 
-      \            const urlRegex = /https?:\\/\\/[^\\s'\"<>()]+/gi;
-
-      \            const matches = text.match(urlRegex) || [];
-
-      \            const uniqueUrls = Array.from(new Set(matches));
-
-
-      \            if (uniqueUrls.length === 0) {
-
-      \              return \"[选中文本中没有找到 URL]\";
-
-      \            }
-
-
-      \            return uniqueUrls.join(\"\\n\");
-
-      \          "
+      return uniqueUrls.join("\n");
     requirements:
       - urls
     after: copy-result

@@ -4,7 +4,7 @@ name:
 description:
   en: Send selected text directly to any OpenAI-compatible API endpoint (OpenAI, DeepSeek, Groq, OneAPI, etc.).
   zh-CN: 直连任意 OpenAI 兼容格式接口（支持自定义 Base URL、Key 与模型），划词直接气泡显示、复制或粘贴替换结果。
-version: "1.0.0"
+version: "1.0.1"
 identifier: com.mioclip.extension.openai-chat
 icon: sparkles
 options:
@@ -66,7 +66,7 @@ actions:
       }
       messages.push({ role: "user", content: mioclip.input.text });
 
-      const resp = await fetch(`${baseUrl}/chat/completions`, {
+      const resp = await mioclip.fetch(`${baseUrl}/chat/completions`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

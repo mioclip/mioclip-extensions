@@ -1,7 +1,7 @@
 name:
   en: Open URLs
   zh-CN: 批量打开链接
-version: "1.0.2"
+version: "1.0.3"
 identifier: com.mioclip.extension.open-urls
 description:
   en: Extract all web URLs from selected text and open them simultaneously in your
@@ -13,40 +13,32 @@ actions:
       en: Open All URLs
       zh-CN: 打开所有链接
     identifier: open_all
-    javascript: "
+    javascript: |
+      const text = mioclip.input.text;
+      const urlRegex = /(?:[a-z][a-z0-9+.-]{1,31}:\/\/[^\s'"<>()]+|\bwww\.[^\s'"<>()]+|\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?::\d{1,5})?(?:[/?#][^\s'"<>()]*)?)/gi;
+      const rawMatches = text.match(urlRegex) || [];
+      const normalize = (raw) => {
+        let s = raw.replace(/[.,;:!?'"\])}>]+$/, "");
+        if (!s) return "";
+        if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) {
+          s = "https://" + s;
+        }
+        return s;
+      };
+      const uniqueUrls = Array.from(new Set(rawMatches.map(normalize).filter(Boolean)));
 
-      \            const text = mioclip.input.text;
+      if (uniqueUrls.length === 0) {
+        mioclip.showFailure("未检测到有效 URL 链接");
+        return;
+      }
 
-      \            const urlRegex = /https?:\\/\\/[^\\s'\"<>()]+/gi;
+      uniqueUrls.forEach((url) => {
+        if (typeof mioclip.openUrl === "function") {
+          mioclip.openUrl(url);
+        }
+      });
 
-      \            const matches = text.match(urlRegex) || [];
-
-      \            const uniqueUrls = Array.from(new Set(matches));
-
-
-      \            if (uniqueUrls.length === 0) {
-
-      \              return \"[未检测到有效 URL 链接]\";
-
-      \            }
-
-
-      \            // Open each URL using mioclip or system browser
-
-      \            uniqueUrls.forEach(url => {
-
-      \              if (typeof mioclip.openUrl === 'function') {
-
-      \                mioclip.openUrl(url);
-
-      \              }
-
-      \            });
-
-
-      \            return `已打开 ${uniqueUrls.length} 个网页链接`;
-
-      \          "
+      return `已打开 ${uniqueUrls.length} 个网页链接`;
     requirements:
       - urls
     after: show-result

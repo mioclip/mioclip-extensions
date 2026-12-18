@@ -4,7 +4,7 @@ name:
 description:
   en: Prettify or minify JSON text in place.
   zh-CN: JSON 格式化美化排版或单行压缩。
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.json-formatter
 icon: braces
 actions:
@@ -15,7 +15,8 @@ actions:
         const obj = JSON.parse(mioclip.input.text);
         return JSON.stringify(obj, null, 2);
       } catch (e) {
-        return "[JSON 解析失败: 语法格式有误]";
+        mioclip.showFailure("JSON 解析失败：语法格式有误");
+        return;
       }
     requirements: [text]
     after: paste-result
@@ -27,7 +28,8 @@ actions:
         const obj = JSON.parse(mioclip.input.text);
         return JSON.stringify(obj);
       } catch (e) {
-        return "[JSON 解析失败: 语法格式有误]";
+        mioclip.showFailure("JSON 解析失败：语法格式有误");
+        return;
       }
     requirements: [text]
     after: paste-result

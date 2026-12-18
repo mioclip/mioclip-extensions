@@ -4,7 +4,7 @@ name:
 description:
   en: Send selected text to Pot Desktop via local HTTP API for instant translation/OCR.
   zh-CN: 通过本地 HTTP 服务将选中文本发送至 Pot Desktop 进行划词翻译或 OCR。
-version: "1.0.1"
+version: "1.0.2"
 identifier: com.mioclip.extension.pot-desktop
 icon: translate
 options:
@@ -42,7 +42,10 @@ actions:
         try {
           await mioclip.fetch(`http://127.0.0.1:${port}/selection_translate`);
         } catch (_) {
-          mioclip.run("cmd", ["/c", "start", `pot:translate?text=${encodeURIComponent(text)}`]);
+          const opened = mioclip.openUrl(`pot:translate?text=${encodeURIComponent(text)}`);
+          if (!opened) {
+            mioclip.showFailure(`无法连接 Pot 翻译 (127.0.0.1:${port})，请确认 Pot 已运行`);
+          }
         }
       }
     requirements: [text]

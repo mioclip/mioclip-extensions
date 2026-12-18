@@ -4,7 +4,7 @@ name:
 description:
   en: Sort lines ascending, descending, or remove duplicate lines.
   zh-CN: 多行文本升序、降序排序与行去重。
-version: "1.0.2"
+version: "1.0.3"
 identifier: com.mioclip.extension.sort-lines
 icon: 'text:AZ'
 options:
@@ -21,7 +21,12 @@ actions:
     javascript: |
       const cs = mioclip.options.case_sensitive === "1" || mioclip.options.case_sensitive === true;
       const lines = mioclip.input.text.split(/\r\n|\r|\n/);
-      lines.sort((a, b) => cs ? a.localeCompare(b, undefined, { sensitivity: 'case' }) : a.localeCompare(b));
+      lines.sort((a, b) => {
+        if (cs) return a < b ? -1 : (a > b ? 1 : 0);
+        const la = a.toLowerCase(), lb = b.toLowerCase();
+        if (la !== lb) return la < lb ? -1 : 1;
+        return a < b ? -1 : (a > b ? 1 : 0);
+      });
       return lines.join("\n");
     regex: '(?s)^.*\r?\n.*$'
     requirements: [text]
@@ -32,7 +37,12 @@ actions:
     javascript: |
       const cs = mioclip.options.case_sensitive === "1" || mioclip.options.case_sensitive === true;
       const lines = mioclip.input.text.split(/\r\n|\r|\n/);
-      lines.sort((a, b) => cs ? b.localeCompare(a, undefined, { sensitivity: 'case' }) : b.localeCompare(a));
+      lines.sort((a, b) => {
+        if (cs) return b < a ? -1 : (b > a ? 1 : 0);
+        const la = a.toLowerCase(), lb = b.toLowerCase();
+        if (la !== lb) return lb < la ? -1 : 1;
+        return b < a ? -1 : (b > a ? 1 : 0);
+      });
       return lines.join("\n");
     regex: '(?s)^.*\r?\n.*$'
     requirements: [text]
