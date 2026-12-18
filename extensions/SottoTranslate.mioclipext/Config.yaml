@@ -43,19 +43,7 @@ actions:
         return;
       }
 
-      if (mioclip.spawn && mioclip.spawn.supportsStdin) {
-        const res = mioclip.spawn(exe, ["--translate-stdin"], { stdin: text });
-        if (!res.ok) {
-          mioclip.showFailure(`启动 Sotto 失败: ${res.error}`);
-        }
-        return;
-      }
-
-      // Fallback for older MioClip versions without native `spawn(..., { stdin })`
-      const b64 = btoa(unescape(encodeURIComponent(text)));
-      const escapedExe = exe.replace(/'/g, "''");
-      const psCmd = `$p=New-Object System.Diagnostics.ProcessStartInfo; $p.FileName='${escapedExe}'; $p.Arguments='--translate-stdin'; $p.UseShellExecute=$false; $p.RedirectStandardInput=$true; $p.CreateNoWindow=$true; $proc=[System.Diagnostics.Process]::Start($p); $bytes=[Convert]::FromBase64String('${b64}'); $proc.StandardInput.BaseStream.Write($bytes,0,$bytes.Length); $proc.StandardInput.Close()`;
-      const res = mioclip.spawn("powershell.exe", ["-NoProfile", "-WindowStyle", "Hidden", "-Command", psCmd]);
+      const res = mioclip.spawn(exe, ["--translate-stdin"], { stdin: text });
       if (!res.ok) {
         mioclip.showFailure(`启动 Sotto 失败: ${res.error}`);
       }
