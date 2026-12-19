@@ -165,8 +165,6 @@ options:
               en: Identifiers
               zh-CN: 随机标识
     default value:
-      - icon: clock
-        content: "{{datetime}}"
       - icon: clipboard
         content: "{{clipboard}}"
       - icon: ""
