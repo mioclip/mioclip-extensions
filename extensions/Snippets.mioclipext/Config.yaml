@@ -1,0 +1,313 @@
+name:
+  en: Snippets
+  zh-CN: 常用片段
+identifier: com.mioclip.extension.snippets
+version: "1.0.0"
+icon: fileText
+description:
+  en: "Quick-insert reusable text snippets in editable inputs with click-time variables: {{time}}, {{date}}, {{date:+1d}}, {{date:-1d}}, {{datetime}}, {{week}}, {{timestamp}}, {{timestamp_ms}}, {{iso}}, {{year}}, {{month}}, {{day}}, {{weekday}}, {{uuid}}, {{rand:6}}, {{clipboard}}, {{clipboard:trim}}, {{text}}. Prefix with \\ to escape (\\{{time}})."
+  zh-CN: "在输入区快速插入常用文本片段，支持在点击瞬间实时替换内置变量：{{time}}、{{date}}、{{date:+1d}}、{{date:-1d}}、{{datetime}}、{{week}}、{{timestamp}}、{{timestamp_ms}}、{{iso}}、{{year}}、{{month}}、{{day}}、{{weekday}}、{{uuid}}、{{rand:6}}、{{clipboard}}、{{clipboard:trim}}、{{text}}；如需输出字面量可加反斜杠转义（\\{{time}}）。图标留空将自动显示内容前几个字。"
+
+options:
+  - identifier: snippets
+    label:
+      en: Snippets
+      zh-CN: 常用片段
+    description:
+      en: "Click the icon tile to pick a built-in icon, short text, or inline SVG; use Insert variable to add dynamic placeholders without typos."
+      zh-CN: "点击左侧图标格可自选图标/短文字/SVG，留空自动截取内容前几个字；点击「插入变量」可直接插入动态占位符，避免手误。"
+    type: list
+    item label:
+      en: Snippet
+      zh-CN: 片段
+    fields:
+      - identifier: icon
+        label:
+          en: Icon
+          zh-CN: 外观
+        type: icon
+        fallback field: content
+      - identifier: content
+        label:
+          en: Content
+          zh-CN: 内容
+        placeholder:
+          en: "e.g. [{{date}} {{time:HH:mm}}] {{clipboard:trim}}"
+          zh-CN: "例如：[{{date}} {{time:HH:mm}}] {{clipboard:trim}}"
+        type: string
+        multiline: true
+        required: true
+        tokens:
+          - token: "{{date}}"
+            label:
+              en: Current Date
+              zh-CN: 当前日期
+            hint: "YYYY-MM-DD"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{time}}"
+            label:
+              en: Current Time
+              zh-CN: 当前时间
+            hint: "HH:mm:ss"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{time:HH:mm}}"
+            label:
+              en: Hour & Minute
+              zh-CN: 时:分
+            hint: "HH:mm"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{datetime}}"
+            label:
+              en: Date & Time
+              zh-CN: 完整日期时间
+            hint: "YYYY-MM-DD HH:mm:ss"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{date:+1d}}"
+            label:
+              en: Tomorrow
+              zh-CN: 明天日期
+            hint: "+1d / -1d / +7d"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{date:-1d}}"
+            label:
+              en: Yesterday
+              zh-CN: 昨天日期
+            hint: "-1d"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{week}}"
+            label:
+              en: ISO Week
+              zh-CN: 当前周数
+            hint: "W51"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{weekday}}"
+            label:
+              en: Weekday
+              zh-CN: 星期
+            hint: "星期六 / {{weekday:en}}"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{iso}}"
+            label:
+              en: ISO-8601
+              zh-CN: ISO-8601 时间戳
+            hint: "UTC"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{timestamp}}"
+            label:
+              en: Unix Timestamp
+              zh-CN: 秒级时间戳
+            hint: "10 digits"
+            group:
+              en: Date & Time
+              zh-CN: 日期与时间
+          - token: "{{clipboard:trim}}"
+            label:
+              en: Clipboard (trimmed)
+              zh-CN: 剪贴板（去首尾空白）
+            hint: "trim / upper / lower"
+            group:
+              en: Clipboard & Selection
+              zh-CN: 剪贴板与选区
+          - token: "{{clipboard}}"
+            label:
+              en: Clipboard (raw)
+              zh-CN: 剪贴板原文
+            group:
+              en: Clipboard & Selection
+              zh-CN: 剪贴板与选区
+          - token: "{{text:trim}}"
+            label:
+              en: Selected Text (trimmed)
+              zh-CN: 选中文本（去首尾空白）
+            hint: "trim / upper / lower"
+            group:
+              en: Clipboard & Selection
+              zh-CN: 剪贴板与选区
+          - token: "{{uuid}}"
+            label:
+              en: UUID v4
+              zh-CN: 随机 UUID
+            hint: "short / upper"
+            group:
+              en: Identifiers
+              zh-CN: 随机标识
+          - token: "{{uuid:short}}"
+            label:
+              en: Short UUID (8 chars)
+              zh-CN: 8 位短 UUID
+            group:
+              en: Identifiers
+              zh-CN: 随机标识
+          - token: "{{rand:6}}"
+            label:
+              en: Random Digits (6)
+              zh-CN: 6 位随机数字
+            hint: "1–32 digits"
+            group:
+              en: Identifiers
+              zh-CN: 随机标识
+    default value:
+      - icon: clock
+        content: "{{datetime}}"
+      - icon: clipboard
+        content: "{{clipboard}}"
+      - icon: ""
+        content: "收到，谢谢！"
+
+actions:
+  - from option: snippets
+    icon field: icon
+    title field: content
+    requirements: [paste]
+    after: paste-result
+    restore pasteboard: true
+    javascript: |
+      const tpl = String((mioclip.item && mioclip.item.content) || "");
+      if (!tpl) {
+        return;
+      }
+
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+
+      const weekdaysZh = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+      const weekdaysEn = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+      const formatDate = (d, fmt) => {
+        const year = String(d.getFullYear());
+        const month = pad(d.getMonth() + 1);
+        const day = pad(d.getDate());
+        const hour = pad(d.getHours());
+        const minute = pad(d.getMinutes());
+        const second = pad(d.getSeconds());
+        return fmt
+          .replace(/YYYY/g, year)
+          .replace(/MM/g, month)
+          .replace(/DD/g, day)
+          .replace(/HH/g, hour)
+          .replace(/mm/g, minute)
+          .replace(/ss/g, second);
+      };
+
+      const resolveRelativeDate = (arg, defaultFmt) => {
+        let d = new Date(now.getTime());
+        let fmt = defaultFmt;
+        if (arg) {
+          const m = arg.match(/^([+-]\d+)d(?::(.*))?$/);
+          if (m) {
+            d.setDate(d.getDate() + parseInt(m[1], 10));
+            fmt = m[2] || defaultFmt;
+          } else {
+            fmt = arg;
+          }
+        }
+        return formatDate(d, fmt);
+      };
+
+      const isoWeekNumber = (d) => {
+        const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+        const dayNum = tmp.getUTCDay() || 7;
+        tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+        const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+        return Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+      };
+
+      const applyTextModifier = (raw, arg) => {
+        const s = String(raw || "");
+        if (!arg) return s;
+        switch (arg.trim().toLowerCase()) {
+          case "trim":
+            return s.trim();
+          case "upper":
+            return s.toUpperCase();
+          case "lower":
+            return s.toLowerCase();
+          default:
+            return s;
+        }
+      };
+
+      const makeUuid = () => {
+        const bytes = [];
+        for (let i = 0; i < 16; i++) {
+          bytes.push(Math.floor(Math.random() * 256));
+        }
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = bytes.map((b) => b.toString(16).padStart(2, "0")).join("");
+        return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+      };
+
+      const makeRandDigits = (arg) => {
+        const n = Math.max(1, Math.min(32, parseInt(arg || "6", 10) || 6));
+        let out = "";
+        for (let i = 0; i < n; i++) {
+          out += String(Math.floor(Math.random() * 10));
+        }
+        return out;
+      };
+
+      const registry = {
+        time: (arg) => (arg ? formatDate(now, arg) : formatDate(now, "HH:mm:ss")),
+        date: (arg) => resolveRelativeDate(arg, "YYYY-MM-DD"),
+        datetime: (arg) => resolveRelativeDate(arg, "YYYY-MM-DD HH:mm:ss"),
+        iso: () => now.toISOString(),
+        timestamp: () => String(Math.floor(now.getTime() / 1000)),
+        timestamp_ms: () => String(now.getTime()),
+        year: () => String(now.getFullYear()),
+        month: () => pad(now.getMonth() + 1),
+        day: () => pad(now.getDate()),
+        week: (arg) => {
+          const w = pad(isoWeekNumber(now));
+          return arg && arg.toLowerCase() === "num" ? w : `W${w}`;
+        },
+        weekday: (arg) =>
+          arg && arg.toLowerCase().startsWith("en")
+            ? weekdaysEn[now.getDay()]
+            : weekdaysZh[now.getDay()],
+        uuid: (arg) => {
+          const id = makeUuid();
+          if (arg === "short") return id.slice(0, 8);
+          if (arg === "upper") return id.toUpperCase();
+          return id;
+        },
+        rand: (arg) => makeRandDigits(arg),
+        clipboard: (arg) => applyTextModifier(mioclip.readClipboard() || "", arg),
+        text: (arg) => applyTextModifier(mioclip.input.text || "", arg),
+        selection: (arg) => applyTextModifier(mioclip.input.text || "", arg),
+      };
+
+      return tpl.replace(
+        /(\\*)(\{\{([a-zA-Z0-9_]+)(?::([^}]*))?\}\})/g,
+        (_m, slashes, token, name, arg) => {
+          if (slashes.length % 2 === 1) {
+            return slashes.slice(0, (slashes.length - 1) / 2) + token;
+          }
+          const prefix = slashes.slice(0, slashes.length / 2);
+          const resolver = Object.prototype.hasOwnProperty.call(registry, name)
+            ? registry[name]
+            : null;
+          if (!resolver) {
+            return prefix + token;
+          }
+          return prefix + String(resolver(arg));
+        }
+      );

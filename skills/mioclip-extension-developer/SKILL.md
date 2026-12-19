@@ -110,14 +110,63 @@ options:
     type: boolean
     default value: true
 
-  # 4. Text Input (Single-line or multi-line string)
+  # 4. Text Input (Single-line or multi-line string, optional `tokens` variable picker)
   - identifier: promptTemplate
     label: { en: "Custom Prompt", zh: "自定义 Prompt" }
     type: string
     multiline: true
     default value: "You are a professional editor. Improve the following text:"
+    tokens:
+      - token: "{{date}}"
+        label: { en: "Current Date", zh: "当前日期" }
+        hint: "YYYY-MM-DD"
+        group: { en: "Date & Time", zh: "日期与时间" }
 
-  # 5. File / Executable Path Picker (Renders input + native browse button; supports %ENV% expansion & auto-detection)
+  # 5. Numeric Stepper (`number` / `integer`) and Slider (`range` / `slider`), with optional `min`, `max`, `step`, `unit`; received as JS number
+  - identifier: port
+    label: { en: "Local Port", zh: "本地端口" }
+    type: integer
+    min: 1024
+    max: 65535
+    step: 1
+    default value: 30020
+
+  - identifier: delayMs
+    label: { en: "Debounce Delay", zh: "防抖延迟" }
+    type: range                                 # Alias: "slider"; also supported inside `list` `fields`
+    min: 100
+    max: 2000
+    step: 50
+    unit: ms
+    default value: 500
+
+  # 6. Schema-driven List Option (renders add/remove/reorder/enable toggle item cards; JSON array in mioclip.options.<id>)
+  # Supported sub-field types in `fields`: string (multiline, tokens), number/integer, range/slider, multiple, boolean, path, secret, icon
+  - identifier: snippets
+    label: { en: "Snippets", zh: "常用片段" }
+    type: list
+    item label: { en: "Snippet", zh: "片段" }
+    add label: { en: "Add Snippet", zh: "添加片段" }
+    fields:
+      - identifier: icon
+        label: { en: "Icon", zh: "外观" }
+        type: icon                  # Click opens IconPicker; empty auto-falls back via fallback field
+        fallback field: content
+      - identifier: content
+        label: { en: "Content", zh: "内容" }
+        type: string
+        multiline: true
+        required: true              # Items failing `required` or toggled off (`enabled: false`) are skipped by `from option`
+        tokens:                     # Optional: renders an "+ Insert variable" popover above string/multiline fields
+          - token: "{{date}}"
+            label: { en: "Current Date", zh: "当前日期" }
+            hint: "YYYY-MM-DD"
+            group: { en: "Date & Time", zh: "日期与时间" }
+    default value:
+      - icon: clock
+        content: "{{datetime}}"
+
+  # 7. File / Executable Path Picker (Renders input + native browse button; supports %ENV% expansion & auto-detection)
   - identifier: exePath
     label: { en: "Tool Executable", zh: "程序可执行文件路径" }
     type: path                                  # Alias: "file"
@@ -131,7 +180,7 @@ options:
         - "%LOCALAPPDATA%\\Programs\\MyTool\\MyTool.exe"
         - "%PROGRAMFILES%\\MyTool\\MyTool.exe"
 
-  # 6. Heading (Visual section separator)
+  # 8. Heading (Visual section separator)
   - identifier: advancedSection
     label: { en: "Advanced Settings", zh: "高级设置" }
     type: heading
@@ -158,6 +207,7 @@ Each entry in `actions` defines one interactive button on MioClip's floating Act
 | `after` | `string` | Optional | Post-execution pipeline (see Section 6): `paste-result`, `copy-result`, `show-result`, `preview-result` |
 | `stay visible` | `boolean` | `false` | If `true`, keeps the MioClip toolbar open after execution |
 | `restore pasteboard` | `boolean` | `false` | Restores prior clipboard state after pasting |
+| `from option` | `string` | Optional | Expands a `type: list` option into one toolbar button per valid item, injecting `mioclip.item` at runtime (optional: `icon field`, `title field`) |
 
 ---
 
@@ -196,9 +246,10 @@ mioclip.input.fullText      // (string) Raw un-narrowed complete selection
 mioclip.actionIdentifier    // (string) Identifier of the active action
 mioclip.process             // (string) Current foreground process name (e.g. "code.exe")
 
-// 2. Options Access
-mioclip.options.<id>        // (string|boolean) Access user configured options
+// 2. Options & Dynamic List Item Access
+mioclip.options.<id>        // (string|boolean|number) User configured options (`list` is a JSON array string)
 mioclip.options.apiKey      // e.g. "sk-..."
+mioclip.item                // (object|null) For `from option` actions, the clicked list item with normalized native boolean/number/string fields
 
 // 3. Clipboard APIs
 mioclip.copy(text)          // (text: string) => boolean: Writes text to system clipboard
@@ -222,11 +273,12 @@ await sleep(ms)             // Global alias: await sleep(500);
 
 // 6. Subprocess Execution & App Launching
 // mioclip.run(cmd, args?, opts?) — Synchronously runs command with piped stdio and waits for exit
-// opts?: { showWindow?: boolean, hideWindow?: boolean } (Windows hides console windows by default)
+// opts?: { showWindow?: boolean, hideWindow?: boolean, stdin?: string } (UTF-8 stdin piping; Windows hides console windows by default)
 const res = mioclip.run("git", ["status", "--short"], { showWindow: false });
 // Returns: { stdout: string, stderr: string, code: number }
 
 // mioclip.spawn(cmd, args?, opts?) — Launches detached GUI/CLI process without blocking
+// Supports { showWindow?: boolean, hideWindow?: boolean, stdin?: string } for UTF-8 stdin piping
 // Automatically grants Windows foreground activation handoff (AllowSetForegroundWindow(ASFW_ANY))
 // so single-instance desktop apps pop up reliably on the very first click.
 // Prefer `spawn` over `run` when triggering desktop apps so QuickJS doesn't wait for exit!
@@ -521,6 +573,69 @@ actions:
       if (!res.ok) {
         mioclip.showFailure(`Launch failed: ${res.error}`);
       }
+```
+
+---
+
+### Recipe 6: Schema-Driven Dynamic List + Variable Token Picker (`type: list` + `from option` + `mioclip.item`)
+
+Use `type: list` with `type: icon` (`fallback field`), optional `tokens` (for an Apple-style `+ Insert variable` popover), and `from option` on an action to expand each enabled item into its own toolbar button. Clicking any button injects that item (with normalized native field types) into `mioclip.item`:
+
+```yaml
+# mioclip
+name: { en: "Quick Snippets", zh-CN: "常用片段" }
+identifier: com.mioclip.extension.quick-snippets
+icon: fileText
+options:
+  - identifier: snippets
+    label: { en: "Snippets", zh-CN: "常用片段" }
+    type: list
+    item label: { en: "Snippet", zh-CN: "片段" }
+    add label: { en: "Add Snippet", zh-CN: "添加片段" }
+    fields:
+      - identifier: icon
+        label: { en: "Icon", zh-CN: "外观" }
+        type: icon
+        fallback field: content
+      - identifier: content
+        label: { en: "Content", zh-CN: "内容" }
+        type: string
+        multiline: true
+        required: true
+        tokens:
+          - token: "{{date}}"
+            label: { en: "Current Date", zh-CN: "当前日期" }
+            hint: "YYYY-MM-DD"
+            group: { en: "Date & Time", zh-CN: "日期与时间" }
+          - token: "{{clipboard:trim}}"
+            label: { en: "Clipboard (Trimmed)", zh-CN: "剪贴板（去空白）" }
+            hint: "trimmed text"
+            group: { en: "Clipboard", zh-CN: "剪贴板" }
+    default value:
+      - icon: clock
+        content: "[{{date}}] "
+      - icon: ""
+        content: "收到，谢谢！"
+
+actions:
+  - from option: snippets
+    icon field: icon
+    title field: content
+    requirements: [paste]
+    after: paste-result
+    restore pasteboard: true
+    javascript: |
+      const tpl = String((mioclip.item && mioclip.item.content) || "");
+      const now = new Date();
+      const date = now.toISOString().slice(0, 10);
+      return tpl.replace(/(\\*)(\{\{(date|clipboard:trim)\}\})/g, (_, slashes, token, name) => {
+        if (slashes.length % 2 === 1) {
+          return slashes.slice(0, (slashes.length - 1) / 2) + token;
+        }
+        const prefix = slashes.slice(0, slashes.length / 2);
+        const val = name === "date" ? date : (mioclip.readClipboard() || "").trim();
+        return prefix + val;
+      });
 ```
 
 ---
