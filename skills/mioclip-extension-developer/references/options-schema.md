@@ -2,7 +2,7 @@
 
 Options render automatically as native controls in MioClip's Extensions settings dialog. Every option needs a unique `identifier` and `type`.
 
-> **Namespace isolation**: Option storage is strictly isolated per extension at runtime, so common IDs like `action`, `exe_path`, or `port` never collide across extensions.
+> **Namespace isolation & sync split**: Option storage is strictly isolated per extension at runtime, so common IDs like `action`, `exe_path`, or `port` never collide across extensions. On disk, `path` stays machine-local (`local/locals.json`, never backed up), `secret` lives in `local/secrets.json` (backed up only when *Include extension secrets* is checked), and all other types sync via `settings.json`.
 
 ## Quick Reference
 
@@ -87,7 +87,7 @@ options:
   # 7. Schema-Driven Dynamic List (`list`)
   # Built-in per-item `enabled` toggle: items with `enabled: false` or failing `required` are skipped by `from option`
   # Supported sub-field types in `fields`:
-  #   string (with multiline & tokens), number/integer, range/slider, multiple, boolean, path, secret, icon
+  #   string (with multiline & tokens), number/integer, range/slider, multiple, boolean, path, icon
   - identifier: snippets
     label: { en: "Snippets", zh-CN: "常用片段" }
     type: list

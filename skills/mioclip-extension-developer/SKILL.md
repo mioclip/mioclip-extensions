@@ -38,6 +38,7 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 
 - **Icons**: Inline `<svg>` must be **<= 4 KB (4096 bytes)** and **<= 128 primitives**; prefer `currentColor` for Light/Dark adaptation. Built-in Lucide icon names work fully offline.
 - **Namespace isolation**: `options` are isolated per extension; common IDs (`port`, `exe_path`, `action`) never collide.
+- **Sync & storage split**: `type: path` options stay machine-local (`local/locals.json`, never synced); `type: secret` options live in `local/secrets.json` (synced only when the user enables *Include extension secrets*); all other options sync via `settings.json`.
 - **Multilingual manifests**: Prefer `{ en: "...", zh-CN: "..." }` maps for `name`, `description`, `title`, option labels, and token labels/groups.
 - **Always validate** local repo extensions with `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validate.ps1`.
 
