@@ -18,25 +18,30 @@
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
   - **分段/单选组 (Choice / Multiple)**：灵活切换翻译站点、目标语言、搜索分类、正则引擎等。
-  - **文本输入 (Text / String)**：自定义分隔符、缩进格式或前缀。
+  - **文本输入与变量菜单 (String / Tokens)**：支持单行/多行输入与分组 `+ 插入变量` 弹出菜单。
+  - **数值步进与滑动条 (Number / Range)**：原生步进器与滑动条联动，支持边界校验与单位后缀（`unit`）。
+  - **动态列表 (List + Icon 兜底)**：Schema 驱动的可增删/排序/独立启停卡片列表，配合 `from option` 展开为工具条按钮并注入 `mioclip.item`。
   - **文件路径 (Path)**：支持 `%ENV%` 展开、自动检测安装路径与原生文件浏览选择。
   - **密钥凭据 (Secret / Password)**：安全存储 API Key、Token。
 - **⚡ Windows 原生执行**：深度集成 PowerShell 7/5.1、系统默认浏览器及 Windows 键盘热键映射。
 - **🔄 双向语法别名支持**：原生优先使用 `MIOCLIP_*` 与 `{mioclip text}`，同时完全兼容 PopClip 的 `POPCLIP_*` 与 `{popclip text}` 语法。
-- **🤖 官方 AI 开发 Skill**：内置完整扩展开发 Skill 说明文件（[`SKILL.md`](./SKILL.md)），支持直接导入 Cursor、Claude、ChatGPT、Antigravity、Cline 等 AI 工具，一句话自动生成生产级扩展！
+- **🤖 官方 AI 开发 Skill**：采用渐进式披露结构（[`skills/mioclip-extension-developer/SKILL.md`](./skills/mioclip-extension-developer/SKILL.md) + `references/`），支持 `npx skills add mioclip/mioclip-extensions` 一键安装到 Cursor、Claude Code、Antigravity 等 AI 工具。
 
 ---
 
 ## 🤖 让 AI 帮你定制开发扩展 (AI Developer Skill)
 
-本项目提供专为大模型定制的 **MioClip Extension Developer Skill**（位于 [`SKILL.md`](./SKILL.md) 或 [`skills/mioclip-extension-developer/SKILL.md`](./skills/mioclip-extension-developer/SKILL.md)）。
+本项目提供专为大模型定制的 **MioClip Extension Developer Skill**（位于 [`skills/mioclip-extension-developer/SKILL.md`](./skills/mioclip-extension-developer/SKILL.md)，按需加载 [`references/`](./skills/mioclip-extension-developer/references)）。
 
 ### 如何使用 AI Skill 开发扩展？
 
-1. **在 AI 助手 (Cursor / Claude / ChatGPT / Antigravity / Windsurf / Cline) 中导入 Skill**：
-   * **方式 A（直接引用文件）**：将本项目根目录的 [`SKILL.md`](./SKILL.md) 加入 AI 的上下文规则（Context / System Prompt / Skill）。
-   * **方式 B（在线链接引用）**：向 AI 发送 Skill 链接：
-     `https://raw.githubusercontent.com/mioclip/mioclip-extensions/main/SKILL.md`
+1. **在 AI 助手 (Cursor / Claude Code / ChatGPT / Antigravity / Windsurf / Cline) 中安装或引用 Skill**：
+   * **方式 A（推荐：CLI 一键安装）**：
+     ```text
+     npx skills add mioclip/mioclip-extensions
+     ```
+   * **方式 B（在线链接引用）**：向 AI 发送 Skill 入口链接：
+     `https://raw.githubusercontent.com/mioclip/mioclip-extensions/main/skills/mioclip-extension-developer/SKILL.md`
 2. **给 AI 发送需求 Prompt**：
    * 💬 *"帮我写一个 MioClip 扩展：选中文本后调用 DeepSeek API 进行文案润色，并在设置里支持配置 API Key。"*
    * 💬 *"帮我写一个 MioClip 扩展：选中 Commit Hash（如 7 位以上十六进制）时在浏览器打开 GitHub 提交页。"*
