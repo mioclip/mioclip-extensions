@@ -34,6 +34,11 @@ actions:
 mioclip.input.text          // (string) Narrowed selection text (after requirement/regex)
 mioclip.input.matchedText   // (string) Alias to matched narrowed text
 mioclip.input.fullText      // (string) Raw un-narrowed complete selection
+mioclip.input.html          // (string) Captured CF_HTML snippet (requires `capture html: true`)
+mioclip.input.markdown      // (string) HTML converted to Markdown incl. GFM tables (requires `capture html: true`)
+mioclip.input.data          // (object) Parsed metadata (URLs, emails, paths)
+mioclip.context             // (object) { appName, appIdentifier, canPaste, canCut, canCopy }
+mioclip.modifiers           // (object) { shift, control, option, command }
 mioclip.actionIdentifier    // (string) Identifier of the active action
 mioclip.process             // (string) Current foreground process name (e.g. "code.exe")
 
@@ -50,10 +55,12 @@ mioclip.pasteText(text?)    // Alias to mioclip.paste
 mioclip.clipboard.read()    // Returns clipboard text
 mioclip.clipboard.write(s)  // Writes clipboard text
 
-// 4. UI Feedback
-mioclip.showText(msg)       // (msg: string) => string: Floating bubble near toolbar
-mioclip.showSuccess(msg?)   // Shows success notification
-mioclip.showFailure(msg?)   // Terminates action and shows failure message
+// 4. UI Feedback & Offline HTML Preview
+mioclip.showText(msg, opts?) // opts?: { style?: "large", preview?: boolean } — floating bubble, large centered card, or clickable-paste preview
+mioclip.showSuccess(msg?)    // Shows confirmation capsule
+mioclip.showFailure(msg?)    // Bare call shows red "Failed" pill; with msg shows error bubble
+mioclip.showSettings()       // Opens this extension's settings dialog in the main app
+mioclip.openHtml(html)       // Writes self-contained HTML (<= 512 KB, auto-pruned temp dir) and opens in default browser
 
 // 5. System, Browser & Timing
 mioclip.openUrl(url)        // (url: string) => boolean
@@ -72,7 +79,8 @@ const res = mioclip.run("git", ["status", "--short"], { showWindow: false });
 const proc = mioclip.spawn(mioclip.options.exePath, ["--translate-stdin"], { stdin: mioclip.input.text });
 // => { ok: boolean, pid: number, error: string }
 
-// 7. HTTP Requests (async fetch & mioclip.fetch)
+// 7. HTTP Requests (async fetch, mioclip.fetch & XMLHttpRequest shim)
+// Clicking the spinning action button on the toolbar cooperatively cancels running scripts & sleep().
 const response = await fetch("https://api.example.com/v1/data", {
   method: "POST",
   headers: {

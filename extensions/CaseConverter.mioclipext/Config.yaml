@@ -4,10 +4,17 @@ name:
 description:
   en: Convert text between UPPER, lower, Title, Sentence, camelCase, snake_case, kebab-case. Enable the styles you want on the bar.
   zh-CN: 全能大小写命名风格转换（大写/小写/句首/词首/小驼峰/下划线/连字符），可在设置中自由开关要显示的按钮。
-version: "1.0.2"
+version: "1.1.0"
+mioclip version: "0.2.0"
 identifier: com.mioclip.extension.case-converter
 icon: 'text:Aa'
 options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
   - identifier: uppercase
     label: "UPPER (全大写)"
     type: boolean
@@ -36,7 +43,8 @@ options:
     label: "kebab-case (连字符)"
     type: boolean
     default value: false
-actions:
+submenu option: collapse_menu
+submenu:
   - title: 大写 (UPPER)
     identifier: uppercase
     javascript: return mioclip.input.text.toUpperCase();

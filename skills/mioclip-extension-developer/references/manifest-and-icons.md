@@ -45,7 +45,9 @@ MyExtension.mioclipext/
 | `platforms` | `list<string>` | No | Target OS filter: `[windows]`, `[macos]`, `[linux]`. Defaults to all |
 | `options` | `list<Option>` | No | User-configurable controls rendered in Settings (see `options-schema.md`) |
 | `actions` | `list<Action>` | Yes | Array of action objects (or a single root action) |
-| `submenu` | `list<Action>` | No | Declares a top-level static submenu inheriting the extension `name`/`icon` (up to 4 levels deep; supports `{ separator: true }`) |
+| `submenu` | `list<Action>` | No | Declares a top-level static submenu inheriting the extension `name`/`icon` (cascading horizontal hover dropdowns up to 4 levels deep; supports `{ separator: true }`) |
+| `submenu option` | `string` | No | Boolean option ID toggling between collapsed submenu (`true`) and flat toolbar buttons (`false`) |
+| `auto unwrap` | `boolean` | `true` | When a submenu matches exactly 1 item, unwraps it into a direct button unless set to `false` |
 
 ### Multilingual Localization (i18n)
 Use language-keyed maps for `name`, `description`, `title`, option `label`/`description`/`placeholder`, and token `label`/`group`. MioClip selects the best match for the user's app/system language and falls back to `en`.
@@ -56,8 +58,10 @@ Use language-keyed maps for `name`, `description`, `title`, option `label`/`desc
 
 MioClip renders toolbar icons purely offline via its native vector canvas (zero remote icon fetching):
 
-1. **Inline `<svg>` (Custom brand glyphs)**:
-   - Embed `<svg viewBox="0 0 24 24" ...>...</svg>` directly in `icon`.
+1. **Inline `<svg>` & Modifiers (Custom brand glyphs)**:
+   - Embed `<svg viewBox="0 0 24 24" ...>...</svg>` directly in `icon` (or prefix with `svg:` / `preserve-color svg:` to keep explicit `#`/`rgb()` brand or swatch colors).
+   - **Local SVG file**: `file:<rel>.svg` (optional `preserve-color ` prefix) resolved safely inside the bundle directory (<= 4 KB, no `..` traversal).
+   - **Geometric text shapes**: `square <text>`, `square filled <text>`, `circle <text>`, `circle filled <text>`, `monospaced <text>`.
    - **Hard limits**: **<= 4 KB (4096 UTF-8 bytes)** and **<= 128 primitives** (`path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`, `<g>` style inheritance). `<script>` and remote `<image>`/`use` references are stripped.
    - Prefer `currentColor` for strokes/fills so glyphs adapt automatically to Light and Dark themes.
 2. **Built-in Offline Lucide Library (90+ icons)**:
@@ -93,7 +97,9 @@ MioClip renders toolbar icons purely offline via its native vector canvas (zero 
 | `from option` | `string` | Optional | Expands a `type: list` option into one button per enabled valid item, injecting `mioclip.item` |
 | `icon field` | `string` | Optional | Sub-field ID on each list item used for the expanded button icon |
 | `title field` | `string` | Optional | Sub-field ID on each list item used for the expanded button title/tooltip |
-| `submenu` | `list<Action>` | Optional | Expands into an in-bar nested submenu with an automatic `← Back` button (max depth 4; empty submenus auto-hide; supports `{ separator: true }`) |
+| `module` | `string` | Optional | JS Module path (e.g. `main.js`) exporting `actions(input, options)` or `defineExtension(...)` for dynamic submenus (50ms populate cap, secrets stripped during populate) |
+| `capture html` | `boolean` | `false` | Captures rich `CF_HTML` clipboard content and populates `mioclip.input.html` and `mioclip.input.markdown` (incl. GFM tables) |
+| `submenu` | `list<Action>` | Optional | Opens cascading horizontal hover dropdowns (max depth 4; empty submenus auto-hide; supports `{ separator: true }`; stays open over blank space) |
 
 ### Static Submenus (`submenu`) & Display Modes (0.2.0+)
 Extensions can declare **all 3 display modes** cleanly with zero duplicate action definitions:

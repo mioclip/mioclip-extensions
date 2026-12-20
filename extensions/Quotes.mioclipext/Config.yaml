@@ -4,10 +4,17 @@ name:
 description:
   en: Wrap selected text in quotation marks or backticks. Enable the quote styles you prefer in options.
   zh-CN: 为选中文本一键套上双引号、单引号、反引号或中文直角引号。可在设置中勾选显示哪些样式。
-version: "1.0.0"
+version: "1.1.0"
+mioclip version: "0.2.0"
 identifier: com.mioclip.extension.quotes
 icon: quote
 options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
   - identifier: double
     label: '"..." 英文双引号'
     type: boolean
@@ -32,7 +39,8 @@ options:
     label: '『…』 双直角引号'
     type: boolean
     default value: false
-actions:
+submenu option: collapse_menu
+submenu:
   - title: '"..."'
     identifier: double
     icon: 'text:""'

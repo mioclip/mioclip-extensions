@@ -4,10 +4,17 @@ name:
 description:
   en: Wrap selected text in (), [], {}, <>, （）, 【】 or 《》. Enable the styles you use in options.
   zh-CN: 为选中文本一键套上各种中英文括号。可在扩展设置中自由勾选需要显示在工具条上的括号样式。
-version: "1.0.0"
+version: "1.1.0"
+mioclip version: "0.2.0"
 identifier: com.mioclip.extension.brackets
 icon: 'text:()'
 options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
   - identifier: round
     label: "( ) 圆括号"
     type: boolean
@@ -36,7 +43,8 @@ options:
     label: "《 》 书名号"
     type: boolean
     default value: false
-actions:
+submenu option: collapse_menu
+submenu:
   - title: "(round)"
     identifier: round
     icon: 'text:()'

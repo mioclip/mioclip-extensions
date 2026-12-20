@@ -4,10 +4,17 @@ name:
 description:
   en: Wrap text in Markdown bold, inline code, code blocks, or blockquotes. Enable the actions you need in options.
   zh-CN: 快速为选中文本添加 Markdown 粗体、行内代码、代码块或引用标记，可在设置中自由勾选显示的按钮。
-version: "1.0.2"
+version: "1.1.0"
+mioclip version: "0.2.0"
 identifier: com.mioclip.extension.markdown-tools
 icon: 'text:MD'
 options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
   - identifier: bold
     label: "**粗体** (Bold)"
     type: boolean
@@ -24,7 +31,8 @@ options:
     label: "> 引用 (Blockquote)"
     type: boolean
     default value: false
-actions:
+submenu option: collapse_menu
+submenu:
   - title: 粗体 (**text**)
     identifier: bold
     javascript: return `**${mioclip.input.text}**`;

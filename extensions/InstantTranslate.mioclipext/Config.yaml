@@ -2,11 +2,11 @@ name:
   en: Instant Translate
   zh-CN: 即时翻译气泡
 identifier: com.mioclip.extension.instant-translate
-version: "1.0.0"
+version: "1.0.1"
 icon: translate
 description:
-  en: Translate selected text instantly and show the result inside a floating bubble without leaving your app.
-  zh-CN: 划词后直接在工具条气泡中显示译文，无需跳转浏览器（默认智能中英互译）。
+  en: Translate selected text instantly inside a floating bubble — no third-party app required and no browser redirect (smart EN/ZH auto-detection by default).
+  zh-CN: 划词后直接在工具条气泡中显示译文，无需依赖第三方程序、无需跳转浏览器（默认智能中英互译）。
 
 options:
   - identifier: targetLang

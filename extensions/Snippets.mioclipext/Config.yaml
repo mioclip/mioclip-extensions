@@ -2,13 +2,20 @@ name:
   en: Snippets
   zh-CN: 常用片段
 identifier: com.mioclip.extension.snippets
-version: "1.0.0"
+version: "1.1.0"
+mioclip version: "0.2.0"
 icon: fileText
 description:
   en: "Quick-insert reusable text snippets in editable inputs with click-time variables: {{time}}, {{date}}, {{date:+1d}}, {{date:-1d}}, {{datetime}}, {{week}}, {{timestamp}}, {{timestamp_ms}}, {{iso}}, {{year}}, {{month}}, {{day}}, {{weekday}}, {{uuid}}, {{rand:6}}, {{clipboard}}, {{clipboard:trim}}, {{text}}. Prefix with \\ to escape (\\{{time}})."
   zh-CN: "在输入区快速插入常用文本片段，支持在点击瞬间实时替换内置变量：{{time}}、{{date}}、{{date:+1d}}、{{date:-1d}}、{{datetime}}、{{week}}、{{timestamp}}、{{timestamp_ms}}、{{iso}}、{{year}}、{{month}}、{{day}}、{{weekday}}、{{uuid}}、{{rand:6}}、{{clipboard}}、{{clipboard:trim}}、{{text}}；如需输出字面量可加反斜杠转义（\\{{time}}）。图标留空将自动显示内容前几个字。"
 
 options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
   - identifier: snippets
     label:
       en: Snippets
@@ -170,7 +177,8 @@ options:
       - icon: ""
         content: "收到，谢谢！"
 
-actions:
+submenu option: collapse_menu
+submenu:
   - from option: snippets
     icon field: icon
     title field: content

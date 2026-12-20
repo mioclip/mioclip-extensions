@@ -2,7 +2,7 @@
 
 Options render automatically as native controls in MioClip's Extensions settings dialog. Every option needs a unique `identifier` and `type`.
 
-> **Namespace isolation & sync split**: Option storage is strictly isolated per extension at runtime, so common IDs like `action`, `exe_path`, or `port` never collide across extensions. On disk, `path` stays machine-local (`local/locals.json`, never backed up), `secret` lives in `local/secrets.json` (backed up only when *Include extension secrets* is checked), and all other types sync via `settings.json`.
+> **Namespace isolation, clickable links & sync split**: Option storage is strictly isolated per extension at runtime, so common IDs like `action`, `exe_path`, or `port` never collide across extensions. Option `description` supports clickable Markdown `[label](url)` and bare URLs. On disk, `path` stays machine-local (`local/locals.json`, never backed up), `secret` lives in `local/secrets.json` (backed up only when *Include extension secrets* is checked), and all other types sync via `settings.json`.
 
 ## Quick Reference
 

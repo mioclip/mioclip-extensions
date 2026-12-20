@@ -23,7 +23,8 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 | Launch external desktop GUI app | `mioclip.spawn(exe, args, { stdin? })` (never block on `mioclip.run`) |
 | Capture CLI stdout/stderr | `mioclip.run(cmd, args, { showWindow?, stdin? })` |
 | User-editable dynamic toolbar items (snippets, prompts) | `type: list` + `from option` + `mioclip.item` |
-| Grouped sub-actions or dynamic multi-choice menu | Static `submenu:` in YAML or JS module (`module: main.js`) returning dynamic `submenu: (input, options) => [...]` |
+| Grouped sub-actions or dynamic multi-choice menu | Static `submenu:` in YAML (`submenu option` + `auto unwrap`) or JS module (`module: main.js`) returning dynamic `submenu: (input, options) => [...]` |
+| Rich offline interactive viewer (JSON tree, QR SVG, HTML preview) | `mioclip.openHtml(html)` (self-contained HTML, <= 512 KB, pruned temp preview) |
 
 3. **Design options properly**:
    - API keys / tokens → `type: secret`.
@@ -37,7 +38,9 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 
 ## Guardrails
 
-- **Icons**: Inline `<svg>` must be **<= 4 KB (4096 bytes)** and **<= 128 primitives**; prefer `currentColor` for Light/Dark adaptation. Built-in Lucide icon names work fully offline.
+- **Icons**: Inline `<svg>` must be **<= 4 KB (4096 bytes)** and **<= 128 primitives**; prefer `currentColor` for Light/Dark adaptation. Supports PopClip modifiers: `preserve-color`, `svg:`, `file:<rel>.svg`, `square [filled]`, `circle [filled]`, and `monospaced`. Built-in Lucide icon names work fully offline.
+- **PopClip HTML/XHR & Cooperative Cancel (0.2.0+)**: Set `capture html: true` to receive `mioclip.input.html` and `mioclip.input.markdown` (with GFM table conversion). `XMLHttpRequest` is shimmed over `fetch`; clicking the spinning action button cancels running scripts cooperatively.
+- **Option links & version gating**: Markdown `[label](url)` and bare URLs in option `description` render as clickable links. Set `mioclip version: "0.2.0"` when using `submenu`, JS modules, `openHtml`, or `capture html`.
 - **Namespace isolation**: `options` are isolated per extension; common IDs (`port`, `exe_path`, `action`) never collide.
 - **Sync & storage split**: `type: path` options stay machine-local (`local/locals.json`, never synced); `type: secret` options live in `local/secrets.json` (synced only when the user enables *Include extension secrets*); all other options sync via `settings.json`.
 - **Multilingual manifests**: Prefer `{ en: "...", zh-CN: "..." }` maps for `name`, `description`, `title`, option labels, and token labels/groups.
