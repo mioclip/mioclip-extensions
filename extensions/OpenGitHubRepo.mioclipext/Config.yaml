@@ -1,0 +1,88 @@
+name:
+  en: Open GitHub Repo
+  zh-CN: 打开 GitHub 仓库
+identifier: com.mioclip.extension.open-github-repo
+version: "1.0.0"
+icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1-.02-1.96-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>'
+description:
+  en: Open a GitHub repository from selected GitHub URLs, SSH URLs, owner/repo shorthand, or scoped npm packages.
+  zh-CN: 从选中的 GitHub 链接、SSH 地址、owner/repo 短写或 @scope/pkg npm 包直接打开对应仓库页面。
+
+options:
+  - identifier: username
+    label:
+      en: GitHub Username
+      zh-CN: 我的 GitHub 用户名
+    placeholder: "octocat"
+    type: string
+  - identifier: showMyRepo
+    label:
+      en: Show "Open My Repo" button
+      zh-CN: 显示「打开我的同名仓库」按钮
+    type: boolean
+    default value: false
+
+actions:
+  - identifier: open_repo
+    title:
+      en: Open GitHub Repo
+      zh-CN: 打开 GitHub 仓库
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1-.02-1.96-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.79 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13 0 1.54-.01 2.78-.01 3.16 0 .31.21.67.8.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>'
+    requirements: [text]
+    regex: '(?:https?://(?:www\.)?github\.com/|git@github\.com:)?[A-Za-z0-9_.-]+\s*/\s*[A-Za-z0-9_.-]+(?:\.git)?'
+    javascript: |
+      const raw = (mioclip.input.text || "").trim();
+      const urlMatch = raw.match(/(?:https?:\/\/(?:www\.)?github\.com\/|git@github\.com:)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/i);
+      const shortMatch = urlMatch ? null : raw.match(/^([A-Za-z0-9_.-]+)\s*\/\s*([A-Za-z0-9_.-]+)$/);
+      const m = urlMatch || shortMatch;
+      if (!m) {
+        mioclip.showFailure("未识别到有效的 GitHub 仓库");
+        return;
+      }
+      const user = m[1].trim();
+      const repo = m[2].trim().replace(/\.git$/i, "");
+      if (!/[A-Za-z]/.test(user) && !/[A-Za-z]/.test(repo)) {
+        mioclip.showFailure("看起来是纯数字/日期，并非 GitHub 仓库");
+        return;
+      }
+      mioclip.openUrl(`https://github.com/${encodeURIComponent(user)}/${encodeURIComponent(repo)}`);
+
+  - identifier: open_my_repo
+    title:
+      en: Open My Repo
+      zh-CN: 打开我的同名仓库
+    icon: gitBranch
+    requirements: [text, option-showMyRepo=1]
+    regex: '(?:https?://(?:www\.)?github\.com/|git@github\.com:)?[A-Za-z0-9_.-]+\s*/\s*[A-Za-z0-9_.-]+(?:\.git)?'
+    javascript: |
+      const myUser = String(mioclip.options.username || "").trim();
+      if (!myUser) {
+        mioclip.showFailure("请先在扩展设置中填写 GitHub 用户名");
+        return;
+      }
+      const raw = (mioclip.input.text || "").trim();
+      const m = raw.match(/(?:https?:\/\/(?:www\.)?github\.com\/|git@github\.com:)?([A-Za-z0-9_.-]+)\s*\/\s*([A-Za-z0-9_.-]+)/i);
+      if (!m) {
+        mioclip.showFailure("未识别到有效的仓库名称");
+        return;
+      }
+      const repo = m[2].trim().replace(/\.git$/i, "");
+      mioclip.openUrl(`https://github.com/${encodeURIComponent(myUser)}/${encodeURIComponent(repo)}`);
+
+  - identifier: open_npm
+    title:
+      en: Open npm Package
+      zh-CN: 打开 npm 包页面
+    icon: package
+    requirements: [text]
+    regex: '@[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*(?:(?:\s+|@)v?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?)?'
+    javascript: |
+      const raw = (mioclip.input.text || "").trim();
+      const m = raw.match(/(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*)(?:(?:\s+|@)v?(\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?))?/i);
+      if (!m) {
+        mioclip.showFailure("未识别到有效的 scoped npm 包");
+        return;
+      }
+      const pkg = m[1];
+      const ver = m[2] ? `/v/${encodeURIComponent(m[2])}` : "";
+      mioclip.openUrl(`https://www.npmjs.com/package/${encodeURIComponent(pkg)}${ver}`);

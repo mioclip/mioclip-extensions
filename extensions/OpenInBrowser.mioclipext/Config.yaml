@@ -1,0 +1,68 @@
+name:
+  en: Open in Browser
+  zh-CN: 指定浏览器打开
+identifier: com.mioclip.extension.open-in-browser
+version: "1.0.0"
+icon: globe
+platforms: [windows]
+description:
+  en: Open selected URLs in a specific browser executable (Chrome, Edge, Firefox, Brave, Vivaldi), optionally in private mode.
+  zh-CN: 使用指定浏览器（Chrome / Edge / Firefox / Brave / Vivaldi）打开选中链接，支持无痕模式。
+
+options:
+  - identifier: browserPath
+    label:
+      en: Browser Executable
+      zh-CN: 浏览器程序路径
+    type: path
+    filters: ["exe"]
+    detect:
+      candidates:
+        - "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"
+        - "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"
+        - "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"
+        - "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe"
+        - "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe"
+        - "%ProgramFiles%\\Mozilla Firefox\\firefox.exe"
+        - "%ProgramFiles%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
+        - "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
+        - "%LOCALAPPDATA%\\Vivaldi\\Application\\vivaldi.exe"
+  - identifier: incognito
+    label:
+      en: Open in Private / Incognito Window
+      zh-CN: 使用无痕 / 隐私窗口打开
+    type: boolean
+    default value: false
+
+actions:
+  - identifier: open_browser
+    title:
+      en: Open in Browser
+      zh-CN: 指定浏览器打开
+    icon: globe
+    requirements: [url]
+    javascript: |
+      const exe = String(mioclip.options.browserPath || "").trim();
+      if (!exe) {
+        mioclip.showFailure("请先在扩展设置中选择浏览器程序路径");
+        return;
+      }
+      const targetUrl = (mioclip.input.text || "").trim();
+      if (!targetUrl) return;
+      const lower = exe.toLowerCase();
+      const args = [];
+      const priv = mioclip.options.incognito === true || mioclip.options.incognito === "1";
+      if (priv) {
+        if (lower.includes("msedge")) {
+          args.push("--inprivate");
+        } else if (lower.includes("firefox")) {
+          args.push("-private-window");
+        } else {
+          args.push("--incognito");
+        }
+      }
+      args.push(targetUrl);
+      const res = mioclip.spawn(exe, args);
+      if (!res || !res.ok) {
+        mioclip.showFailure(`启动浏览器失败：${res && res.error ? res.error : "未知错误"}`);
+      }

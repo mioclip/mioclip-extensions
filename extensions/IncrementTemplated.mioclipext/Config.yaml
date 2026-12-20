@@ -1,0 +1,65 @@
+name:
+  en: Increment Templated
+  zh-CN: 模板递增展开
+identifier: com.mioclip.extension.increment-templated
+version: "1.0.0"
+icon: layers
+description:
+  en: Repeat the selected text across multiple lines while incrementing its last number (preserving leading zeros).
+  zh-CN: 将选中文本按末尾数字递增展开为多行（自动保留前导零对齐，如 item-01 → item-01..item-05）。
+
+options:
+  - identifier: count
+    label:
+      en: Lines to Generate
+      zh-CN: 生成行数
+    type: integer
+    min: 2
+    max: 50
+    step: 1
+    default value: 5
+  - identifier: step
+    label:
+      en: Increment Step
+      zh-CN: 递增步长
+    type: integer
+    min: -100
+    max: 100
+    step: 1
+    default value: 1
+
+actions:
+  - identifier: increment
+    title:
+      en: Increment Templated
+      zh-CN: 模板递增展开
+    icon: layers
+    requirements: [text]
+    regex: '.*\d+.*'
+    after: paste-result
+    javascript: |
+      const text = mioclip.input.text || "";
+      const count = Math.max(2, Math.min(50, Math.floor(Number(mioclip.options.count) || 5)));
+      const stepRaw = Number(mioclip.options.step);
+      const step = Number.isFinite(stepRaw) && stepRaw !== 0 ? Math.trunc(stepRaw) : 1;
+      const matches = Array.from(text.matchAll(/\d+/g));
+      if (matches.length === 0) {
+        mioclip.showFailure("未在选中文本中找到数字");
+        return;
+      }
+      const last = matches[matches.length - 1];
+      const numStr = last[0];
+      const startIdx = last.index;
+      const prefix = text.slice(0, startIdx);
+      const suffix = text.slice(startIdx + numStr.length);
+      const base = parseInt(numStr, 10);
+      const padWidth = numStr.length > 1 && numStr.startsWith("0") ? numStr.length : 0;
+      const out = [];
+      for (let i = 0; i < count; i++) {
+        const val = base + i * step;
+        const formatted = padWidth > 0 && val >= 0
+          ? String(val).padStart(padWidth, "0")
+          : String(val);
+        out.push(prefix + formatted + suffix);
+      }
+      return out.join("\n");

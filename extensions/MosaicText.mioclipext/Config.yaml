@@ -1,0 +1,67 @@
+name:
+  en: Mosaic Text
+  zh-CN: 文本打码
+identifier: com.mioclip.extension.mosaic-text
+version: "1.0.0"
+icon: shield
+description:
+  en: Replace selected sensitive text with mask characters while optionally keeping leading or trailing characters.
+  zh-CN: 一键将选中的敏感文字替换为遮罩字符（支持 █ / * / ● 等样式，可保留首尾字符）。
+
+options:
+  - identifier: maskChar
+    label:
+      en: Mask Character
+      zh-CN: 遮罩字符
+    type: multiple
+    values:
+      - "█"
+      - "*"
+      - "●"
+      - "▓"
+      - "■"
+    default value: "█"
+  - identifier: keepPrefix
+    label:
+      en: Keep Leading Chars
+      zh-CN: 保留开头字符数
+    type: integer
+    min: 0
+    max: 10
+    step: 1
+    default value: 0
+  - identifier: keepSuffix
+    label:
+      en: Keep Trailing Chars
+      zh-CN: 保留末尾字符数
+    type: integer
+    min: 0
+    max: 10
+    step: 1
+    default value: 0
+
+actions:
+  - identifier: mosaic
+    title:
+      en: Mosaic Text
+      zh-CN: 文本打码
+    icon: shield
+    requirements: [text]
+    after: paste-result
+    javascript: |
+      const mask = String(mioclip.options.maskChar || "█");
+      const keepPrefix = Math.max(0, Math.floor(Number(mioclip.options.keepPrefix) || 0));
+      const keepSuffix = Math.max(0, Math.floor(Number(mioclip.options.keepSuffix) || 0));
+      const lines = (mioclip.input.text || "").split(/\r\n|\r|\n/);
+      return lines.map((line) => {
+        const chars = Array.from(line);
+        const len = chars.length;
+        if (len === 0) return "";
+        if (len <= keepPrefix + keepSuffix) {
+          return mask.repeat(len);
+        }
+        return chars.map((ch, idx) => {
+          if (idx < keepPrefix || idx >= len - keepSuffix) return ch;
+          return /\s/.test(ch) ? ch : mask;
+        }).join("");
+      }).join("\n");

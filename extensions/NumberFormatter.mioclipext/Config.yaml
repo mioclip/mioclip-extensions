@@ -1,0 +1,30 @@
+name:
+  en: Number Formatter
+  zh-CN: 数字千分位
+identifier: com.mioclip.extension.number-formatter
+version: "1.0.0"
+icon: 'text:1,000'
+description:
+  en: Toggle thousands separators for selected numbers (e.g. 12345678 ↔ 12,345,678).
+  zh-CN: 一键在纯数字与千分位格式之间互转（例如 12345678 ↔ 12,345,678）。
+
+actions:
+  - identifier: format_number
+    title:
+      en: Format Number
+      zh-CN: 数字千分位
+    icon: 'text:1,000'
+    requirements: [text]
+    regex: '-?\d[\d,]*(?:\.\d+)?'
+    after: paste-result
+    javascript: |
+      const raw = (mioclip.input.text || "").trim();
+      if (!raw) return raw;
+      if (raw.includes(",")) {
+        return raw.replace(/,/g, "");
+      }
+      const sign = raw.startsWith("-") ? "-" : "";
+      const body = sign ? raw.slice(1) : raw;
+      const parts = body.split(".");
+      parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+      return sign + parts.join(".");

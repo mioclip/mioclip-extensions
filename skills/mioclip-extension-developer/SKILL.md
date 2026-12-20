@@ -23,6 +23,7 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 | Launch external desktop GUI app | `mioclip.spawn(exe, args, { stdin? })` (never block on `mioclip.run`) |
 | Capture CLI stdout/stderr | `mioclip.run(cmd, args, { showWindow?, stdin? })` |
 | User-editable dynamic toolbar items (snippets, prompts) | `type: list` + `from option` + `mioclip.item` |
+| Grouped sub-actions or dynamic multi-choice menu | Static `submenu:` in YAML or dynamic `mioclip.showMenu(items)` in JS |
 
 3. **Design options properly**:
    - API keys / tokens → `type: secret`.

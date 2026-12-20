@@ -1,0 +1,30 @@
+name:
+  en: Outdent
+  zh-CN: 去掉公共缩进
+identifier: com.mioclip.extension.outdent
+version: "1.0.0"
+icon: 'text:⇤'
+description:
+  en: Remove common leading indentation from selected code or text lines.
+  zh-CN: 一键移除选中多行代码/文本的公共前导缩进，方便粘贴到文档或聊天窗。
+
+actions:
+  - identifier: outdent
+    title:
+      en: Outdent
+      zh-CN: 去掉公共缩进
+    icon: 'text:⇤'
+    requirements: [text]
+    after: paste-result
+    javascript: |
+      const raw = (mioclip.input.text || "").replace(/\t/g, "    ");
+      const lines = raw.split(/\r\n|\r|\n/);
+      let minIndent = Infinity;
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const m = line.match(/^ */);
+        const n = m ? m[0].length : 0;
+        if (n < minIndent) minIndent = n;
+      }
+      if (!Number.isFinite(minIndent) || minIndent === 0) return mioclip.input.text;
+      return lines.map((line) => line.length >= minIndent ? line.slice(minIndent) : line.trimStart()).join("\n");

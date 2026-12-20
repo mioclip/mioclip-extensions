@@ -1,0 +1,51 @@
+name:
+  en: Base Converter
+  zh-CN: 进制转换
+identifier: com.mioclip.extension.base-convert
+version: "1.0.0"
+icon: 'text:0x'
+description:
+  en: Convert selected integers between Hex, Dec, Bin, and Oct in an interactive submenu — click any item to copy or paste.
+  zh-CN: 在子菜单中一键互转十六 / 十 / 二 / 八进制整数，点击任意一项直接复制或粘贴。
+
+options:
+  - identifier: mode
+    label:
+      en: Click Action
+      zh-CN: 点击结果时
+    type: multiple
+    values: [copy, paste]
+    value labels: ["复制到剪贴板", "直接粘贴替换"]
+    default value: copy
+
+actions:
+  - identifier: convert
+    title:
+      en: Base Converter
+      zh-CN: 进制转换
+    icon: 'text:0x'
+    requirements: [text]
+    regex: '^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|-?[0-9][0-9_]*)$'
+    javascript: |
+      const raw = (mioclip.input.text || "").trim().replace(/_/g, "");
+      let n;
+      try {
+        n = BigInt(raw);
+      } catch (e) {
+        mioclip.showFailure("无法解析整数");
+        return;
+      }
+      const mode = String(mioclip.options.mode || "copy").trim() === "paste" ? "paste" : "copy";
+      const neg = n < 0n;
+      const abs = neg ? -n : n;
+      const sign = neg ? "-" : "";
+      const hex = `${sign}0x${abs.toString(16).toUpperCase()}`;
+      const dec = `${n.toString(10)}`;
+      const bin = `${sign}0b${abs.toString(2)}`;
+      const oct = `${sign}0o${abs.toString(8)}`;
+      mioclip.showMenu([
+        { title: `HEX ${hex}`, icon: `text:${hex}`, value: hex, action: mode },
+        { title: `DEC ${dec}`, icon: `text:${dec}`, value: dec, action: mode },
+        { title: `BIN ${bin}`, icon: `text:${bin}`, value: bin, action: mode },
+        { title: `OCT ${oct}`, icon: `text:${oct}`, value: oct, action: mode }
+      ]);

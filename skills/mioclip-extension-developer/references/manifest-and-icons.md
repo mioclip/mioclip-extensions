@@ -44,6 +44,7 @@ MyExtension.mioclipext/
 | `platforms` | `list<string>` | No | Target OS filter: `[windows]`, `[macos]`, `[linux]`. Defaults to all |
 | `options` | `list<Option>` | No | User-configurable controls rendered in Settings (see `options-schema.md`) |
 | `actions` | `list<Action>` | Yes | Array of action objects (or a single root action) |
+| `submenu` | `list<Action>` | No | Declares a top-level static submenu inheriting the extension `name`/`icon` (up to 4 levels deep; supports `{ separator: true }`) |
 
 ### Multilingual Localization (i18n)
 Use language-keyed maps for `name`, `description`, `title`, option `label`/`description`/`placeholder`, and token `label`/`group`. MioClip selects the best match for the user's app/system language and falls back to `en`.
@@ -91,6 +92,26 @@ MioClip renders toolbar icons purely offline via its native vector canvas (zero 
 | `from option` | `string` | Optional | Expands a `type: list` option into one button per enabled valid item, injecting `mioclip.item` |
 | `icon field` | `string` | Optional | Sub-field ID on each list item used for the expanded button icon |
 | `title field` | `string` | Optional | Sub-field ID on each list item used for the expanded button title/tooltip |
+| `submenu` | `list<Action>` | Optional | Expands into an in-bar nested submenu with an automatic `← Back` button (max depth 4; empty submenus auto-hide; supports `{ separator: true }`) |
+
+### Static Submenus (`submenu`)
+Use `submenu:` at the top level (inherits extension `name`/`icon`) or inside an `actions[]` entry to nest related actions cleanly without crowding the main toolbar. Insert `{ separator: true }` between logical groups.
+
+```yaml
+name: Formatting
+icon: text:Fmt
+submenu:
+  - title: Bold
+    javascript: return `**${mioclip.input.text}**`;
+    after: paste-result
+  - title: Italic
+    javascript: return `*${mioclip.input.text}*`;
+    after: paste-result
+  - separator: true
+  - title: Inline Code
+    javascript: return `\`${mioclip.input.text}\``;
+    after: paste-result
+```
 
 ---
 

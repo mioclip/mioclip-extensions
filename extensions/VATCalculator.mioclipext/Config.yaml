@@ -1,0 +1,50 @@
+name:
+  en: VAT Calculator
+  zh-CN: 含税/去税计算
+identifier: com.mioclip.extension.vat-calculator
+version: "1.0.0"
+icon: calculator
+description:
+  en: Calculate price including and excluding VAT/sales tax for the selected amount, click any submenu result to copy.
+  zh-CN: 根据选中金额快速计算含税价、税额与不含税价，展开子菜单可单独点击复制任意结果。
+
+options:
+  - identifier: rate
+    label:
+      en: Tax Rate
+      zh-CN: 税率
+    type: number
+    min: 0
+    max: 100
+    step: 0.5
+    unit: "%"
+    default value: 13
+
+actions:
+  - identifier: calc_vat
+    title:
+      en: VAT Calculator
+      zh-CN: 含税/去税计算
+    icon: calculator
+    requirements: [text]
+    regex: '[¥$€£]?\s*-?\d[\d,]*(?:\.\d+)?'
+    javascript: |
+      const raw = (mioclip.input.text || "").trim();
+      const symMatch = raw.match(/^[¥$€£]/);
+      const sym = symMatch ? symMatch[0] : "";
+      const num = parseFloat(raw.replace(/[¥$€£,\s]/g, ""));
+      if (!Number.isFinite(num)) {
+        mioclip.showFailure("无法解析数字金额");
+        return;
+      }
+      const rateNum = Number(mioclip.options.rate);
+      const ratePct = Number.isFinite(rateNum) && rateNum >= 0 ? rateNum : 13;
+      const factor = 1 + ratePct / 100;
+      const withTax = (num * factor).toFixed(2);
+      const exclTax = (num / factor).toFixed(2);
+      const taxDiffAdd = (num * (factor - 1)).toFixed(2);
+      mioclip.showMenu([
+        { title: `含税 ${sym}${withTax}`, icon: `text:含税 ${sym}${withTax}`, value: withTax, action: "copy" },
+        { title: `税额 ${sym}${taxDiffAdd}`, icon: `text:税额 ${sym}${taxDiffAdd}`, value: taxDiffAdd, action: "copy" },
+        { title: `去税 ${sym}${exclTax}`, icon: `text:去税 ${sym}${exclTax}`, value: exclTax, action: "copy" }
+      ]);

@@ -1,0 +1,31 @@
+name:
+  en: Formatting
+  zh-CN: 富文本格式
+identifier: com.mioclip.extension.formatting
+version: "1.0.0"
+icon: 'text:BIU'
+description:
+  en: Toggle bold, italic, or underline formatting via keyboard shortcuts inside a compact submenu.
+  zh-CN: 子菜单快捷加粗 / 斜体 / 下划线（Ctrl+B / Ctrl+I / Ctrl+U），适配 Word、WPS、飞书、Notion 等编辑器。
+requirements: [text, paste]
+submenu:
+  - identifier: bold
+    title:
+      en: Bold (Ctrl+B)
+      zh-CN: 加粗 (Ctrl+B)
+    icon: 'text:B'
+    key combo: ctrl b
+
+  - identifier: italic
+    title:
+      en: Italic (Ctrl+I)
+      zh-CN: 斜体 (Ctrl+I)
+    icon: 'text:I'
+    key combo: ctrl i
+
+  - identifier: underline
+    title:
+      en: Underline (Ctrl+U)
+      zh-CN: 下划线 (Ctrl+U)
+    icon: 'text:U'
+    key combo: ctrl u

@@ -52,6 +52,7 @@ mioclip.clipboard.write(s)  // Writes clipboard text
 
 // 4. UI Feedback
 mioclip.showText(msg)       // (msg: string) => string: Floating bubble near toolbar
+mioclip.showMenu(items)     // (items: MenuItem[]) => void: Opens dynamic submenu (alias: popclip.showMenu; max 24 items)
 mioclip.showSuccess(msg?)   // Shows success notification
 mioclip.showFailure(msg?)   // Terminates action and shows failure message
 
@@ -89,6 +90,25 @@ const data = await response.json(); // or await response.text()
 btoa(str)                   // Latin1 -> Base64
 atob(b64)                   // Base64 -> string
 console.log(...args)        // Routed to MioClip tracing log
+```
+
+#### Dynamic Submenu (`mioclip.showMenu(items)`)
+Each entry in `items` (capped at 24 sanitized items) supports:
+- `title`: `string` — button label / tooltip
+- `icon?`: `string` — built-in Lucide name, inline `<svg>`, or `text:<label>`
+- `value?`: `string` — payload passed to the action (defaults to `title`)
+- `action?`: `"copy" | "paste" | "url" | "show"` — behavior on click (defaults to `"copy"`)
+- `separator?`: `boolean` — insert a divider before this item
+
+An automatic `← Back` button returns to the parent toolbar.
+
+```javascript
+const n = parseInt(mioclip.input.text.trim(), 10);
+mioclip.showMenu([
+  { title: `DEC ${n}`, icon: `text:${n}`, value: String(n), action: "copy" },
+  { title: `HEX 0x${n.toString(16).toUpperCase()}`, icon: `text:0x${n.toString(16).toUpperCase()}`, value: `0x${n.toString(16).toUpperCase()}`, action: "copy" },
+  { separator: true, title: "BIN", icon: "text:BIN", value: n.toString(2), action: "copy" }
+]);
 ```
 
 ---

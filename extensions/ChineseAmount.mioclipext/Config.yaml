@@ -1,0 +1,85 @@
+name:
+  en: Chinese RMB Amount
+  zh-CN: 人民币大写
+identifier: com.mioclip.extension.chinese-amount
+version: "1.0.0"
+icon: 'text:壹'
+description:
+  en: Convert numeric amounts into formal Chinese uppercase RMB text with submenu options to copy or paste.
+  zh-CN: 将选中金额转为规范人民币大写（如 12345.67 → 壹万贰仟叁佰肆拾伍元陆角柒分），子菜单可一键复制或粘贴。
+
+actions:
+  - identifier: rmb_upper
+    title:
+      en: Chinese RMB Amount
+      zh-CN: 人民币大写
+    icon: 'text:壹'
+    requirements: [text]
+    regex: '[¥￥]?\s*-?\d[\d,]*(?:\.\d{1,2})?'
+    javascript: |
+      const raw = (mioclip.input.text || "").trim().replace(/[¥￥,\s]/g, "");
+      const num = Number(raw);
+      if (!Number.isFinite(num) || Math.abs(num) >= 1e12) {
+        mioclip.showFailure("金额超出支持范围");
+        return;
+      }
+      const digits = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
+      const units = ["", "拾", "佰", "仟"];
+      const bigUnits = ["", "万", "亿"];
+      const neg = num < 0;
+      const centsTotal = Math.round(Math.abs(num) * 100);
+      const yuan = Math.floor(centsTotal / 100);
+      const jiao = Math.floor((centsTotal % 100) / 10);
+      const fen = centsTotal % 10;
+
+      function sectionToZh(sec) {
+        let out = "";
+        let zero = false;
+        for (let i = 3; i >= 0; i--) {
+          const div = Math.pow(10, i);
+          const d = Math.floor(sec / div) % 10;
+          if (d === 0) {
+            if (out) zero = true;
+          } else {
+            if (zero) { out += "零"; zero = false; }
+            out += digits[d] + units[i];
+          }
+        }
+        return out;
+      }
+
+      let res = "";
+      if (yuan === 0) {
+        res = "零元";
+      } else {
+        let n = yuan;
+        let idx = 0;
+        let needZero = false;
+        while (n > 0) {
+          const sec = n % 10000;
+          if (sec === 0) {
+            needZero = !!res;
+          } else {
+            let s = sectionToZh(sec);
+            if (needZero && res) s += "零";
+            if (sec < 1000 && Math.floor(n / 10000) > 0) s = "零" + s;
+            res = s + bigUnits[idx] + res;
+            needZero = false;
+          }
+          n = Math.floor(n / 10000);
+          idx++;
+        }
+        res = res.replace(/零+/g, "零").replace(/零$/, "") + "元";
+      }
+      if (jiao === 0 && fen === 0) {
+        res += "整";
+      } else {
+        if (jiao > 0) res += digits[jiao] + "角";
+        else if (yuan > 0) res += "零";
+        if (fen > 0) res += digits[fen] + "分";
+      }
+      const upper = (neg ? "负" : "") + res;
+      mioclip.showMenu([
+        { title: `复制：${upper}`, icon: "copy", value: upper, action: "copy" },
+        { title: `粘贴：${upper}`, icon: "paste", value: upper, action: "paste" }
+      ]);
