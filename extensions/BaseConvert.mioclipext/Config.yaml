@@ -27,26 +27,4 @@ actions:
     icon: 'text:0x'
     requirements: [text]
     regex: '^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|-?[0-9][0-9_]*)$'
-    javascript: |
-      const raw = (mioclip.input.text || "").trim().replace(/_/g, "");
-      let n;
-      try {
-        n = BigInt(raw);
-      } catch (e) {
-        mioclip.showFailure("无法解析整数");
-        return;
-      }
-      const mode = String(mioclip.options.mode || "copy").trim() === "paste" ? "paste" : "copy";
-      const neg = n < 0n;
-      const abs = neg ? -n : n;
-      const sign = neg ? "-" : "";
-      const hex = `${sign}0x${abs.toString(16).toUpperCase()}`;
-      const dec = `${n.toString(10)}`;
-      const bin = `${sign}0b${abs.toString(2)}`;
-      const oct = `${sign}0o${abs.toString(8)}`;
-      mioclip.showMenu([
-        { title: `HEX ${hex}`, icon: `text:${hex}`, value: hex, action: mode },
-        { title: `DEC ${dec}`, icon: `text:${dec}`, value: dec, action: mode },
-        { title: `BIN ${bin}`, icon: `text:${bin}`, value: bin, action: mode },
-        { title: `OCT ${oct}`, icon: `text:${oct}`, value: oct, action: mode }
-      ]);
+    module: main.js

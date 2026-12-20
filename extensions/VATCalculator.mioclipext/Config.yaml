@@ -29,23 +29,4 @@ actions:
     icon: calculator
     requirements: [text]
     regex: '[¥$€£]?\s*-?\d[\d,]*(?:\.\d+)?'
-    javascript: |
-      const raw = (mioclip.input.text || "").trim();
-      const symMatch = raw.match(/^[¥$€£]/);
-      const sym = symMatch ? symMatch[0] : "";
-      const num = parseFloat(raw.replace(/[¥$€£,\s]/g, ""));
-      if (!Number.isFinite(num)) {
-        mioclip.showFailure("无法解析数字金额");
-        return;
-      }
-      const rateNum = Number(mioclip.options.rate);
-      const ratePct = Number.isFinite(rateNum) && rateNum >= 0 ? rateNum : 13;
-      const factor = 1 + ratePct / 100;
-      const withTax = (num * factor).toFixed(2);
-      const exclTax = (num / factor).toFixed(2);
-      const taxDiffAdd = (num * (factor - 1)).toFixed(2);
-      mioclip.showMenu([
-        { title: `含税 ${sym}${withTax}`, icon: `text:含税 ${sym}${withTax}`, value: withTax, action: "copy" },
-        { title: `税额 ${sym}${taxDiffAdd}`, icon: `text:税额 ${sym}${taxDiffAdd}`, value: taxDiffAdd, action: "copy" },
-        { title: `去税 ${sym}${exclTax}`, icon: `text:去税 ${sym}${exclTax}`, value: exclTax, action: "copy" }
-      ]);
+    module: main.js
