@@ -1,0 +1,22 @@
+name:
+  en: Large Type
+  zh-CN: 大字展示
+identifier: com.mioclip.extension.large-type
+version: "1.0.0"
+mioclip version: "0.2.0"
+icon: type
+description:
+  en: Display selected text in a large centered floating card for easy reading or sharing across the room.
+  zh-CN: 在屏幕中央以超大字号卡片展示选中文本，方便远距离阅读、核对验证码或投屏分享。
+
+actions:
+  - identifier: large_type
+    title:
+      en: Large Type
+      zh-CN: 大字展示
+    icon: type
+    requirements: [text]
+    javascript: |
+      const text = (mioclip.input.text || "").trim();
+      if (!text) return;
+      mioclip.showText(text, { style: "large" });

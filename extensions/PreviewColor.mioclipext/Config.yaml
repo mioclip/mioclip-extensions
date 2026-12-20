@@ -1,0 +1,30 @@
+name:
+  en: Preview Color
+  zh-CN: 颜色预览与转换
+identifier: com.mioclip.extension.preview-color
+version: "1.0.0"
+mioclip version: "0.2.0"
+icon: palette
+description:
+  en: Show a live color swatch right on the toolbar for HEX, RGB, HSL, or OKLCH strings, with a hover submenu showing the closest CSS color name and copyable/pastable formats.
+  zh-CN: 选中 HEX / RGB / HSL / OKLCH 颜色值时在工具条直接显示实时色块图标，悬停子菜单查看最接近的 CSS 色名及多格式互转结果。
+
+options:
+  - identifier: mode
+    label:
+      en: Click Action
+      zh-CN: 点击结果时
+    type: multiple
+    values: [copy, paste]
+    value labels: ["复制到剪贴板", "直接粘贴替换"]
+    default value: copy
+
+actions:
+  - identifier: preview_color
+    title:
+      en: Preview Color
+      zh-CN: 颜色预览
+    icon: palette
+    requirements: [text]
+    regex: '^(?:#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})|rgba?\([^)]+\)|hsla?\([^)]+\)|oklch\([^)]+\))$'
+    module: main.js

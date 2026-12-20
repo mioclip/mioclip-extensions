@@ -1,0 +1,34 @@
+name:
+  en: Glosbe Dictionary
+  zh-CN: Glosbe 词典
+identifier: com.mioclip.extension.glosbe
+version: "1.0.0"
+icon: book-open
+description:
+  en: Look up words and example sentences in Glosbe multilingual dictionary.
+  zh-CN: 在 Glosbe 多语言词典中查询单词释义与双语例句。
+
+options:
+  - identifier: pair
+    label:
+      en: Language Pair
+      zh-CN: 语言方向
+    type: multiple
+    values: ["en/zh", "zh/en", "en/ja", "en/de", "en/fr"]
+    value labels: ["英 → 中 (en/zh)", "中 → 英 (zh/en)", "英 → 日 (en/ja)", "英 → 德 (en/de)", "英 → 法 (en/fr)"]
+    default value: "en/zh"
+
+actions:
+  - identifier: glosbe_lookup
+    title:
+      en: Glosbe
+      zh-CN: Glosbe 词典
+    icon: book-open
+    requirements: [text]
+    javascript: |
+      const text = (mioclip.input.text || "").trim();
+      if (!text) return;
+      const pair = String(mioclip.options.pair || "en/zh").trim();
+      const allowed = new Set(["en/zh", "zh/en", "en/ja", "en/de", "en/fr"]);
+      const seg = allowed.has(pair) ? pair : "en/zh";
+      mioclip.openUrl(`https://glosbe.com/${seg}/${encodeURIComponent(text)}`);

@@ -1,0 +1,60 @@
+name:
+  en: Run Command
+  zh-CN: 终端运行命令
+identifier: com.mioclip.extension.run-command
+version: "1.0.0"
+icon: terminal
+platforms: [windows]
+description:
+  en: Run the selected text as a shell command in Windows Terminal, PowerShell, or Command Prompt.
+  zh-CN: 在 Windows Terminal、PowerShell 或 CMD 中运行选中的命令文本。
+
+options:
+  - identifier: terminal
+    label:
+      en: Terminal
+      zh-CN: 终端程序
+    type: multiple
+    values: [wt, powershell, cmd]
+    value labels: ["Windows Terminal (wt.exe)", "PowerShell", "命令提示符 (CMD)"]
+    default value: wt
+  - identifier: keepOpen
+    label:
+      en: Keep Terminal Open After Exit
+      zh-CN: 执行完成后保持窗口打开
+    type: boolean
+    default value: true
+
+actions:
+  - identifier: run_cmd
+    title:
+      en: Run Command
+      zh-CN: 终端运行
+    icon: terminal
+    requirements: [text]
+    javascript: |
+      const cmdText = (mioclip.input.text || "").trim();
+      if (!cmdText) return;
+      const terminal = String(mioclip.options.terminal || "wt").trim();
+      const keep = mioclip.options.keepOpen === true || mioclip.options.keepOpen === "1";
+      let exe = "wt.exe";
+      let args = [];
+      if (terminal === "powershell") {
+        exe = "powershell.exe";
+        args = keep ? ["-NoExit", "-Command", cmdText] : ["-Command", cmdText];
+      } else if (terminal === "cmd") {
+        exe = "cmd.exe";
+        args = keep ? ["/k", cmdText] : ["/c", cmdText];
+      } else {
+        exe = "wt.exe";
+        args = keep
+          ? ["powershell.exe", "-NoExit", "-Command", cmdText]
+          : ["powershell.exe", "-Command", cmdText];
+      }
+      let res = mioclip.spawn(exe, args);
+      if ((!res || !res.ok) && terminal === "wt") {
+        res = mioclip.spawn("powershell.exe", keep ? ["-NoExit", "-Command", cmdText] : ["-Command", cmdText]);
+      }
+      if (!res || !res.ok) {
+        mioclip.showFailure(`启动终端失败：${res && res.error ? res.error : "未知错误"}`);
+      }

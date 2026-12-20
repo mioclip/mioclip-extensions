@@ -1,0 +1,30 @@
+name:
+  en: JWT Decoder
+  zh-CN: JWT 解码查看
+identifier: com.mioclip.extension.jwt-decoder
+version: "1.0.0"
+mioclip version: "0.2.0"
+icon: key-round
+description:
+  en: Decode JSON Web Tokens (JWT) locally right inside a hover submenu, showing Header, Payload, expiration status, and claims without sending data online.
+  zh-CN: 本地离线解码 JWT（Header / Payload / 过期状态），悬停子菜单即可直接查看与复制各段内容，绝不联网泄露令牌。
+
+options:
+  - identifier: mode
+    label:
+      en: Click Action
+      zh-CN: 点击结果时
+    type: multiple
+    values: [copy, paste]
+    value labels: ["复制到剪贴板", "直接粘贴替换"]
+    default value: copy
+
+actions:
+  - identifier: jwt_decode
+    title:
+      en: Decode JWT
+      zh-CN: JWT 解码
+    icon: key-round
+    requirements: [text]
+    regex: '^[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*$'
+    module: main.js

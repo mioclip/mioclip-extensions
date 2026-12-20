@@ -1,0 +1,28 @@
+name:
+  en: LaTeX to MathML
+  zh-CN: LaTeX 转 MathML
+identifier: com.mioclip.extension.latex-to-mathml
+version: "1.0.0"
+icon: sigma
+description:
+  en: Convert LaTeX math formulas into standard MathML markup that pastes directly into Microsoft Word, LibreOffice, or HTML documents.
+  zh-CN: 将选中的 LaTeX 数学公式转换为标准 MathML 代码，可直接粘贴进 Word、LibreOffice 或网页文档渲染。
+
+options:
+  - identifier: mode
+    label:
+      en: Result Action
+      zh-CN: 结果处理方式
+    type: multiple
+    values: [copy, paste]
+    value labels: ["复制到剪贴板", "直接粘贴替换"]
+    default value: copy
+
+actions:
+  - identifier: latex_to_mathml
+    title:
+      en: LaTeX → MathML
+      zh-CN: 转 MathML
+    icon: sigma
+    requirements: [text]
+    javascript file: main.js

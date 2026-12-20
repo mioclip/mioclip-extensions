@@ -1,0 +1,259 @@
+name:
+  en: AI Rewrite
+  zh-CN: AI 改写助手
+identifier: com.mioclip.extension.ai-rewrite
+version: "1.0.0"
+mioclip version: "0.2.0"
+icon: wand-sparkles
+description:
+  en: Polish, fix grammar, summarize, shorten, or expand selected text via any OpenAI-compatible API (OpenAI, DeepSeek, Gemini, Ollama) with a collapsible submenu and preview bubble.
+  zh-CN: 通过任意 OpenAI 兼容接口（OpenAI / DeepSeek / Gemini / Ollama）对选中文本进行润色、纠错、总结、精简或扩写，支持可折叠子菜单与结果预览气泡。
+
+options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
+  - identifier: baseUrl
+    label:
+      en: API Base URL
+      zh-CN: API Base URL
+    type: string
+    default value: https://api.openai.com/v1
+    description:
+      en: Supports OpenAI, DeepSeek (https://api.deepseek.com/v1), Gemini OpenAI-compat, or local Ollama (http://localhost:11434/v1).
+      zh-CN: 支持 OpenAI、DeepSeek (https://api.deepseek.com/v1)、Gemini 兼容接口或本地 Ollama (http://localhost:11434/v1)。
+  - identifier: apiKey
+    label:
+      en: API Key
+      zh-CN: API 密钥
+    type: secret
+    description:
+      en: Get a key from [OpenAI Platform](https://platform.openai.com/api-keys) or [DeepSeek Platform](https://platform.deepseek.com/api_keys). Leave blank for local Ollama.
+      zh-CN: 前往 [OpenAI 控制台](https://platform.openai.com/api-keys) 或 [DeepSeek 开放平台](https://platform.deepseek.com/api_keys) 获取密钥；本地 Ollama 可留空。
+  - identifier: model
+    label:
+      en: Model
+      zh-CN: 模型名称
+    type: string
+    default value: gpt-4o-mini
+  - identifier: outputMode
+    label:
+      en: Result Action
+      zh-CN: 结果处理方式
+    type: multiple
+    values:
+      - preview
+      - copy
+      - paste
+    value labels:
+      - 气泡预览 (可点击粘贴)
+      - 复制到剪贴板
+      - 直接粘贴替换
+    default value: preview
+
+actions:
+  - identifier: ai_rewrite_group
+    title:
+      en: AI Rewrite
+      zh-CN: AI 改写
+    icon: wand-sparkles
+    submenu option: collapse_menu
+    requirements: [text]
+    submenu:
+      - identifier: polish
+        title:
+          en: Polish
+          zh-CN: 润色
+        icon: sparkles
+        requirements: [text]
+        javascript: |
+          const text = (mioclip.input.text || "").trim();
+          if (!text) return;
+          const baseUrl = String(mioclip.options.baseUrl || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
+          const apiKey = String(mioclip.options.apiKey || "").trim();
+          const model = String(mioclip.options.model || "gpt-4o-mini").trim();
+          const headers = { "Content-Type": "application/json" };
+          if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+          const resp = await mioclip.fetch(`${baseUrl}/chat/completions`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: "You are a professional editor. Polish the user's text to be clearer, more natural, and well-written while preserving the original meaning and language. Output only the revised text." },
+                { role: "user", content: text }
+              ]
+            }),
+            timeout: 30000
+          });
+          if (!resp.ok) {
+            const err = await resp.text();
+            mioclip.showFailure(`API 错误 (${resp.status}): ${err.slice(0, 120)}`);
+            return;
+          }
+          const data = await resp.json();
+          const out = data?.choices?.[0]?.message?.content?.trim();
+          if (!out) { mioclip.showFailure("未返回有效文本内容"); return; }
+          const mode = String(mioclip.options.outputMode || "preview");
+          if (mode === "paste") mioclip.pasteText(out);
+          else if (mode === "copy") { mioclip.copyText(out); mioclip.showSuccess(); }
+          else mioclip.showText(out, { preview: true });
+
+      - identifier: grammar
+        title:
+          en: Fix Grammar
+          zh-CN: 语法纠错
+        icon: spell-check
+        requirements: [text]
+        javascript: |
+          const text = (mioclip.input.text || "").trim();
+          if (!text) return;
+          const baseUrl = String(mioclip.options.baseUrl || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
+          const apiKey = String(mioclip.options.apiKey || "").trim();
+          const model = String(mioclip.options.model || "gpt-4o-mini").trim();
+          const headers = { "Content-Type": "application/json" };
+          if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+          const resp = await mioclip.fetch(`${baseUrl}/chat/completions`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: "Fix spelling, punctuation, and grammar errors in the user's text while keeping its original tone and language. Output only the corrected text." },
+                { role: "user", content: text }
+              ]
+            }),
+            timeout: 30000
+          });
+          if (!resp.ok) {
+            const err = await resp.text();
+            mioclip.showFailure(`API 错误 (${resp.status}): ${err.slice(0, 120)}`);
+            return;
+          }
+          const data = await resp.json();
+          const out = data?.choices?.[0]?.message?.content?.trim();
+          if (!out) { mioclip.showFailure("未返回有效文本内容"); return; }
+          const mode = String(mioclip.options.outputMode || "preview");
+          if (mode === "paste") mioclip.pasteText(out);
+          else if (mode === "copy") { mioclip.copyText(out); mioclip.showSuccess(); }
+          else mioclip.showText(out, { preview: true });
+
+      - identifier: summarize
+        title:
+          en: Summarize
+          zh-CN: 总结要点
+        icon: list
+        requirements: [text]
+        javascript: |
+          const text = (mioclip.input.text || "").trim();
+          if (!text) return;
+          const baseUrl = String(mioclip.options.baseUrl || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
+          const apiKey = String(mioclip.options.apiKey || "").trim();
+          const model = String(mioclip.options.model || "gpt-4o-mini").trim();
+          const headers = { "Content-Type": "application/json" };
+          if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+          const resp = await mioclip.fetch(`${baseUrl}/chat/completions`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: "Summarize the key points of the user's text as concise bullet points in the same language. Output only the summary." },
+                { role: "user", content: text }
+              ]
+            }),
+            timeout: 30000
+          });
+          if (!resp.ok) {
+            const err = await resp.text();
+            mioclip.showFailure(`API 错误 (${resp.status}): ${err.slice(0, 120)}`);
+            return;
+          }
+          const data = await resp.json();
+          const out = data?.choices?.[0]?.message?.content?.trim();
+          if (!out) { mioclip.showFailure("未返回有效文本内容"); return; }
+          const mode = String(mioclip.options.outputMode || "preview");
+          if (mode === "paste") mioclip.pasteText(out);
+          else if (mode === "copy") { mioclip.copyText(out); mioclip.showSuccess(); }
+          else mioclip.showText(out, { preview: true });
+
+      - identifier: shorten
+        title:
+          en: Shorten
+          zh-CN: 精简
+        icon: minimize-2
+        requirements: [text]
+        javascript: |
+          const text = (mioclip.input.text || "").trim();
+          if (!text) return;
+          const baseUrl = String(mioclip.options.baseUrl || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
+          const apiKey = String(mioclip.options.apiKey || "").trim();
+          const model = String(mioclip.options.model || "gpt-4o-mini").trim();
+          const headers = { "Content-Type": "application/json" };
+          if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+          const resp = await mioclip.fetch(`${baseUrl}/chat/completions`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: "Rewrite the user's text to be noticeably shorter and more concise without losing key information, in the same language. Output only the shortened text." },
+                { role: "user", content: text }
+              ]
+            }),
+            timeout: 30000
+          });
+          if (!resp.ok) {
+            const err = await resp.text();
+            mioclip.showFailure(`API 错误 (${resp.status}): ${err.slice(0, 120)}`);
+            return;
+          }
+          const data = await resp.json();
+          const out = data?.choices?.[0]?.message?.content?.trim();
+          if (!out) { mioclip.showFailure("未返回有效文本内容"); return; }
+          const mode = String(mioclip.options.outputMode || "preview");
+          if (mode === "paste") mioclip.pasteText(out);
+          else if (mode === "copy") { mioclip.copyText(out); mioclip.showSuccess(); }
+          else mioclip.showText(out, { preview: true });
+
+      - identifier: expand
+        title:
+          en: Expand
+          zh-CN: 扩写
+        icon: maximize-2
+        requirements: [text]
+        javascript: |
+          const text = (mioclip.input.text || "").trim();
+          if (!text) return;
+          const baseUrl = String(mioclip.options.baseUrl || "https://api.openai.com/v1").trim().replace(/\/+$/, "");
+          const apiKey = String(mioclip.options.apiKey || "").trim();
+          const model = String(mioclip.options.model || "gpt-4o-mini").trim();
+          const headers = { "Content-Type": "application/json" };
+          if (apiKey) headers["Authorization"] = `Bearer ${apiKey}`;
+          const resp = await mioclip.fetch(`${baseUrl}/chat/completions`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              model,
+              messages: [
+                { role: "system", content: "Expand and elaborate on the user's text with clear details and smooth transitions while preserving the original intent and language. Output only the expanded text." },
+                { role: "user", content: text }
+              ]
+            }),
+            timeout: 30000
+          });
+          if (!resp.ok) {
+            const err = await resp.text();
+            mioclip.showFailure(`API 错误 (${resp.status}): ${err.slice(0, 120)}`);
+            return;
+          }
+          const data = await resp.json();
+          const out = data?.choices?.[0]?.message?.content?.trim();
+          if (!out) { mioclip.showFailure("未返回有效文本内容"); return; }
+          const mode = String(mioclip.options.outputMode || "preview");
+          if (mode === "paste") mioclip.pasteText(out);
+          else if (mode === "copy") { mioclip.copyText(out); mioclip.showSuccess(); }
+          else mioclip.showText(out, { preview: true });

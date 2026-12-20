@@ -1,0 +1,26 @@
+name:
+  en: Copy as Markdown
+  zh-CN: 复制为 Markdown
+identifier: com.mioclip.extension.copy-as-markdown
+version: "1.0.0"
+mioclip version: "0.2.0"
+icon: markdown
+description:
+  en: Convert selected rich HTML text (headings, links, lists, tables) into clean Markdown and copy it to the clipboard.
+  zh-CN: 将选中的富文本（标题、链接、列表、表格等）自动转换为干净的 Markdown 格式并复制到剪贴板。
+
+actions:
+  - identifier: copy_markdown
+    title:
+      en: Copy as Markdown
+      zh-CN: 复制为 Markdown
+    icon: markdown
+    requirements: [text]
+    capture html: true
+    javascript: |
+      const md = (mioclip.input.markdown || "").trim();
+      const text = mioclip.input.text || "";
+      const out = md || text;
+      if (!out) return;
+      mioclip.copyText(out);
+      mioclip.showSuccess();
