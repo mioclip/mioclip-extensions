@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-151-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-150-brightgreen.svg)]()
 
 专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
 
@@ -14,7 +14,7 @@
 
 ## 🌟 特性亮点
 
-- **🧩 151 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 150 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`VATCalculator`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML`、`KagiTranslate`、`Glosbe` 等高价值扩展。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
@@ -53,7 +53,7 @@
 
 ---
 
-## 📂 扩展目录清单 (151 款，部分精选)
+## 📂 扩展目录清单 (150 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -124,7 +124,6 @@
 | **JoinLines** | `com.mioclip.extension.join-lines` | 多行合并为单行 | 合并为单行 | 选项: 分隔符自定义 |
 | **RemoveSpaces** | `com.mioclip.extension.remove-spaces` | 空格处理 | 压缩连续空格, 消除所有空格 |
 | **FullHalfWidth** | `com.mioclip.extension.full-half-width` | 全角半角转换 | 全角转半角, 半角转全角 |
-| **Cut** | `com.mioclip.extension.cut` | 剪切选中文本 | 剪切选中文本到系统剪贴板 |
 | **TimestampConvert** | `com.mioclip.extension.timestamp-converter` | Unix 时间戳转换 | 10位/13位时间戳转日期, 获取当前时间戳 |
 | **ROT13** | `com.mioclip.extension.rot13` | ROT13 密文转换 | 经典字母位移加密/解密 |
 | **ShortenLink** | `com.mioclip.extension.shorten-link` | is.gd 短链接生成 | 将长网址缩短为便携短链 |
