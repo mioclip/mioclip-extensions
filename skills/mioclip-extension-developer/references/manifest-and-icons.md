@@ -95,22 +95,35 @@ MioClip renders toolbar icons purely offline via its native vector canvas (zero 
 | `title field` | `string` | Optional | Sub-field ID on each list item used for the expanded button title/tooltip |
 | `submenu` | `list<Action>` | Optional | Expands into an in-bar nested submenu with an automatic `← Back` button (max depth 4; empty submenus auto-hide; supports `{ separator: true }`) |
 
-### Static Submenus (`submenu`)
-Use `submenu:` at the top level (inherits extension `name`/`icon`) or inside an `actions[]` entry to nest related actions cleanly without crowding the main toolbar. Insert `{ separator: true }` between logical groups.
+### Static Submenus (`submenu`) & Display Modes (0.2.0+)
+Extensions can declare **all 3 display modes** cleanly with zero duplicate action definitions:
+1. **Always expanded (flat)**: define actions directly under top-level `actions:`.
+2. **Collapsed into submenu**: define items under `submenu:` (inherits extension `name`/`icon`, max depth 4, supports `{ separator: true }` and `from option:` dynamic list expansion). When 0 match, the button is hidden; when **1** matches, it **auto-unwraps** into a direct button by default; set `auto unwrap: false` to keep even a single item inside the submenu.
+3. **User-toggleable collapse / expand**: add a boolean option (e.g. `use_submenu`) and set `submenu option: use_submenu` on the action or top level. When the option is `true`, items collapse into the submenu (with single-item auto-unwrap); when `false`, all matched items flatten directly onto the toolbar.
+
+(All 3 modes apply consistently to the live toolbar — including deferred capture — and the Overview preview.)
 
 ```yaml
-name: Formatting
-icon: text:Fmt
+name: Snippets
+icon: clipboard
+options:
+  - identifier: use_submenu
+    label: Collapse into submenu
+    type: boolean
+    default value: true
+  - identifier: snippets
+    type: list
+    fields:
+      - identifier: label
+        type: string
+      - identifier: content
+        type: string
+        required: true
+submenu option: use_submenu
 submenu:
-  - title: Bold
-    javascript: return `**${mioclip.input.text}**`;
-    after: paste-result
-  - title: Italic
-    javascript: return `*${mioclip.input.text}*`;
-    after: paste-result
-  - separator: true
-  - title: Inline Code
-    javascript: return `\`${mioclip.input.text}\``;
+  - from option: snippets
+    title field: label
+    javascript: return mioclip.item.content;
     after: paste-result
 ```
 
