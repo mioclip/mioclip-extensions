@@ -3,6 +3,7 @@ name:
   zh-CN: 人民币大写
 identifier: com.mioclip.extension.chinese-amount
 version: "1.0.0"
+mioclip version: "0.2.0"
 icon: 'text:壹'
 description:
   en: Convert numeric amounts into formal Chinese uppercase RMB text with submenu options to copy or paste.

@@ -3,6 +3,7 @@ name:
   zh-CN: 含税/去税计算
 identifier: com.mioclip.extension.vat-calculator
 version: "1.0.0"
+mioclip version: "0.2.0"
 icon: calculator
 description:
   en: Calculate price including and excluding VAT/sales tax for the selected amount, click any submenu result to copy.

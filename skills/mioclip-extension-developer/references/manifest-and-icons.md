@@ -41,6 +41,7 @@ MyExtension.mioclipext/
 | `description` | `string \| object` | No | Functional description displayed in Extensions settings |
 | `icon` | `string` | No | Inline `<svg>` (`<= 4 KB`, `<= 128` primitives), built-in Lucide icon name, or `text` / `text:<label>` |
 | `version` | `string \| number` | No | Semantic version string (e.g. `"1.2.0"`) |
+| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (e.g. `"0.2.0"` for `submenu` / `showMenu`). Blocks install/update and flags incompatible synced extensions. (`popclip version` is intentionally ignored.) |
 | `platforms` | `list<string>` | No | Target OS filter: `[windows]`, `[macos]`, `[linux]`. Defaults to all |
 | `options` | `list<Option>` | No | User-configurable controls rendered in Settings (see `options-schema.md`) |
 | `actions` | `list<Action>` | Yes | Array of action objects (or a single root action) |

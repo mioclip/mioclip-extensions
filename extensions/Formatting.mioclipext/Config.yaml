@@ -3,6 +3,7 @@ name:
   zh-CN: 富文本格式
 identifier: com.mioclip.extension.formatting
 version: "1.0.0"
+mioclip version: "0.2.0"
 icon: 'text:BIU'
 description:
   en: Toggle bold, italic, or underline formatting via keyboard shortcuts inside a compact submenu.

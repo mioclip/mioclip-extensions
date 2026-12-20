@@ -3,6 +3,7 @@ name:
   zh-CN: 进制转换
 identifier: com.mioclip.extension.base-convert
 version: "1.0.0"
+mioclip version: "0.2.0"
 icon: 'text:0x'
 description:
   en: Convert selected integers between Hex, Dec, Bin, and Oct in an interactive submenu — click any item to copy or paste.

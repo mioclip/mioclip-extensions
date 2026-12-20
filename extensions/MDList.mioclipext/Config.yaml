@@ -3,6 +3,7 @@ name:
   zh-CN: Markdown 列表
 identifier: com.mioclip.extension.md-list
 version: "1.0.0"
+mioclip version: "0.2.0"
 icon: 'text:•—'
 description:
   en: Turn selected lines into Markdown bullet, numbered, or task lists, or clear list markers (submenu).
