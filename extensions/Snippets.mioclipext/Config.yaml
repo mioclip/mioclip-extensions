@@ -2,7 +2,7 @@ name:
   en: Snippets
   zh-CN: 常用片段
 identifier: com.mioclip.extension.snippets
-version: "1.1.0"
+version: "1.1.1"
 mioclip version: "0.2.0"
 icon: fileText
 description:
@@ -177,6 +177,7 @@ options:
       - icon: ""
         content: "收到，谢谢！"
 
+requirements: [paste]
 submenu option: collapse_menu
 submenu:
   - from option: snippets
