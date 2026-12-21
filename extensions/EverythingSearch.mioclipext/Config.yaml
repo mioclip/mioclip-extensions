@@ -1,0 +1,73 @@
+name:
+  en: Everything Search
+  zh-CN: Everything 搜索
+description:
+  en: Search selected text locally with Everything (Windows, supports 1.4 & 1.5).
+  zh-CN: 使用 Everything 本地搜索选中文本（仅 Windows，兼容 1.4 与 1.5）。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.everything-search
+icon: search
+platforms: [windows]
+
+options:
+  - identifier: exe_path
+    label:
+      en: Everything Executable
+      zh-CN: Everything 可执行文件路径
+    description:
+      en: Auto-detected from EVERYTHING_EXE, Windows installation records, or standard install paths. Customize or browse for portable builds.
+      zh-CN: 自动检测 EVERYTHING_EXE 环境变量、系统安装记录或常见安装目录，也可手动浏览选择便携版。
+    type: path
+    filters: [exe]
+    default value: ""
+    detect:
+      env: [EVERYTHING_EXE]
+      app names: [Everything, Everything 1.5a]
+      executable: Everything.exe
+      candidates:
+        - "%ProgramFiles%\\Everything 1.5a\\Everything64.exe"
+        - "%ProgramFiles%\\Everything 1.5a\\Everything.exe"
+        - "%ProgramFiles%\\Everything\\Everything.exe"
+        - "%ProgramFiles(x86)%\\Everything\\Everything.exe"
+        - "%LOCALAPPDATA%\\Programs\\Everything\\Everything.exe"
+  - identifier: open_mode
+    label:
+      en: Open Mode
+      zh-CN: 打开方式
+    description:
+      en: New Tab requires Everything 1.5+. New Window works on both 1.4 and 1.5.
+      zh-CN: 新标签页仅支持 Everything 1.5+；新窗口同时兼容 1.4 与 1.5。
+    type: multiple
+    values: ["new-window", "new-tab", "reuse"]
+    value labels: ["新窗口 / New Window", "新标签页 (1.5+) / New Tab", "复用窗口 / Reuse"]
+    default value: "new-window"
+
+actions:
+  - title:
+      en: Everything Search
+      zh-CN: Everything 搜索
+    javascript: |
+      const text = (mioclip.input.text || "").replace(/\r?\n/g, " ").trim();
+      if (!text) return;
+
+      const exe = (mioclip.options.exe_path || "").trim();
+      if (!exe) {
+        mioclip.showFailure("请先在扩展设置中配置 Everything.exe 路径");
+        return;
+      }
+
+      const mode = mioclip.options.open_mode || "new-window";
+      const args = [];
+      if (mode === "new-window") {
+        args.push("-newwindow");
+      } else if (mode === "new-tab") {
+        args.push("-new-tab");
+      }
+      args.push("-search", text);
+
+      const proc = mioclip.spawn(exe, args);
+      if (!proc || !proc.ok) {
+        mioclip.showFailure(`启动 Everything 失败：${(proc && proc.error) || "未知错误"}`);
+      }
+    requirements: [text]

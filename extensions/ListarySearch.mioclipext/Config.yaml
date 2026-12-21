@@ -1,0 +1,89 @@
+name:
+  en: Listary Search
+  zh-CN: Listary 搜索
+description:
+  en: Summon Listary (6.3+ / 7) via listary:// URL scheme and search selected text.
+  zh-CN: 通过 listary:// 协议唤起 Listary（6.3+ / 7）并自动填入选中文本进行搜索。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.listary-search
+icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M9.5 8v5.5h4"/></svg>'
+platforms: [windows]
+
+options:
+  - identifier: window_mode
+    label:
+      en: Window Mode
+      zh-CN: 唤起窗口
+    description:
+      en: Choose between the floating Launcher bar or the full File Search window.
+      zh-CN: 选择唤起悬浮快速启动栏，或完整文件搜索窗口。
+    type: multiple
+    values: ["launcher", "file-search"]
+    value labels: ["快速启动栏 / Launcher", "文件搜索窗口 / File Search"]
+    default value: "launcher"
+  - identifier: delay_ms
+    label:
+      en: Paste Delay
+      zh-CN: 粘贴延迟
+    description:
+      en: Wait time after opening Listary before pasting the query. Increase if your PC opens Listary slowly.
+      zh-CN: 唤起 Listary 后等待输入框就绪的时间；若偶尔未贴入，可适当调大。
+    type: range
+    min: 80
+    max: 1000
+    step: 20
+    integer: true
+    unit: ms
+    default value: 260
+  - identifier: restore_clipboard
+    label:
+      en: Restore Clipboard
+      zh-CN: 恢复原剪贴板
+    description:
+      en: Restore previous plain-text clipboard content after pasting into Listary.
+      zh-CN: 粘贴进 Listary 后恢复原先的纯文本剪贴板内容。
+    type: boolean
+    default value: true
+
+actions:
+  - title:
+      en: Listary Search
+      zh-CN: Listary 搜索
+    javascript: |
+      const text = (mioclip.input.text || "").replace(/\r?\n/g, " ").trim();
+      if (!text) return;
+
+      const restore =
+        mioclip.options.restore_clipboard !== false &&
+        mioclip.options.restore_clipboard !== "0";
+      const prevClip = restore ? mioclip.readClipboard() : "";
+
+      const url =
+        mioclip.options.window_mode === "file-search"
+          ? "listary://show-file-search-window"
+          : "listary://show-launcher";
+
+      mioclip.copyText(text);
+      const ok = mioclip.openUrl(url);
+      if (!ok) {
+        if (restore && prevClip && mioclip.readClipboard() === text) {
+          mioclip.copyText(prevClip);
+        }
+        mioclip.showFailure("无法唤起 Listary，请确认已安装 Listary 6.3+ / 7");
+        return;
+      }
+
+      const delay = Math.round(Math.max(80, Number(mioclip.options.delay_ms) || 260));
+      mioclip.sleep(delay);
+      mioclip.pressKey("ctrl a");
+      mioclip.sleep(40);
+      mioclip.pressKey("ctrl v");
+
+      if (restore && prevClip) {
+        mioclip.sleep(200);
+        if (mioclip.readClipboard() === text) {
+          mioclip.copyText(prevClip);
+        }
+      }
+    requirements: [text]
