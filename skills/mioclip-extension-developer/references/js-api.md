@@ -50,7 +50,7 @@ mioclip.item                // (object|null) For `from option` actions, the clic
 mioclip.copy(text)          // (text: string) => boolean
 mioclip.copyText(text)      // Alias to mioclip.copy
 mioclip.readClipboard()     // () => string: Current plain text from clipboard
-mioclip.paste(text?)        // (text?: string) => boolean: Uses the foreground app's rule-configured paste shortcut
+mioclip.paste(text?)        // (text?: string) => boolean: Uses the source app's rule-configured paste shortcut (after openUrl/spawn to another app, prefer copyText + pressKey("ctrl v"))
 mioclip.pasteText(text?)    // Alias to mioclip.paste
 mioclip.clipboard.read()    // Returns clipboard text
 mioclip.clipboard.write(s)  // Writes clipboard text
@@ -65,8 +65,8 @@ mioclip.openHtml(html)       // Writes self-contained HTML (<= 512 KB, auto-prun
 // 5. System, Browser & Timing
 mioclip.openUrl(url)        // (url: string) => boolean
 mioclip.pressKey(combo)     // (combo: string) => boolean (e.g. "ctrl shift f")
-mioclip.sleep(ms)           // (ms: number) => Promise<void>
-await sleep(ms)             // Global alias
+mioclip.sleep(ms)           // (ms: number) => void (synchronous, cooperatively cancellable; relative to call time fixed in v0.3.0+)
+await sleep(ms)             // Global async alias returning Promise<void>
 
 // 6. Subprocess Execution & Detached App Launch
 // opts?: { showWindow?: boolean, hideWindow?: boolean, stdin?: string }

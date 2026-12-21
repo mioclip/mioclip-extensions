@@ -243,3 +243,80 @@ actions:
         return prefix + val;
       });
 ```
+
+---
+
+## Recipe 7: Toggleable Static Submenu (`submenu` + `submenu option` + `auto unwrap` + `iconify:`)
+
+Supports flat, collapsed, and user-toggleable display modes without duplicating action definitions:
+
+```yaml
+# mioclip
+name: { en: "Text Wrappers", zh-CN: "文本包裹" }
+identifier: com.mioclip.extension.text-wrappers
+version: "1.0.0"
+mioclip version: "0.3.0"
+icon: iconify:lucide:wrap-text
+options:
+  - identifier: collapse_menu
+    label: { en: "Collapse into Submenu", zh-CN: "折叠为子菜单" }
+    type: boolean
+    default value: true
+submenu option: collapse_menu
+auto unwrap: true
+submenu:
+  - title: { en: "Bold", zh-CN: "加粗" }
+    icon: iconify:lucide:bold
+    requirements: [text]
+    javascript: return `**${mioclip.input.text}**`;
+    after: paste-result
+  - title: { en: "Inline Code", zh-CN: "行内代码" }
+    icon: iconify:lucide:code
+    requirements: [text]
+    javascript: return `\`${mioclip.input.text}\``;
+    after: paste-result
+  - separator: true
+  - title: { en: "Quote", zh-CN: "引用" }
+    icon: iconify:lucide:quote
+    requirements: [text]
+    javascript: return mioclip.input.text.split(/\r?\n/).map(l => `> ${l}`).join("\n");
+    after: paste-result
+```
+
+---
+
+## Recipe 8: Dynamic Submenu via JS Module (`module: main.js`)
+
+Populates submenu items dynamically at popup time (50ms pure-local populate cap; secrets are stripped during populate and re-injected when a submenu item is clicked).
+
+**`Config.yaml`:**
+```yaml
+name: { en: "Base Converter", zh-CN: "进制转换" }
+identifier: com.mioclip.extension.base-convert-demo
+version: "1.0.0"
+mioclip version: "0.2.0"
+icon: text:0x
+module: main.js
+```
+
+**`main.js`:**
+```javascript
+exports.actions = function (input, options) {
+  const raw = String(input.text || "").trim();
+  if (!/^-?\d+$/.test(raw)) return [];
+  const n = parseInt(raw, 10);
+  if (!Number.isSafeInteger(n)) return [];
+  const hex = `0x${n.toString(16).toUpperCase()}`;
+  const bin = n.toString(2);
+  return [
+    {
+      title: "Base Converter",
+      icon: "text:0x",
+      submenu: [
+        { title: `HEX ${hex}`, icon: `text:${hex}`, code: () => mioclip.copyText(hex) },
+        { separator: true, title: `BIN ${bin}`, icon: "text:BIN", code: () => mioclip.copyText(bin) }
+      ]
+    }
+  ];
+};
+```

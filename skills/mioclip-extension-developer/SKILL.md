@@ -5,7 +5,7 @@ description: Expert AI skill for designing, developing, debugging, and packaging
 
 # MioClip Extension Developer
 
-Design, write, debug, and package native **MioClip** extensions (`.mioclipext` / `.mioclipextz` or `# mioclip` YAML snippets). MioClip runs pure offline vector icons and an embedded QuickJS ES2020 engine—zero WebView2, zero Node.js.
+Design, write, debug, and package native **MioClip** extensions (`.mioclipext` / `.mioclipextz` or `# mioclip` YAML snippets). MioClip renders native vector icons (`iconify:<prefix>:<name>` online with local disk cache & multi-mirror fallback in v0.3.0+, 90+ built-in offline Lucide icons, and inline `<svg>`) and runs an embedded QuickJS ES2020 engine—zero WebView2, zero Node.js.
 
 ## Default Workflow
 
@@ -38,9 +38,11 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 
 ## Guardrails
 
-- **Icons**: Inline `<svg>` must be **<= 4 KB (4096 bytes)** and **<= 128 primitives**; prefer `currentColor` for Light/Dark adaptation. Supports PopClip modifiers: `preserve-color`, `svg:`, `file:<rel>.svg`, `square [filled]`, `circle [filled]`, and `monospaced`. Built-in Lucide icon names work fully offline.
+- **Icons**: Recommend `iconify:<prefix>:<name>` (v0.3.0+, e.g. `iconify:lucide:sparkles`, `iconify:simple-icons:deepl`, cached locally in `local/icon-cache/` with multi-mirror fallback). Also supports 90+ built-in offline Lucide names, inline `<svg>` (**<= 4 KB / 4096 bytes**, **<= 128 primitives**, prefer `currentColor` for Light/Dark adaptation), PopClip modifiers (`preserve-color`, `svg:`, `file:<rel>.svg`, `square [filled]`, `circle [filled]`, `monospaced`), and `text:<label>`.
+- **Submenus (`submenu` & `module: main.js`)**: Static YAML supports all 3 display modes with zero duplicated actions: flat (`actions:`), collapsed (`submenu:` with single-match `auto unwrap`, set `auto unwrap: false` to keep 1 item nested), and user-toggleable (`submenu option: <bool_id>`). Supports max depth 4, `{ separator: true }`, `from option:` inside `submenu`, and primary-action + right-click submenu (pure submenu containers without explicit `requirements` still match empty editable fields in v0.3.0+ when children match). Dynamic submenus use `module: main.js` (50ms pure-local populate cap, secrets stripped during populate).
+- **External app launchers (`spawn` / `openUrl`)**: Omit `after: show-result` and `stay visible: true` when launching external GUI apps—returning `""` with `after: show-result` flashes an empty result bubble and overwrites the clipboard. Report errors via `mioclip.showFailure(...)`.
 - **PopClip HTML/XHR & Cooperative Cancel (0.2.0+)**: Set `capture html: true` to receive `mioclip.input.html` and `mioclip.input.markdown` (with GFM table conversion). `XMLHttpRequest` is shimmed over `fetch`; clicking the spinning action button cancels running scripts cooperatively.
-- **Option links & version gating**: Markdown `[label](url)` and bare URLs in option `description` render as clickable links. Set `mioclip version: "0.2.0"` when using `submenu`, JS modules, `openHtml`, or `capture html`.
+- **Option links & version gating**: Markdown `[label](url)` and bare URLs in option `description` render as clickable links. Set `mioclip version: "0.2.0"` when using `submenu`, JS modules, `openHtml`, or `capture html`; set `mioclip version: "0.3.0"` when using `iconify:<prefix>:<name>` online icons or relying on fixed relative `mioclip.sleep()`.
 - **Namespace isolation**: `options` are isolated per extension; common IDs (`port`, `exe_path`, `action`) never collide.
 - **Sync & storage split**: `type: path` options stay machine-local (`local/locals.json`, never synced); `type: secret` options live in `local/secrets.json` (synced only when the user enables *Include extension secrets*); all other options sync via `settings.json`.
 - **Multilingual manifests**: Prefer `{ en: "...", zh-CN: "..." }` maps for `name`, `description`, `title`, option labels, and token labels/groups.
@@ -68,7 +70,7 @@ Load **only** the file(s) relevant to the current task:
 | [references/manifest-and-icons.md](references/manifest-and-icons.md) | Package layout, `Config.yaml` fields, i18n, icon limits & 4-level `type: icon` fallback, `requirements`, `regex`, `after` |
 | [references/options-schema.md](references/options-schema.md) | Declaring any of the 9 option types (`secret`, `multiple`, `boolean`, `string`+`tokens`, `number`/`integer`, `range`/`slider`, `list`, `path`+`detect`, `heading`) and `from option` |
 | [references/js-api.md](references/js-api.md) | URL placeholders, QuickJS `mioclip.*` / `popclip.*` APIs, `mioclip.item`, `run`/`spawn` + `stdin`, `fetch`, `key combo`, `shell script` |
-| [references/recipes.md](references/recipes.md) | Complete copy-paste templates (AI polish, case converter, multi-search, regex opener, desktop CLI, dynamic `list` snippets) |
+| [references/recipes.md](references/recipes.md) | Complete copy-paste templates (AI polish, case converter, multi-search, regex opener, desktop CLI, dynamic `list` snippets, static & dynamic `submenu`) |
 
 ## Capture Rules (`mioclip.rules/v1`)
 
