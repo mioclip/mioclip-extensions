@@ -1,0 +1,211 @@
+name:
+  en: DeepL / DeepLX Translate
+  zh-CN: DeepL / DeepLX 气泡翻译
+identifier: com.mioclip.extension.deepl-api
+version: "1.0.1"
+mioclip version: "0.2.0"
+icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.907 4.93953 12.68543.18573a1.3577 1.3577 0 0 0-1.3709 0L3.09298 4.9565a1.3766 1.3766 0 0 0-.68639 1.18233v9.52646a1.3766 1.3766 0 0 0 .68639 1.19363l8.22157 4.75946.06223.03583 4.04856 2.3458-.01131-2.06106.0075-1.1446.0038.01885v-.38467c0-.23006.1188-.43371.29605-.56005l.264-.15086.12633-.06977h-.0075l4.80283-2.7795a1.3803 1.3803 0 0 0 .68639-1.19551V6.13505a1.3803 1.3803 0 0 0-.68642-1.19552m-9.85269 9.68863a1.4275 1.4275 0 0 1-.39976 1.3841 1.4086 1.4086 0 0 1-1.97054 0 1.4199 1.4199 0 0 1 0-2.06294 1.4086 1.4086 0 0 1 2.0422.07543l3.32822-1.91585.6864.38656zm5.77019-2.41367a1.4086 1.4086 0 0 1-1.97054 0 1.4256 1.4256 0 0 1-.3696-1.47837l-.0132.0075-3.7525-2.1723-.05657.05656a1.4086 1.4086 0 0 1-1.97053 0 1.4199 1.4199 0 0 1 0-2.06293 1.4086 1.4086 0 0 1 1.97242 0c.3941.37713.52422.91832.39033 1.40672l3.7808 2.20059.01886-.01886a1.4086 1.4086 0 0 1 1.97242 0 1.42746 1.42746 0 0 1 0 2.06105z"/></svg>'
+description:
+  en: Translate selected text inside a floating bubble via DeepL Official API (Free/Pro) or DeepLX — no browser redirect, with local secret token storage.
+  zh-CN: 通过 DeepL 官方 API（Free / Pro）或自建 DeepLX 接口划词气泡翻译，无需跳转浏览器；密钥通过 secret 选项保存在本地。
+
+options:
+  - identifier: mode
+    label:
+      en: Service Mode
+      zh-CN: 服务模式
+    type: multiple
+    values:
+      - deepl
+      - deeplx
+    value labels:
+      - "DeepL 官方 API (Free / Pro)"
+      - "DeepLX 兼容接口"
+    default value: deepl
+
+  - identifier: apiUrl
+    label:
+      en: API URL
+      zh-CN: 接口地址 (URL)
+    type: string
+    description:
+      en: Optional in DeepL mode — leave blank to use official Free (:fx) or Pro endpoint automatically. Required in DeepLX mode (e.g. http://127.0.0.1:1188/translate).
+      zh-CN: DeepL 模式可留空（自动识别 Free :fx 或 Pro 官方地址）；DeepLX 模式必填（例如 http://127.0.0.1:1188/translate）。
+
+  - identifier: token
+    label:
+      en: API Key / Token
+      zh-CN: API 密钥 / Token
+    type: secret
+    description:
+      en: Auth Key from [DeepL API](https://www.deepl.com/your-account/keys) for DeepL mode, or optional Bearer token for DeepLX mode. Stored locally in secrets.json.
+      zh-CN: DeepL 模式填写 [DeepL API](https://www.deepl.com/your-account/keys) 密钥；DeepLX 模式按需填写 Bearer Token（无鉴权可留空）。密钥仅保存在本地 secrets.json。
+
+  - identifier: targetLang
+    label:
+      en: Target Language
+      zh-CN: 目标语言
+    type: multiple
+    values:
+      - auto
+      - ZH-HANS
+      - EN-US
+      - JA
+      - KO
+      - DE
+      - FR
+      - ES
+      - RU
+    value labels:
+      - "智能中英互译 (Auto)"
+      - "简体中文 (ZH-HANS)"
+      - "English (EN-US)"
+      - "日本語 (JA)"
+      - "한국어 (KO)"
+      - "Deutsch (DE)"
+      - "Français (FR)"
+      - "Español (ES)"
+      - "Русский (RU)"
+    default value: auto
+
+actions:
+  - identifier: translate
+    title:
+      en: DeepL / DeepLX Translate
+      zh-CN: DeepL 翻译
+    icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.907 4.93953 12.68543.18573a1.3577 1.3577 0 0 0-1.3709 0L3.09298 4.9565a1.3766 1.3766 0 0 0-.68639 1.18233v9.52646a1.3766 1.3766 0 0 0 .68639 1.19363l8.22157 4.75946.06223.03583 4.04856 2.3458-.01131-2.06106.0075-1.1446.0038.01885v-.38467c0-.23006.1188-.43371.29605-.56005l.264-.15086.12633-.06977h-.0075l4.80283-2.7795a1.3803 1.3803 0 0 0 .68639-1.19551V6.13505a1.3803 1.3803 0 0 0-.68642-1.19552m-9.85269 9.68863a1.4275 1.4275 0 0 1-.39976 1.3841 1.4086 1.4086 0 0 1-1.97054 0 1.4199 1.4199 0 0 1 0-2.06294 1.4086 1.4086 0 0 1 2.0422.07543l3.32822-1.91585.6864.38656zm5.77019-2.41367a1.4086 1.4086 0 0 1-1.97054 0 1.4256 1.4256 0 0 1-.3696-1.47837l-.0132.0075-3.7525-2.1723-.05657.05656a1.4086 1.4086 0 0 1-1.97053 0 1.4199 1.4199 0 0 1 0-2.06293 1.4086 1.4086 0 0 1 1.97242 0c.3941.37713.52422.91832.39033 1.40672l3.7808 2.20059.01886-.01886a1.4086 1.4086 0 0 1 1.97242 0 1.42746 1.42746 0 0 1 0 2.06105z"/></svg>'
+    requirements: [text]
+    javascript: |
+      const text = (mioclip.input.text || "").trim();
+      if (!text) return;
+
+      const mode = String(mioclip.options.mode || "deepl").trim() || "deepl";
+      const rawUrl = String(mioclip.options.apiUrl || "").trim();
+      const token = String(mioclip.options.token || "").trim();
+      const pref = String(mioclip.options.targetLang || "auto").trim() || "auto";
+      const target = pref === "auto"
+        ? (/[\u4e00-\u9fff]/.test(text) ? "EN-US" : "ZH-HANS")
+        : pref;
+
+      const engineName = mode === "deeplx" ? "DeepLX" : "DeepL";
+
+      function resolveDeepLUrl(inputUrl, authKey) {
+        if (!inputUrl) {
+          return authKey.endsWith(":fx")
+            ? "https://api-free.deepl.com/v2/translate"
+            : "https://api.deepl.com/v2/translate";
+        }
+        const trimmed = inputUrl.replace(/\/+$/, "");
+        if (/\/v2$/i.test(trimmed)) return `${trimmed}/translate`;
+        if (!/\/translate$/i.test(trimmed) && !trimmed.includes("?")) {
+          return `${trimmed}/v2/translate`;
+        }
+        return trimmed;
+      }
+
+      function resolveDeepLXUrl(inputUrl) {
+        const trimmed = inputUrl.replace(/\/+$/, "");
+        if (/^https?:\/\/[^/]+$/i.test(trimmed)) {
+          return `${trimmed}/translate`;
+        }
+        return trimmed;
+      }
+
+      try {
+        let url = "";
+        let headers = { "Content-Type": "application/json" };
+        let payload = null;
+
+        if (mode === "deeplx") {
+          if (!rawUrl) {
+            mioclip.showFailure("DeepLX 模式请先在扩展设置中填写接口地址 (URL)");
+            return;
+          }
+          url = resolveDeepLXUrl(rawUrl);
+          if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
+          }
+          const deeplxTarget = target === "ZH-HANS" ? "ZH" : (target === "EN-US" ? "EN" : target);
+          payload = {
+            text,
+            source_lang: "auto",
+            target_lang: deeplxTarget
+          };
+        } else {
+          if (!rawUrl && !token) {
+            mioclip.showFailure("请先在扩展设置中填写 DeepL API Key");
+            return;
+          }
+          url = resolveDeepLUrl(rawUrl, token);
+          if (token) {
+            headers["Authorization"] = `DeepL-Auth-Key ${token}`;
+          }
+          payload = {
+            text: [text],
+            target_lang: target
+          };
+        }
+
+        async function requestOnce() {
+          const res = await fetch(url, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(payload),
+            timeout: 15000
+          });
+
+          if (!res.ok) {
+            let detail = "";
+            try {
+              const errText = await res.text();
+              if (errText) detail = `: ${errText.slice(0, 120)}`;
+            } catch (_) {}
+            const retryable = res.status === 502 || res.status === 503 || res.status === 504;
+            return { ok: false, retryable, message: `${engineName} 请求失败 (${res.status})${detail}` };
+          }
+
+          const data = await res.json();
+          let out = "";
+
+          if (mode === "deeplx") {
+            if (data && typeof data.code === "number" && data.code !== 200) {
+              const msg = data.message || data.data || `code ${data.code}`;
+              return { ok: false, retryable: false, message: `DeepLX 返回错误：${String(msg).slice(0, 120)}` };
+            }
+            if (data && typeof data.data === "string") {
+              out = data.data.trim();
+            } else if (data && Array.isArray(data.translations) && data.translations[0] && data.translations[0].text) {
+              out = String(data.translations[0].text).trim();
+            }
+            if (!out) {
+              return { ok: false, retryable: true, message: `${engineName} 未获取到有效译文` };
+            }
+          } else {
+            if (data && Array.isArray(data.translations) && data.translations[0] && data.translations[0].text) {
+              out = String(data.translations[0].text).trim();
+            }
+            if (!out) {
+              return { ok: false, retryable: false, message: `${engineName} 未获取到有效译文` };
+            }
+          }
+          return { ok: true, retryable: false, text: out };
+        }
+
+        let result;
+        try {
+          result = await requestOnce();
+        } catch (err) {
+          result = { ok: false, retryable: true, message: `${engineName} 失败：${err && err.message ? err.message : String(err)}` };
+        }
+        if (!result.ok && result.retryable) {
+          mioclip.sleep(1000);
+          result = await requestOnce();
+        }
+        if (!result.ok) {
+          mioclip.showFailure(result.message);
+          return;
+        }
+        mioclip.showText(result.text);
+      } catch (err) {
+        mioclip.showFailure(`${engineName} 失败：${err && err.message ? err.message : String(err)}`);
+      }
