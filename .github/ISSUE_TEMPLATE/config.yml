@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: "📦 申请官网收录扩展 / Submit Extension to Directory"
+    url: https://github.com/mioclip/mioclip/issues/new?template=extension_submission.yml
+    about: "统一在主仓库提交收录申请 / Submit extensions via the main repository"
+  - name: "🔌 请求制作新扩展 / Request a New Extension"
+    url: https://github.com/mioclip/mioclip/issues/new?template=extension_request.yml
+    about: "统一在主仓库提交新扩展需求 / Request new extensions via the main repository"
+  - name: "🐛 反馈 Bug 或功能建议（前往主仓库） / Bug Report & Feature Request (Main Repo)"
+    url: https://github.com/mioclip/mioclip/issues/new/choose
+    about: "所有 Issue 统一在 mioclip/mioclip 主仓库跟踪 / All issues are tracked in mioclip/mioclip"
+  - name: "🧩 浏览官网扩展市场 / Browse Extensions Directory"
+    url: https://mioclip.github.io/zh/extensions/
+    about: "查看 150+ 款现成扩展，支持一键安装 / Explore 150+ ready-to-use extensions"
