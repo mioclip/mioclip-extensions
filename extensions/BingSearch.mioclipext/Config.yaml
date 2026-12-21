@@ -4,9 +4,10 @@ name:
 description:
   en: Search with Microsoft Bing.
   zh-CN: 使用微软必应 Bing 搜索选中文本。
-version: "1.0.1"
+version: "1.0.2"
+mioclip version: "0.3.0"
 identifier: com.mioclip.extension.bing-search
-icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 2.5l5.5 1.9v12.3l6.2-3.6-3.1-4.7 4.9-1.8 2.5 3.6-5.8 9.8-10.2 4.1z"/></svg>'
+icon: "iconify:simple-icons:microsoftbing"
 actions:
   - title: Bing
     url: https://www.bing.com/search?q=***

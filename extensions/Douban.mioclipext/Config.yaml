@@ -4,9 +4,10 @@ name:
 description:
   en: Search movies, books, and music on Douban.
   zh-CN: 在豆瓣搜索高分电影、热门图书与音乐条目。
-version: "1.0.1"
+version: "1.0.2"
+mioclip version: "0.3.0"
 identifier: com.mioclip.extension.douban-search
-icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.25 4.5h19.5v2.25H2.25V4.5zm2.25 4.5h15v7.5h-15V9zm2.25 2.25v3h10.5v-3H6.75zM1.5 19.5h21V22H1.5v-2.5z"/></svg>'
+icon: "iconify:simple-icons:douban"
 options:
   - identifier: cat
     label:

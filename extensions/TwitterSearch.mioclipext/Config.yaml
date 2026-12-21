@@ -1,12 +1,13 @@
 name:
   en: X (Twitter) Search
   zh-CN: X (Twitter) 动态搜索
-version: "1.0.1"
+version: "1.0.2"
+mioclip version: "0.3.0"
 identifier: com.mioclip.extension.twitter-search
 description:
   en: Search real-time tweets, users, and hashtags on X (Twitter).
   zh-CN: 在 X (Twitter) 检索实时动态、推文、热门话题与用户。
-icon: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>'
+icon: "iconify:simple-icons:x"
 actions:
   - title: X (Twitter)
     url: https://x.com/search?q=***&f=live
