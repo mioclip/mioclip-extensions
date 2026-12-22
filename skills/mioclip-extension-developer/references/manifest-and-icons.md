@@ -40,8 +40,9 @@ MyExtension.mioclipext/
 | `identifier` | `string` | Recommended | Unique reverse-DNS ID: `com.mioclip.extension.<name>` |
 | `description` | `string \| object` | No | Functional description displayed in Extensions settings |
 | `icon` | `string` | No | Recommended: `iconify:<prefix>:<name>` (v0.3.0+, cached locally). Also supports 90+ built-in Lucide names, inline `<svg>` (`<= 4 KB`, `<= 128` primitives), or `text` / `text:<label>` |
+| `author` | `string \| object` | No | Community contributor attribution on the official Extensions Store: `{ name: "YourName", url: "https://github.com/YourName" }` (or shorthand URL/name string) |
 | `version` | `string \| number` | No | Semantic version string (e.g. `"1.2.0"`) |
-| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (`"0.2.0"` for `submenu` / JS modules / `openHtml` / `capture html`; `"0.3.0"` for `iconify:<prefix>:<name>` online icons or fixed relative `mioclip.sleep()`). Blocks install/update and flags incompatible synced extensions. (`popclip version` is intentionally ignored.) |
+| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (`"0.2.0"` for `submenu` / JS modules / `openHtml` / `capture html`; `"0.3.0"` for `iconify:<prefix>:<name>` online icons or fixed relative `mioclip.sleep()`; `"0.4.0"` for `file`/`folder` requirements, `mioclip.openPath`, `mioclip.showImage`, or streaming `fetch` `onChunk`). Blocks install/update and flags incompatible synced extensions. (`popclip version` is intentionally ignored.) |
 | `platforms` | `list<string>` | No | Target OS filter: `[windows]`, `[macos]`, `[linux]`. Defaults to all |
 | `options` | `list<Option>` | No | User-configurable controls rendered in Settings (see `options-schema.md`) |
 | `actions` | `list<Action>` | Yes | Array of action objects (or a single root action) |
@@ -90,7 +91,7 @@ MioClip renders toolbar icons via its native vector canvas, supporting both Icon
 | `icon` | `string` | Optional | `iconify:<prefix>:<name>` (v0.3.0+), built-in Lucide icon name, inline `<svg>` (`<= 4 KB`), or `text` / `text:<label>` |
 | `identifier` | `string` | Optional | Unique sub-identifier for the action |
 | `requirements` | `list<string>` | `[text]` | Trigger condition gating and text narrowing |
-| `regex` | `string` | Optional | Regex filter; narrows `mioclip.input.text` to match or group 1 |
+| `regex` | `string` | Optional | Substring regex filter by default; narrows `mioclip.input.text` to group 1 or full match. Anchor with `^...$` (e.g. `^\s*...\s*$`) for whole-selection matching |
 | `required apps` | `list<string>` | Optional | Show only in listed processes (e.g. `["code.exe", "msedge.exe"]`) |
 | `excluded apps` | `list<string>` | Optional | Hide in listed processes |
 | `before` | `string` | Optional | Pre-execution step: `"copy-selection"` or `"cut-selection"` |
@@ -146,16 +147,24 @@ submenu:
 | `url` / `urls` / `httpurl` | Selection contains one or more valid URLs (auto-narrowed) |
 | `isurl` | Entire selection is strictly a valid URL |
 | `email` | Selection contains a valid email address (auto-narrowed) |
-| `path` | Selection matches an existing local file or folder path |
+| `path` | Selection matches an existing local file or folder path (supports `~` home expansion; narrowed to expanded path) |
+| `file` | **v0.4.0+** — Selection matches an existing local regular file only (narrowed to expanded path) |
+| `folder` | **v0.4.0+** — Selection matches an existing local directory only (narrowed to expanded path) |
+| `cut` | Text is selected and the target app supports cutting (editable field) |
+| `html` | Selection carries rich HTML / Markdown content (pair with `capture html: true`) |
 | `paste` | Empty selection / caret focus / long-press hold when clipboard is pasteable |
 | `option <id>` / `option-<id>=<val>` | Matches only when option `<id>` is truthy or equals `<val>` |
 | `!<requirement>` | Negates the requirement (e.g. `!url`, `!option <id>`) |
 
-### Regex Narrowing
+### Regex Narrowing & Anchoring
+By default, `regex` performs a **substring search** against the working text and narrows `mioclip.input.text` to capture group 1 (if present) or the full match. If you leave it unanchored (e.g. `\b[0-9a-f]{7,40}\b`), selecting a whole paragraph or directory listing containing a matching token will still trigger the action.
+
+Anchor with `^...$` whenever the action should appear **only** for a standalone match:
+
 ```yaml
 actions:
   - title: Open GitHub Issue
-    regex: '#(\d+)'
+    regex: '^\s*#(\d+)\s*$'
     url: https://github.com/mioclip/mioclip/issues/***
 ```
 

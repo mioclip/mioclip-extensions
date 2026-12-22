@@ -60,10 +60,15 @@ mioclip.showText(msg, opts?) // opts?: { style?: "large", preview?: boolean } â€
 mioclip.showSuccess(msg?)    // Shows confirmation capsule
 mioclip.showFailure(msg?)    // Bare call shows red "Failed" pill; with msg shows error bubble
 mioclip.showSettings()       // Opens this extension's settings dialog in the main app
+mioclip.showImage(src, opts?) // v0.4.0+ opts?: { caption?: string, width?: number, height?: number } => boolean
+                              // Renders native image/SVG bubble with 1-click copy (preserves GIF animation).
+                              // Accepts inline <svg>, data:image/... (PNG/JPEG/WebP/GIF), or local file path (<= 4096x4096).
 mioclip.openHtml(html)       // Writes self-contained HTML (<= 512 KB, auto-pruned temp dir) and opens in default browser
 
 // 5. System, Browser & Timing
 mioclip.openUrl(url)        // (url: string) => boolean
+mioclip.openPath(path, opts?) // v0.4.0+ opts?: { reveal?: boolean } => boolean
+                              // Opens file with default OS app; { reveal: true } opens folder or highlights file in Explorer/Finder.
 mioclip.pressKey(combo)     // (combo: string) => boolean (e.g. "ctrl shift f")
 mioclip.sleep(ms)           // (ms: number) => void (synchronous, cooperatively cancellable; relative to call time fixed in v0.3.0+)
 await sleep(ms)             // Global async alias returning Promise<void>
@@ -79,7 +84,7 @@ const res = mioclip.run("git", ["status", "--short"], { showWindow: false });
 const proc = mioclip.spawn(mioclip.options.exePath, ["--translate-stdin"], { stdin: mioclip.input.text });
 // => { ok: boolean, pid: number, error: string }
 
-// 7. HTTP Requests (async fetch, mioclip.fetch & XMLHttpRequest shim)
+// 7. HTTP Requests (async fetch, mioclip.fetch, SSE streaming onChunk & XMLHttpRequest shim)
 // Clicking the spinning action button on the toolbar cooperatively cancels running scripts & sleep().
 const response = await fetch("https://api.example.com/v1/data", {
   method: "POST",
@@ -92,6 +97,31 @@ const response = await fetch("https://api.example.com/v1/data", {
 });
 const data = await response.json(); // or await response.text()
 // response properties: status (number), statusText (string), ok (boolean)
+
+// Streaming SSE (v0.4.0+): pass `onChunk(chunk)` to `mioclip.fetch` (return `false` to abort early).
+let sseBuf = "";
+let acc = "";
+await mioclip.fetch(`${baseUrl}/chat/completions`, {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+  body: JSON.stringify({ model, stream: true, messages }),
+  timeout: 60000,
+  onChunk: (chunk) => {
+    sseBuf += chunk;
+    const lines = sseBuf.split(/\r?\n/);
+    sseBuf = lines.pop() || "";
+    for (const line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") continue;
+      const delta = JSON.parse(payload)?.choices?.[0]?.delta?.content;
+      if (delta) {
+        acc += delta;
+        mioclip.showText(acc, { preview: true });
+      }
+    }
+  }
+});
 
 // 8. Utilities
 btoa(str)                   // Latin1 -> Base64

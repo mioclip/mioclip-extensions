@@ -1,17 +1,29 @@
 name:
-  en: Regex101
-  zh-CN: Regex101 正则测试
+  en: Regex Tester (Regex101 / RegExr)
+  zh-CN: 正则测试 (Regex101 / RegExr)
 description:
-  en: Test and debug regular expressions in Regex101.
-  zh-CN: 在 Regex101 中测试并分析正则表达式。
-version: "1.0.1"
+  en: Test, debug, and explain regular expressions on Regex101 or RegExr.
+  zh-CN: 在 Regex101 或 RegExr 中打开并测试、解析选中的正则表达式。
+version: "1.1.0"
 identifier: com.mioclip.extension.regex101
 icon: 'text:.*'
 options:
+  - identifier: site
+    label:
+      en: Testing Site
+      zh-CN: 测试站点
+    type: multiple
+    values:
+      - regex101
+      - regexr
+    value labels:
+      - Regex101 (regex101.com)
+      - RegExr (regexr.com)
+    default value: regex101
   - identifier: flavor
     label:
-      en: Regex Engine Flavor
-      zh: 正则引擎分支
+      en: Regex Engine Flavor (Regex101)
+      zh-CN: 正则引擎分支（仅 Regex101）
     type: multiple
     values:
       - pcre2
@@ -28,6 +40,16 @@ options:
     default value: pcre2
 
 actions:
-  - title: Regex101
-    url: https://regex101.com/?regex={mioclip text}&flavor={mioclip option flavor}
+  - title:
+      en: Regex Tester
+      zh-CN: 正则测试
+    identifier: regex_test
     requirements: [text]
+    javascript: |
+      const expr = mioclip.input.text;
+      if (mioclip.options.site === "regexr") {
+        mioclip.openUrl(`https://regexr.com/?expression=${encodeURIComponent(expr)}`);
+      } else {
+        const flavor = String(mioclip.options.flavor || "pcre2");
+        mioclip.openUrl(`https://regex101.com/?regex=${encodeURIComponent(expr)}&flavor=${encodeURIComponent(flavor)}`);
+      }

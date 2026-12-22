@@ -130,7 +130,9 @@ actions:
 
 ---
 
-## Recipe 4: Git Commit Hash Opener (`regex` + URL)
+## Recipe 4: Git Commit Hash Opener (Anchored `regex` + URL)
+
+Anchor with `^...$` so selecting a paragraph or file list that merely contains hex digits does not trigger the button:
 
 ```yaml
 # mioclip
@@ -140,7 +142,7 @@ description: Open GitHub commit page when selecting a 7-40 char hexadecimal comm
 actions:
   - title: View Commit
     icon: external-link
-    regex: '\b[0-9a-fA-F]{7,40}\b'
+    regex: '^\s*([0-9a-fA-F]{7,40})\s*$'
     url: https://github.com/mioclip/mioclip/commit/***
     requirements: [text]
 ```
@@ -319,4 +321,43 @@ exports.actions = function (input, options) {
     }
   ];
 };
+```
+
+---
+
+## Recipe 9: Local Paths (`file` / `folder` + `openPath`), Native Image Bubble (`showImage`) & SSE Streaming (`onChunk`) (v0.4.0+)
+
+```yaml
+# mioclip
+name: { en: "Path & Media Showcase", zh-CN: "本地路径与图片气泡示例" }
+identifier: com.mioclip.extension.v040-demo
+version: "1.0.0"
+mioclip version: "0.4.0"
+icon: iconify:lucide:folder-open
+actions:
+  - identifier: open-folder
+    title: { en: "Open Folder", zh-CN: "打开目录" }
+    icon: iconify:lucide:folder-open
+    requirements: [folder]
+    javascript: |
+      if (!mioclip.openPath(mioclip.input.text, { reveal: true })) {
+        mioclip.showFailure("Failed to open folder");
+      }
+
+  - identifier: reveal-file
+    title: { en: "Reveal File", zh-CN: "定位文件" }
+    icon: iconify:lucide:folder-search
+    requirements: [file]
+    javascript: |
+      mioclip.openPath(mioclip.input.text, { reveal: true });
+
+  - identifier: preview-local-image
+    title: { en: "Preview Image", zh-CN: "预览图片" }
+    icon: iconify:lucide:image
+    requirements: [file]
+    regex: '\.(?:png|jpe?g|webp|gif|svg)$'
+    javascript: |
+      if (!mioclip.showImage(mioclip.input.text, { caption: mioclip.input.text })) {
+        mioclip.showFailure("Unsupported image format or > 4096×4096");
+      }
 ```

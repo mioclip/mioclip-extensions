@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-156-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-145-brightgreen.svg)]()
 
 专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
 
@@ -14,7 +14,7 @@
 
 ## 🌟 特性亮点
 
-- **🧩 156 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 145 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`VATCalculator`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML`、`KagiTranslate`、`Glosbe` 等高价值扩展。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
@@ -53,7 +53,7 @@
 
 ---
 
-## 📂 扩展目录清单 (156 款，部分精选)
+## 📂 扩展目录清单 (145 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -82,7 +82,6 @@
 | **BraveSearch** | `com.mioclip.extension.brave-search` | Brave 独立隐私搜索 | - |
 | **KagiSearch** | `com.mioclip.extension.kagi-search` | Kagi 高级无广告搜索 | - |
 | **StartPage** | `com.mioclip.extension.startpage-search` | Startpage 匿名隐私搜索 | - |
-| **EcosiaSearch** | `com.mioclip.extension.ecosia-search` | Ecosia 植树环保搜索 | - |
 | **YandexSearch** | `com.mioclip.extension.yandex-search` | Yandex 搜索 | - |
 | **GoogleScholar** | `com.mioclip.extension.google-scholar` | Google 学术论文检索 | - |
 | **PubMed** | `com.mioclip.extension.pubmed` | PubMed 生物医药文献 | - |
@@ -99,7 +98,6 @@
 | **YouTubeSearch** | `com.mioclip.extension.youtube-search` | YouTube 视频搜索 | - |
 | **ChatGPT** | `com.mioclip.extension.chatgpt` | ChatGPT 智能问答 | - |
 | **Claude** | `com.mioclip.extension.claude` | Anthropic Claude 对话 | - |
-| **DeepSeek** | `com.mioclip.extension.deepseek` | DeepSeek 深度求索 AI | - |
 | **EverythingSearch** | `com.mioclip.extension.everything-search` | Everything 本地文件搜索（Windows 1.4 / 1.5+） | 路径自动检测与浏览, 打开方式 (新窗口 / 新标签页 / 复用窗口) |
 | **ListarySearch** | `com.mioclip.extension.listary-search` | Listary 本地搜索联动（Windows 6.3+ / 7） | 唤起窗口 (启动栏 / 文件搜索), 粘贴延迟, 剪贴板恢复 |
 | **LertaroSearch** | `com.mioclip.extension.lertaro-search` | Lertaro 本地文件搜索（Windows，`lertaro://` 协议） | 唤起窗口 (快速搜索窗口 / 完整搜索窗口) |
@@ -118,7 +116,7 @@
 | **CommaList** | `com.mioclip.extension.comma-list` | 逗号列表与换行互转 | 逗号转多行, 多行合并为逗号分隔 |
 | **ShuffleLines** | `com.mioclip.extension.shuffle-lines` | 随机打乱多行 | Fisher-Yates 洗牌算法随机排列多行文本 |
 | **ReverseLines** | `com.mioclip.extension.reverse-lines` | 多行倒序排列 | 文本自底向上颠倒逆序 |
-| **PoorText** | `com.mioclip.extension.poor-text` | 纯文本脱色/去样式 | 清除 HTML 标签、富文本样式与多余空白 |
+| **PoorText** | `com.mioclip.extension.poor-text` | 清理 HTML 与空白 | 清除 HTML 标签、解码常见 HTML 实体并压缩多余空白 |
 | **Base64** | `com.mioclip.extension.base64` | Base64 编码与解码 | Base64 编码, Base64 解码 | 选项: URL 安全模式 |
 | **URLEncode** | `com.mioclip.extension.url-encode` | URL 百分号编码与解码 | URL 编码, URL 解码 |
 | **HTMLEncode** | `com.mioclip.extension.html-encode` | HTML 实体转义与反转义 | HTML 转义 (`&lt;`), HTML 反转义 |
@@ -131,15 +129,14 @@
 | **TimestampConvert** | `com.mioclip.extension.timestamp-converter` | Unix 时间戳转换 | 10位/13位时间戳转日期, 获取当前时间戳 |
 | **ROT13** | `com.mioclip.extension.rot13` | ROT13 密文转换 | 经典字母位移加密/解密 |
 | **ShortenLink** | `com.mioclip.extension.shorten-link` | is.gd 短链接生成 | 将长网址缩短为便携短链 |
-| **MarkdownTools** | `com.mioclip.extension.markdown-tools` | 常用 Markdown 语法修饰 | 粗体 (`**text**`), 行内代码, 代码块, 引用 |
+| **MarkdownTools** | `com.mioclip.extension.markdown-tools` | 常用 Markdown 语法与列表格式化 | 粗体 (`**text**`), 行内代码, 代码块, 引用, 无序/有序/任务列表, 清除列表符号 |
 
 ### 4. 开发者与工程工具 (Developer & Engineering)
 
 | 扩展名称 | 标识符 | 描述 | 包含动作 / 选项 |
 | :--- | :--- | :--- | :--- |
 | **Calculate** | `com.mioclip.extension.calculate` | 表达式数学计算 | 计算选中数学表达式 (如 `128*1024`, `(50+20)/3`) 并即时显示结果 |
-| **RegexTest** | `com.mioclip.extension.regex101` | Regex101 正则测试 | 在 Regex101 打开 | 选项: 正则引擎分支 |
-| **RegExr** | `com.mioclip.extension.regexr` | RegExr 正则分析 | 在 RegExr 进行实时测试与可视化解析 |
+| **RegexTest** | `com.mioclip.extension.regex101` | 正则测试 (Regex101 / RegExr) | 选项: 测试站点 (Regex101 / RegExr), 正则引擎分支 |
 | **IPLookup** | `com.mioclip.extension.ip-lookup` | IP 地址查询与 WHOIS | 查询 IP 归属地与 ASN 信息 |
 | **HashGenerator** | `com.mioclip.extension.hash-generator` | 哈希值计算 | MD5 计算, SHA256 计算 |
 | **SearchIcons** | `com.mioclip.extension.iconify-search` | Iconify 矢量图标库搜索 | 搜索超过 200,000 个开源矢量图标 |
@@ -159,24 +156,19 @@
 | 扩展名称 | 标识符 | 描述 | 配置选项 / 包含动作 |
 | :--- | :--- | :--- | :--- |
 | **ObsidianCapture** | `com.mioclip.extension.obsidian-capture` | Obsidian 快速笔记捕获 | 通过 `obsidian://` 协议将划词保存到 Vault 笔记库 |
-| **NotionWeb** | `com.mioclip.extension.notion-search` | Notion 工作区搜索 | 全文检索 Notion 页面与工作区 |
-| **TodoistQuickTask** | `com.mioclip.extension.todoist-task` | Todoist 快速创建待办 | 将选中文本添加为待办任务 |
 | **RaindropBookmark** | `com.mioclip.extension.raindrop-bookmark` | Raindrop.io 云书签保存 | 一键收藏链接至 Raindrop.io |
-| **PocketSave** | `com.mioclip.extension.pocket-save` | Pocket 稍后读保存 | 一键将文章添加至 Pocket |
 | **WaybackMachine** | `com.mioclip.extension.wayback-machine` | 网页时光机历史快照 | 查看历史存档或提交即时快照备份 |
 | **ArchiveToday** | `com.mioclip.extension.archive-today` | Archive.today 网页快照 | 永久归档并绕过阅读限制 |
-| **ConvertCurrency** | `com.mioclip.extension.convert-currency` | 实时货币汇率换算 | 支持人民币、美元、欧元、日元、英镑、港币 |
 | **GoogleMaps** | `com.mioclip.extension.google-maps` | Google 地图搜索 | 检索全球地理位置与路线 |
 | **OpenStreetMap** | `com.mioclip.extension.openstreetmap` | OpenStreetMap 开放地图 | 检索开放街道地图 |
 | **AmapSearch** | `com.mioclip.extension.amap-search` | 高德地图位置搜索 | 检索国内精准地址与商户 |
 | **JD** | `com.mioclip.extension.jd-search` | 京东商品搜索 | - |
 | **Taobao** | `com.mioclip.extension.taobao-search` | 淘宝商品搜索 | - |
 | **EbaySearch** | `com.mioclip.extension.ebay-search` | eBay 全球商品搜索 | - |
-| **Amazon** | `com.mioclip.extension.amazon` | 亚马逊全球商城搜索 | 亚马逊商城站点 (US / 中国 / 日本 / 英国 / 德国) |
+| **Amazon** | `com.mioclip.extension.amazon` | 亚马逊全球商城搜索 | 亚马逊商城站点 (US / 日本 / 英国 / 德国) |
 | **Douban** | `com.mioclip.extension.douban-search` | 豆瓣搜索 | 搜索分类 (电影 / 图书 / 音乐) |
 | **IMDb** | `com.mioclip.extension.imdb` | IMDb 影视演员搜索 | - |
 | **Goodreads** | `com.mioclip.extension.goodreads` | Goodreads 图书与书评搜索 | - |
-| **RottenTomatoes** | `com.mioclip.extension.rotten-tomatoes` | 烂番茄影视评分搜索 | - |
 | **SpotifySearch** | `com.mioclip.extension.spotify-search` | Spotify 音乐与播客搜索 | - |
 
 ---

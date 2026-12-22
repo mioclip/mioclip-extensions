@@ -3,8 +3,8 @@ name:
   zh-CN: 亚马逊商城
 description:
   en: Search Amazon worldwide with site selection.
-  zh-CN: 在全球 Amazon 亚马逊商城（美/中/日/英/德）搜索商品。
-version: "1.0.2"
+  zh-CN: 在全球 Amazon 亚马逊商城（美/日/英/德）搜索商品。
+version: "1.0.3"
 mioclip version: "0.3.0"
 identifier: com.mioclip.extension.amazon
 icon: "iconify:simple-icons:amazon"
@@ -16,13 +16,11 @@ options:
     type: multiple
     values:
       - amazon.com
-      - amazon.cn
       - amazon.co.jp
       - amazon.co.uk
       - amazon.de
     value labels:
       - US (amazon.com)
-      - 中国 (amazon.cn)
       - 日本 (amazon.co.jp)
       - 英国 (amazon.co.uk)
       - 德国 (amazon.de)

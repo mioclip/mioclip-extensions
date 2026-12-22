@@ -2,9 +2,9 @@ name:
   en: Markdown Tools
   zh-CN: Markdown 格式化
 description:
-  en: Wrap text in Markdown bold, inline code, code blocks, or blockquotes. Enable the actions you need in options.
-  zh-CN: 快速为选中文本添加 Markdown 粗体、行内代码、代码块或引用标记，可在设置中自由勾选显示的按钮。
-version: "1.1.0"
+  en: Wrap text in Markdown bold, inline code, code blocks, or blockquotes, or turn lines into bullet, numbered, task lists (or clear list markers). Enable the actions you need in options.
+  zh-CN: 快速为选中文本添加粗体、行内代码、代码块、引用标记，或一键转为无序 / 有序 / 任务列表及清除列表符号，可在设置中自由勾选显示的按钮。
+version: "1.2.0"
 mioclip version: "0.2.0"
 identifier: com.mioclip.extension.markdown-tools
 icon: 'text:MD'
@@ -29,6 +29,22 @@ options:
     default value: false
   - identifier: quote
     label: "> 引用 (Blockquote)"
+    type: boolean
+    default value: false
+  - identifier: bullet_list
+    label: "- 无序列表 (Bullet List)"
+    type: boolean
+    default value: true
+  - identifier: ordered_list
+    label: "1. 有序列表 (Numbered List)"
+    type: boolean
+    default value: false
+  - identifier: task_list
+    label: "- [ ] 任务列表 (Task List)"
+    type: boolean
+    default value: false
+  - identifier: clear_list
+    label: "清除列表符号 (Clear List Markers)"
     type: boolean
     default value: false
 submenu option: collapse_menu
@@ -60,3 +76,67 @@ submenu:
         .join("\n");
     requirements: [text, option-quote=1]
     after: paste-result
+
+  - separator: true
+
+  - identifier: bullet
+    title:
+      en: Bullet List (- )
+      zh-CN: 无序列表 (- )
+    icon: 'text:- '
+    requirements: [text, option-bullet_list=1]
+    after: paste-result
+    javascript: |
+      return (mioclip.input.text || "")
+        .split(/\r\n|\r|\n/)
+        .map((line) => {
+          const clean = line.replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/, "");
+          return clean.trim() ? `- ${clean}` : line;
+        })
+        .join("\n");
+
+  - identifier: ordered
+    title:
+      en: Numbered List (1. )
+      zh-CN: 有序列表 (1. )
+    icon: 'text:1.'
+    requirements: [text, option-ordered_list=1]
+    after: paste-result
+    javascript: |
+      let n = 1;
+      return (mioclip.input.text || "")
+        .split(/\r\n|\r|\n/)
+        .map((line) => {
+          const clean = line.replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/, "");
+          return clean.trim() ? `${n++}. ${clean}` : line;
+        })
+        .join("\n");
+
+  - identifier: task
+    title:
+      en: Task List (- [ ])
+      zh-CN: 任务列表 (- [ ])
+    icon: 'text:[ ]'
+    requirements: [text, option-task_list=1]
+    after: paste-result
+    javascript: |
+      return (mioclip.input.text || "")
+        .split(/\r\n|\r|\n/)
+        .map((line) => {
+          const clean = line.replace(/^\s*(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/, "");
+          return clean.trim() ? `- [ ] ${clean}` : line;
+        })
+        .join("\n");
+
+  - identifier: clear
+    title:
+      en: Clear List Markers
+      zh-CN: 清除列表符号
+    icon: 'text:清除'
+    requirements: [text, option-clear_list=1]
+    after: paste-result
+    javascript: |
+      return (mioclip.input.text || "")
+        .split(/\r\n|\r|\n/)
+        .map((line) => line.replace(/^(\s*)(?:[-*+]|\d+\.)\s+(?:\[[ xX]\]\s+)?/, "$1"))
+        .join("\n");
