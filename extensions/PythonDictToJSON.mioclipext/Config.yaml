@@ -1,0 +1,386 @@
+name: { en: "Python Dict → JSON", zh-CN: "Python 字典转 JSON" }
+icon: braces
+version: "1.0.0"
+identifier: com.amadeus.extension.py-dict-to-json
+description: { en: "Convert a selected Python dict literal into a JSON string", zh-CN: "把选中的 Python 字典字面量转换为 JSON 字符串" }
+options:
+  - identifier: indent
+    label: { en: "Indent", zh-CN: "缩进" }
+    type: multiple
+    values: ["2", "4", "0"]
+    value labels: ["2 空格", "4 空格", "紧凑单行"]
+    default value: "2"
+  - identifier: escapeNonAscii
+    label: { en: "Escape non-ASCII", zh-CN: "非 ASCII 转义" }
+    type: boolean
+    description: { en: "Escape Chinese / Unicode characters as \\uXXXX (ensure_ascii=True). Off keeps them readable.", zh-CN: "开启后中文等非 ASCII 字符输出为 \\uXXXX（ensure_ascii=True）；关闭则保留原文" }
+    default value: false
+actions:
+  - title: { en: "To JSON", zh-CN: "转为 JSON" }
+    icon: braces
+    requirements: [text]
+    javascript: |
+      const raw = String(mioclip.input.text || "");
+      const indentOpt = String(mioclip.options.indent || "2");
+      const indent = indentOpt === "0" ? "" : (indentOpt === "4" ? "    " : "  ");
+      const ascii = !!mioclip.options.escapeNonAscii;
+      let i = 0;
+      const n = raw.length;
+
+      function fail(msg) {
+        const e = new Error(msg);
+        e.parseError = true;
+        throw e;
+      }
+
+      function where() {
+        const before = raw.slice(0, i);
+        const line = before.split("\n").length;
+        const col = i - before.lastIndexOf("\n");
+        return "第 " + line + " 行第 " + col + " 列";
+      }
+
+      function skipWs() {
+        while (i < n) {
+          const c = raw[i];
+          if (c === " " || c === "\t" || c === "\r" || c === "\n" || c === "\u00a0" || c === "\ufeff") { i++; continue; }
+          if (c === "#") { while (i < n && raw[i] !== "\n") i++; continue; }
+          break;
+        }
+      }
+
+      function isWordAt(word) {
+        if (raw.slice(i, i + word.length) !== word) return false;
+        const after = raw[i + word.length] || "";
+        return !/[A-Za-z0-9_]/.test(after);
+      }
+
+      function parseValue() {
+        skipWs();
+        if (i >= n) fail("内容提前结束，缺少一个值");
+        const c = raw[i];
+        if (c === "{") return parseDict();
+        if (c === "[") return parseList();
+        if (c === "(") return parseParen();
+        if (c === "'" || c === '"') return parseString(false);
+        if (/[A-Za-z_]/.test(c)) return parseName();
+        if (/[0-9]/.test(c)) return parseNumber();
+        if ((c === "-" || c === "+") && (raw[i + 1] === "." || /[0-9]/.test(raw[i + 1] || ""))) return parseNumber();
+        if (c === "." && /[0-9]/.test(raw[i + 1] || "")) return parseNumber();
+        fail("无法识别的内容 " + JSON.stringify(c) + "（" + where() + "）");
+      }
+
+      function parseName() {
+        const start = i;
+        while (i < n && /[A-Za-z0-9_]/.test(raw[i])) i++;
+        const word = raw.slice(start, i);
+        const lower = word.toLowerCase();
+        if (raw[i] === "'" || raw[i] === '"') {
+          if (lower === "r" || lower === "u" || lower === "b" || lower === "f" || lower === "rb" || lower === "br" || lower === "fr" || lower === "rf") {
+            if (lower.indexOf("f") >= 0) fail("不支持 f-string（含 {} 插值），请先把值算出来再转换");
+            if (lower.indexOf("b") >= 0) fail("不支持 bytes 字面量，请改用普通字符串");
+            return parseString(lower.indexOf("r") >= 0);
+          }
+        }
+        if (word === "True" || word === "true") return { t: "bool", v: true };
+        if (word === "False" || word === "false") return { t: "bool", v: false };
+        if (word === "None" || word === "null") return { t: "null" };
+        if (word === "dict" || word === "list" || word === "tuple" || word === "set" || word === "frozenset") {
+          fail("不支持 " + word + "(...) 调用，请直接使用字面量 {…} / […] / (…)");
+        }
+        fail("不支持的标识符 " + word + "：只能转换字面量，不能包含变量或函数调用");
+      }
+
+      function parseString(isRaw) {
+        const q = raw[i];
+        const triple = raw.slice(i, i + 3) === q + q + q;
+        const delim = triple ? q + q + q : q;
+        i += delim.length;
+        let out = "";
+        while (true) {
+          if (i >= n) fail("字符串没有闭合（" + where() + "）");
+          if (raw.slice(i, i + delim.length) === delim) { i += delim.length; break; }
+          const ch = raw[i];
+          if (ch === "\\") {
+            if (isRaw) {
+              const nxt = raw[i + 1] || "";
+              if (nxt === q || nxt === "\\") { out += "\\" + nxt; i += 2; continue; }
+              out += "\\"; i++; continue;
+            }
+            i++;
+            if (i >= n) fail("字符串以孤立的反斜杠结尾");
+            const e = raw[i];
+            if (e === "\n") { i++; continue; }
+            if (e === "\r") { i++; if (raw[i] === "\n") i++; continue; }
+            if (e === "\\") { out += "\\"; i++; continue; }
+            if (e === "'") { out += "'"; i++; continue; }
+            if (e === '"') { out += '"'; i++; continue; }
+            if (e === "n") { out += "\n"; i++; continue; }
+            if (e === "t") { out += "\t"; i++; continue; }
+            if (e === "r") { out += "\r"; i++; continue; }
+            if (e === "b") { out += "\b"; i++; continue; }
+            if (e === "f") { out += "\f"; i++; continue; }
+            if (e === "v") { out += "\v"; i++; continue; }
+            if (e === "a") { out += "\x07"; i++; continue; }
+            if (e >= "0" && e <= "7") {
+              let oct = "";
+              while (oct.length < 3 && i < n && raw[i] >= "0" && raw[i] <= "7") { oct += raw[i]; i++; }
+              out += String.fromCharCode(parseInt(oct, 8));
+              continue;
+            }
+            if (e === "x") {
+              const h = raw.slice(i + 1, i + 3);
+              if (!/^[0-9a-fA-F]{2}$/.test(h)) fail("无效的 \\x 转义（" + where() + "）");
+              out += String.fromCharCode(parseInt(h, 16)); i += 3; continue;
+            }
+            if (e === "u") {
+              const h = raw.slice(i + 1, i + 5);
+              if (!/^[0-9a-fA-F]{4}$/.test(h)) fail("无效的 \\u 转义（" + where() + "）");
+              out += String.fromCharCode(parseInt(h, 16)); i += 5; continue;
+            }
+            if (e === "U") {
+              const h = raw.slice(i + 1, i + 9);
+              if (!/^[0-9a-fA-F]{8}$/.test(h)) fail("无效的 \\U 转义（" + where() + "）");
+              const cp = parseInt(h, 16);
+              if (cp > 0x10ffff) fail("无效的 Unicode 码点（" + where() + "）");
+              out += String.fromCodePoint(cp); i += 9; continue;
+            }
+            if (e === "N") fail("不支持 \\N{...} 具名字符转义");
+            out += "\\" + e; i++; continue;
+          }
+          if (!triple && ch === "\n") fail("单行字符串里不能出现换行（" + where() + "）");
+          out += ch; i++;
+        }
+        return { t: "str", v: out };
+      }
+
+      function parseNumber() {
+        let neg = false;
+        if (raw[i] === "+" || raw[i] === "-") { neg = raw[i] === "-"; i++; }
+        if (raw[i] === "0" && /[xXoObB]/.test(raw[i + 1] || "")) {
+          const kind = raw[i + 1].toLowerCase();
+          i += 2;
+          const re = kind === "x" ? /[0-9a-fA-F_]/ : kind === "o" ? /[0-7_]/ : /[01_]/;
+          let digits = "";
+          while (i < n && re.test(raw[i])) { if (raw[i] !== "_") digits += raw[i]; i++; }
+          if (digits === "") fail("无效的整数字面量（" + where() + "）");
+          if (raw[i] === "l" || raw[i] === "L") i++;
+          let v = BigInt((kind === "x" ? "0x" : kind === "o" ? "0o" : "0b") + digits);
+          if (neg) v = -v;
+          return { t: "int", v: v };
+        }
+        let intPart = "";
+        while (i < n && /[0-9_]/.test(raw[i])) { if (raw[i] !== "_") intPart += raw[i]; i++; }
+        let isFloat = false;
+        let frac = "";
+        if (raw[i] === ".") {
+          isFloat = true; i++;
+          while (i < n && /[0-9_]/.test(raw[i])) { if (raw[i] !== "_") frac += raw[i]; i++; }
+        }
+        if (intPart === "" && frac === "") fail("无效的数字字面量（" + where() + "）");
+        let exp = "";
+        if (raw[i] === "e" || raw[i] === "E") {
+          isFloat = true; i++;
+          let es = "";
+          if (raw[i] === "+" || raw[i] === "-") { es = raw[i]; i++; }
+          let ed = "";
+          while (i < n && /[0-9_]/.test(raw[i])) { if (raw[i] !== "_") ed += raw[i]; i++; }
+          if (ed === "") fail("指数部分不完整（" + where() + "）");
+          exp = "e" + es + ed;
+        }
+        if (raw[i] === "j" || raw[i] === "J") fail("不支持复数（...j），JSON 没有复数类型");
+        if (!isFloat) {
+          let v = BigInt(intPart);
+          if (neg) v = -v;
+          if (raw[i] === "l" || raw[i] === "L") i++;
+          return { t: "int", v: v };
+        }
+        const v = Number((neg ? "-" : "") + (intPart === "" ? "0" : intPart) + "." + (frac === "" ? "0" : frac) + exp);
+        if (!isFinite(v)) fail("浮点数超出范围（" + where() + "）");
+        return { t: "float", v: v };
+      }
+
+      function parseList() {
+        i++;
+        const items = [];
+        skipWs();
+        if (raw[i] === "]") { i++; return { t: "list", items: items }; }
+        while (true) {
+          skipWs();
+          if (i >= n) fail("列表没有闭合，缺少 ]");
+          if (raw[i] === "]") { i++; break; }
+          if (raw[i] === "*") fail("不支持 * 解包语法，请改成普通元素");
+          items.push(parseValue());
+          skipWs();
+          if (raw[i] === ",") { i++; continue; }
+          if (raw[i] === "]") { i++; break; }
+          if (i >= n) fail("列表没有闭合，缺少 ]");
+          if (isWordAt("for")) fail("不支持列表推导式，请先算出结果再转换");
+          fail("列表元素之间缺少逗号：" + JSON.stringify(raw[i]) + "（" + where() + "）");
+        }
+        return { t: "list", items: items };
+      }
+
+      function parseParen() {
+        i++;
+        const items = [];
+        skipWs();
+        if (raw[i] === ")") { i++; return { t: "list", items: items }; }
+        while (true) {
+          items.push(parseValue());
+          skipWs();
+          if (raw[i] === ",") {
+            i++;
+            skipWs();
+            if (raw[i] === ")") { i++; break; }
+            continue;
+          }
+          if (raw[i] === ")") {
+            i++;
+            return items.length === 1 ? items[0] : { t: "list", items: items };
+          }
+          if (i >= n) fail("括号没有闭合，缺少 )");
+          if (isWordAt("for")) fail("不支持生成器表达式，请先算出结果再转换");
+          fail("括号内缺少逗号或右括号：" + JSON.stringify(raw[i]) + "（" + where() + "）");
+        }
+        return { t: "list", items: items };
+      }
+
+      function keyToString(node) {
+        if (node.t === "str") return node.v;
+        if (node.t === "int") return node.v.toString();
+        if (node.t === "float") return formatNum(node);
+        if (node.t === "bool") return node.v ? "true" : "false";
+        if (node.t === "null") return "null";
+        fail("不支持的字典键类型（JSON 的键只能是字符串、数字、布尔或 None）");
+      }
+
+      function keyIdentity(node) {
+        if (node.t === "str") return "s:" + node.v;
+        if (node.t === "int") return "n:" + node.v.toString();
+        if (node.t === "float") return "n:" + String(node.v);
+        if (node.t === "bool") return "n:" + (node.v ? "1" : "0");
+        return "none";
+      }
+
+      function parseDict() {
+        i++;
+        const entries = [];
+        const seen = new Map();
+        skipWs();
+        if (raw[i] === "}") { i++; return { t: "dict", entries: entries }; }
+        while (true) {
+          skipWs();
+          if (i >= n) fail("字典没有闭合，缺少 }");
+          if (raw[i] === "*" && raw[i + 1] === "*") fail("不支持 ** 解包语法，请展开成普通的键值对");
+          if (raw[i] === "}") { i++; break; }
+          const keyNode = parseValue();
+          skipWs();
+          if (raw[i] !== ":") {
+            if (raw[i] === "," || raw[i] === "}") {
+              fail("这里缺少冒号：{...} 看起来是 set 字面量，JSON 不支持 set，请改用 [...] 列表");
+            }
+            fail("字典的键后面缺少冒号（" + where() + "）");
+          }
+          i++;
+          const valNode = parseValue();
+          const key = keyToString(keyNode);
+          const id = keyIdentity(keyNode);
+          if (seen.has(id)) {
+            entries[seen.get(id)].value = valNode;
+          } else {
+            seen.set(id, entries.length);
+            entries.push({ key: key, value: valNode });
+          }
+          skipWs();
+          if (raw[i] === ",") {
+            i++;
+            skipWs();
+            if (raw[i] === "}") { i++; break; }
+            continue;
+          }
+          if (raw[i] === "}") { i++; break; }
+          if (i >= n) fail("字典没有闭合，缺少 }");
+          if (isWordAt("for")) fail("不支持字典推导式，请先算出结果再转换");
+          fail("字典项之间缺少逗号：" + JSON.stringify(raw[i]) + "（" + where() + "）");
+        }
+        return { t: "dict", entries: entries };
+      }
+
+      function hex4(code) {
+        return ("000" + code.toString(16)).slice(-4);
+      }
+
+      function escapeStr(s) {
+        let out = '"';
+        for (const ch of s) {
+          const code = ch.codePointAt(0);
+          if (ch === '"') out += '\\"';
+          else if (ch === "\\") out += "\\\\";
+          else if (ch === "\n") out += "\\n";
+          else if (ch === "\r") out += "\\r";
+          else if (ch === "\t") out += "\\t";
+          else if (ch === "\b") out += "\\b";
+          else if (ch === "\f") out += "\\f";
+          else if (code < 0x20) out += "\\u" + hex4(code);
+          else if (ascii && code > 0x7f) {
+            if (code > 0xffff) {
+              const cp = code - 0x10000;
+              out += "\\u" + hex4(0xd800 + (cp >> 10)) + "\\u" + hex4(0xdc00 + (cp & 0x3ff));
+            } else {
+              out += "\\u" + hex4(code);
+            }
+          } else {
+            out += ch;
+          }
+        }
+        return out + '"';
+      }
+
+      function formatNum(node) {
+        if (node.t === "int") return node.v.toString();
+        const v = node.v;
+        if (Object.is(v, -0)) return "-0.0";
+        if (Number.isInteger(v) && Math.abs(v) < 1e21) return v.toFixed(1);
+        return String(v);
+      }
+
+      function serialize(node, lvl) {
+        if (node.t === "str") return escapeStr(node.v);
+        if (node.t === "int" || node.t === "float") return formatNum(node);
+        if (node.t === "bool") return node.v ? "true" : "false";
+        if (node.t === "null") return "null";
+        if (node.t === "list") {
+          if (node.items.length === 0) return "[]";
+          if (indent === "") return "[" + node.items.map(function (x) { return serialize(x, lvl + 1); }).join(", ") + "]";
+          const padL = indent.repeat(lvl + 1);
+          const padC = indent.repeat(lvl);
+          return "[\n" + node.items.map(function (x) { return padL + serialize(x, lvl + 1); }).join(",\n") + "\n" + padC + "]";
+        }
+        if (node.t === "dict") {
+          if (node.entries.length === 0) return "{}";
+          if (indent === "") {
+            return "{" + node.entries.map(function (e) { return escapeStr(e.key) + ": " + serialize(e.value, lvl + 1); }).join(", ") + "}";
+          }
+          const padL = indent.repeat(lvl + 1);
+          const padC = indent.repeat(lvl);
+          return "{\n" + node.entries.map(function (e) { return padL + escapeStr(e.key) + ": " + serialize(e.value, lvl + 1); }).join(",\n") + "\n" + padC + "}";
+        }
+        fail("内部错误：未知节点类型 " + node.t);
+      }
+
+      try {
+        skipWs();
+        if (i >= n) { mioclip.showFailure("没有选中可转换的内容"); return null; }
+        const root = parseValue();
+        skipWs();
+        if (i < n) fail("结尾有多余内容 " + JSON.stringify(raw.slice(i, i + 12)) + "（" + where() + "）");
+        return serialize(root, 0);
+      } catch (err) {
+        if (err && err.parseError) {
+          mioclip.showFailure("转换失败：" + err.message);
+          return null;
+        }
+        throw err;
+      }
+    after: paste-result

@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-153-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-154-brightgreen.svg)]()
 
 专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
 
@@ -14,7 +14,7 @@
 
 ## 🌟 特性亮点
 
-- **🧩 153 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 154 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`VATCalculator`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML`、`KagiTranslate`、`Glosbe` 等高价值扩展。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
@@ -53,7 +53,7 @@
 
 ---
 
-## 📂 扩展目录清单 (153 款，部分精选)
+## 📂 扩展目录清单 (154 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -150,6 +150,7 @@
 | **CanIUse** | `com.mioclip.extension.caniuse` | Can I Use 浏览器兼容性 | 查询 Web API / CSS / HTML 浏览器支持表 |
 | **CyberChef** | `com.mioclip.extension.cyberchef` | CyberChef 数据分析工具 | 快速投递到瑞士军刀进行高级编解码 |
 | **DOIResolver** | `com.mioclip.extension.doi-resolver` | DOI 文献解析 | 在 doi.org 直达学术出版文献 |
+| **PythonDictToJSON** | `com.amadeus.extension.py-dict-to-json` | 把选中的 Python 字典字面量转换为 JSON 字符串（社区贡献：Wufumina） | 缩进（2 空格 / 4 空格 / 紧凑单行）、非 ASCII 转义 |
 
 ### 5. 云笔记、稍后读、影音与生活 (Notes, Media & Shopping)
 
