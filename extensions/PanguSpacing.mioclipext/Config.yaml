@@ -1,0 +1,76 @@
+name:
+  en: Pangu Spacing
+  zh-CN: 盘古之白（中英文加空格）
+description:
+  en: Automatically insert clean spaces between CJK characters and English letters/numbers while preserving URLs and inline code.
+  zh-CN: 自动在中英文与数字之间插入恰当空格（保护链接与行内代码），可选常见标点规范化，写作与博客排版必备。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.pangu-spacing
+icon: iconify:lucide:space
+
+options:
+  - identifier: normalize_punctuation
+    label:
+      en: Convert ASCII quotes/punctuation next to CJK
+      zh-CN: 同时规范化中文旁的常见英文标点
+    type: boolean
+    default value: false
+
+actions:
+  - identifier: pangu_space
+    title:
+      en: Pangu Spacing
+      zh-CN: 中英文加空格
+    icon: iconify:lucide:space
+    requirements: [text]
+    after: paste-result
+    javascript: |
+      const raw = mioclip.input.text;
+      if (!raw) return "";
+
+      const placeholders = [];
+      const stash = (s) => {
+        const key = `\uE000MIOCLIP_PANGU_${placeholders.length}\uE001`;
+        placeholders.push(s);
+        return key;
+      };
+
+      // Protect fenced code blocks, inline code, and URLs/emails (stopping URLs before CJK text)
+      let s = raw
+        .replace(/```[\s\S]*?```/g, stash)
+        .replace(/`[^`\r\n]+`/g, stash)
+        .replace(/https?:\/\/[^\s<>()\u2e80-\u9fff\uf900-\ufaff\u3000-\u303f\uff00-\uffef]+/gi, stash)
+        .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, stash);
+
+      const cjk = "\\u2e80-\\u2eff\\u2f00-\\u2fdf\\u3040-\\u309f\\u30a0-\\u30ff\\u3100-\\u312f\\u3200-\\u32ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uf900-\\ufaff";
+
+      const normalizePunct = mioclip.options.normalize_punctuation === true || mioclip.options.normalize_punctuation === "1";
+      if (normalizePunct) {
+        s = s
+          .replace(new RegExp(`([${cjk}])\\s*,\\s*`, "g"), "$1，")
+          .replace(new RegExp(`([${cjk}])\\s*;\\s*`, "g"), "$1；")
+          .replace(new RegExp(`([${cjk}])\\s*:(?!\\/|\\/)\\s*`, "g"), "$1：")
+          .replace(new RegExp(`([${cjk}])\\s*!`, "g"), "$1！")
+          .replace(new RegExp(`([${cjk}])\\s*\\?`, "g"), "$1？")
+          .replace(new RegExp(`([${cjk}])\\(([^()\\r\\n]+)\\)`, "g"), "$1（$2）");
+      }
+
+      // CJK <-> ASCII/Latin/digits and protected inline-code/URL placeholders
+      s = s.replace(new RegExp(`([${cjk}])([A-Za-z0-9@$%^&*_+=\\-\\/|\\uE000])`, "g"), "$1 $2");
+      s = s.replace(new RegExp(`([A-Za-z0-9!#$%&*+\\-=\\/|;:,.)?\\uE001])([${cjk}])`, "g"), "$1 $2");
+      // Units / % / ° followed by CJK
+      s = s.replace(new RegExp(`(\\d[%°℃])([${cjk}])`, "g"), "$1 $2");
+      // CJK <-> brackets/quotes containing ASCII
+      s = s.replace(new RegExp(`([${cjk}])([(\\[{<])`, "g"), "$1 $2");
+      s = s.replace(new RegExp(`([)\\]}>])([${cjk}])`, "g"), "$1 $2");
+      // Collapse accidental double spaces inside lines (preserve leading indentation)
+      s = s
+        .split(/\r\n|\r|\n/)
+        .map((line) => {
+          const m = line.match(/^(\s*)(.*)$/);
+          return m[1] + m[2].replace(/ {2,}/g, " ");
+        })
+        .join("\n");
+
+      return s.replace(/\uE000MIOCLIP_PANGU_(\d+)\uE001/g, (_, idx) => placeholders[Number(idx)]);

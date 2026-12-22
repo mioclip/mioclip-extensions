@@ -1,0 +1,75 @@
+name:
+  en: Make Link
+  zh-CN: 生成 Markdown 链接
+description:
+  en: Combine selected text and a URL from your clipboard into a Markdown [text](url) or HTML <a> link (works in reverse too if you select a URL).
+  zh-CN: 将选中文字与剪贴板中的网址一键合成为 Markdown [文字](链接) 或 HTML <a> 标签；反向选中网址时也能自动结合剪贴板标题。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.make-link
+icon: iconify:lucide:link-2
+
+options:
+  - identifier: format
+    label:
+      en: Link Format
+      zh-CN: 链接格式
+    type: multiple
+    values: [markdown, html]
+    value labels: ["Markdown  [title](url)", "HTML  <a href=\"url\">title</a>"]
+    default value: markdown
+
+actions:
+  - identifier: make_link
+    title:
+      en: Make Link
+      zh-CN: 生成链接
+    icon: iconify:lucide:link-2
+    requirements: [text]
+    after: paste-result
+    javascript: |
+      const sel = (mioclip.input.text || "").trim();
+      const clip = (mioclip.readClipboard() || "").trim();
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+
+      const isUrl = (s) => /^(?:https?|ftp):\/\/\S+$/i.test(s);
+      const isBareDomain = (s) => /^www\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?:[/?#]\S*)?$/i.test(s);
+      const normalizeUrl = (s) => {
+        if (isUrl(s)) return s;
+        if (isBareDomain(s)) return `https://${s}`;
+        return null;
+      };
+
+      const selUrl = normalizeUrl(sel);
+      const clipUrl = normalizeUrl(clip);
+
+      let title = "";
+      let url = "";
+      if (clipUrl && !selUrl) {
+        url = clipUrl;
+        title = sel;
+      } else if (selUrl) {
+        url = selUrl;
+        title = clip && !clipUrl && !clip.includes("\n") ? clip : sel;
+      } else {
+        mioclip.showFailure(
+          isZh
+            ? "未检测到网址：请先复制链接再选中文字（或直接选中链接）"
+            : "No URL found: copy a URL and select link text (or select a URL directly)"
+        );
+        return;
+      }
+
+      const escapeHtml = (s) =>
+        String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+
+      if (mioclip.options.format === "html") {
+        return `<a href="${escapeHtml(url)}">${escapeHtml(title)}</a>`;
+      }
+      const safeTitle = title.replace(/([[\]])/g, "\\$1");
+      const safeUrl = url.replace(/ /g, "%20");
+      return `[${safeTitle}](${safeUrl})`;

@@ -1,0 +1,97 @@
+name:
+  en: Table to Markdown
+  zh-CN: CSV / TSV 转 Markdown 表格
+description:
+  en: Convert selected CSV or TSV rows (e.g. copied from Excel, Feishu, or Google Sheets) into a clean Markdown table.
+  zh-CN: 将选中的 CSV 或 TSV 表格文本（如从 Excel、飞书、WPS 复制）一键转换为对齐良好的 Markdown 表格。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.table-to-markdown
+icon: iconify:lucide:table
+
+options:
+  - identifier: alignment
+    label:
+      en: Column Alignment
+      zh-CN: 列对齐方式
+    type: multiple
+    values: [left, center, right]
+    value labels: ["左对齐 (---)", "居中 (:---:)", "右对齐 (---:)"]
+    default value: left
+
+actions:
+  - identifier: table_to_md
+    title:
+      en: To Markdown Table
+      zh-CN: 转 Markdown 表格
+    icon: iconify:lucide:table
+    requirements: [text]
+    after: paste-result
+    javascript: |
+      const raw = (mioclip.input.text || "").replace(/\r\n|\r/g, "\n").trim();
+      if (!raw) return "";
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+
+      const firstLine = raw.split("\n", 1)[0] || "";
+      const delimiter = firstLine.includes("\t") ? "\t" : ",";
+
+      function parseDelimited(text, delim) {
+        const rows = [];
+        let row = [];
+        let field = "";
+        let inQuotes = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (text[i + 1] === '"') {
+                field += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              field += ch;
+            }
+          } else if (ch === '"' && field === "") {
+            inQuotes = true;
+          } else if (ch === delim) {
+            row.push(field.trim());
+            field = "";
+          } else if (ch === "\n") {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = "";
+          } else {
+            field += ch;
+          }
+        }
+        row.push(field.trim());
+        if (row.some((c) => c !== "")) rows.push(row);
+        return rows;
+      }
+
+      const rows = parseDelimited(raw, delimiter);
+      if (rows.length === 0) {
+        mioclip.showFailure(isZh ? "未识别到表格数据" : "No table rows detected");
+        return;
+      }
+
+      const colCount = rows.reduce((m, r) => Math.max(m, r.length), 0);
+      const escapeCell = (c) => String(c || "").replace(/\|/g, "\\|").replace(/\n+/g, "<br>");
+      const align = String(mioclip.options.alignment || "left");
+      const sepToken = align === "center" ? ":---:" : align === "right" ? "---:" : "---";
+
+      const padRow = (r) => {
+        const cells = [];
+        for (let i = 0; i < colCount; i++) cells.push(escapeCell(r[i] || ""));
+        return `| ${cells.join(" | ")} |`;
+      };
+
+      const lines = [
+        padRow(rows[0]),
+        `| ${Array(colCount).fill(sepToken).join(" | ")} |`,
+      ];
+      for (let i = 1; i < rows.length; i++) lines.push(padRow(rows[i]));
+      return lines.join("\n");

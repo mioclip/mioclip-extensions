@@ -1,0 +1,35 @@
+name:
+  en: Barcode Generator
+  zh-CN: 条形码生成
+description:
+  en: Generate crisp offline Code 128 or EAN-13 SVG barcodes and preview them directly in a native MioClip bubble with one-click copy.
+  zh-CN: 完全离线本地生成高清 Code 128 / EAN-13 条形码（SVG），直接在 MioClip 原生气泡中展示并支持一键复制。
+version: "1.0.0"
+mioclip version: "0.4.0"
+identifier: com.mioclip.extension.barcode
+icon: iconify:lucide:barcode
+
+options:
+  - identifier: format
+    label:
+      en: Barcode Format
+      zh-CN: 条码制式
+    type: multiple
+    values: [auto, code128, ean13]
+    value labels: ["自动识别 (EAN-13 / Code 128)", "Code 128B (通用字母数字)", "EAN-13 (12/13位商品条码)"]
+    default value: auto
+  - identifier: showLabel
+    label:
+      en: Show Text Below Barcode
+      zh-CN: 条码下方显示文字
+    type: boolean
+    default value: true
+
+actions:
+  - identifier: generate_barcode
+    title:
+      en: Barcode
+      zh-CN: 生成条形码
+    icon: iconify:lucide:barcode
+    requirements: [text]
+    javascript file: main.js

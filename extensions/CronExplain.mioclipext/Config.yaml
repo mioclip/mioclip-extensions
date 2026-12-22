@@ -1,0 +1,20 @@
+name:
+  en: Cron Explainer
+  zh-CN: Cron 表达式解析
+description:
+  en: Explain 5-field cron expressions (e.g. "0 9 * * 1-5" or "@daily") in plain Chinese/English and show the next 5 scheduled runs completely offline.
+  zh-CN: 离线解析标准 5 段 Cron 表达式（如 0 9 * * 1-5 或 @daily），用人话说明执行周期并计算接下来 5 次触发时间。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.cron-explain
+icon: iconify:lucide:calendar-clock
+
+actions:
+  - identifier: explain_cron
+    title:
+      en: Explain Cron
+      zh-CN: 解析 Cron
+    icon: iconify:lucide:calendar-clock
+    requirements: [text]
+    regex: '^\s*(?:@(?:yearly|annually|monthly|weekly|daily|midnight|hourly)|(?:[\d*/,\-]+\s+){4}[\d*/,\-]+)\s*$'
+    javascript file: main.js

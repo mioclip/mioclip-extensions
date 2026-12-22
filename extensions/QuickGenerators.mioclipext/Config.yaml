@@ -1,0 +1,113 @@
+name:
+  en: Quick Generators
+  zh-CN: 快捷生成器
+description:
+  en: Long-press any empty input box to generate UUID v4, NanoID, strong random passwords, ISO timestamps, or Unix epoch seconds.
+  zh-CN: 在空白输入框长按呼出子菜单，一键生成并插入 UUID v4、NanoID、强随机密码、ISO 时间或 Unix 时间戳。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.quick-generators
+icon: iconify:lucide:dices
+
+options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
+  - identifier: password_length
+    label:
+      en: Password Length
+      zh-CN: 随机密码长度
+    type: range
+    min: 8
+    max: 64
+    step: 1
+    default value: 16
+    unit: chars
+  - identifier: password_symbols
+    label:
+      en: Include Symbols in Password
+      zh-CN: 密码包含特殊符号
+    type: boolean
+    default value: true
+
+submenu option: collapse_menu
+submenu:
+  - identifier: uuid
+    title:
+      en: UUID v4
+      zh-CN: 生成 UUID v4
+    icon: iconify:lucide:fingerprint
+    requirements: [paste]
+    after: paste-result
+    javascript: |
+      const hex = (n) => Math.floor(Math.random() * n).toString(16);
+      return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+        const r = Math.floor(Math.random() * 16);
+        const v = c === "x" ? r : (r & 0x3) | 0x8;
+        return v.toString(16);
+      });
+
+  - identifier: nanoid
+    title:
+      en: NanoID (21 chars)
+      zh-CN: 生成 NanoID
+    icon: iconify:lucide:hash
+    requirements: [paste]
+    after: paste-result
+    javascript: |
+      const alphabet = "useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict";
+      let id = "";
+      for (let i = 0; i < 21; i++) {
+        id += alphabet[Math.floor(Math.random() * alphabet.length)];
+      }
+      return id;
+
+  - identifier: password
+    title:
+      en: Random Password
+      zh-CN: 强随机密码
+    icon: iconify:lucide:key-round
+    requirements: [paste]
+    after: paste-result
+    javascript: |
+      const len = Math.max(8, Math.min(64, Math.round(Number(mioclip.options.password_length) || 16)));
+      const useSym = mioclip.options.password_symbols === true || mioclip.options.password_symbols === "1";
+      const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+      const lower = "abcdefghijkmnopqrstuvwxyz";
+      const digits = "23456789";
+      const symbols = "!@#$%^&*()-_=+[]{}:?";
+      const pool = upper + lower + digits + (useSym ? symbols : "");
+      const pick = (s) => s[Math.floor(Math.random() * s.length)];
+      const chars = [pick(upper), pick(lower), pick(digits)];
+      if (useSym) chars.push(pick(symbols));
+      while (chars.length < len) chars.push(pick(pool));
+      for (let i = chars.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = chars[i];
+        chars[i] = chars[j];
+        chars[j] = t;
+      }
+      return chars.join("");
+
+  - separator: true
+
+  - identifier: iso_time
+    title:
+      en: ISO 8601 Time (UTC)
+      zh-CN: 当前 ISO 时间
+    icon: iconify:lucide:clock
+    requirements: [paste]
+    after: paste-result
+    javascript: return new Date().toISOString();
+
+  - identifier: unix_ts
+    title:
+      en: Unix Timestamp (s)
+      zh-CN: 当前 Unix 时间戳
+    icon: iconify:lucide:timer
+    requirements: [paste]
+    after: paste-result
+    javascript: return String(Math.floor(Date.now() / 1000));

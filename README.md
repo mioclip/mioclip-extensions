@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-145-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-156-brightgreen.svg)]()
 
 专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
 
@@ -14,7 +14,7 @@
 
 ## 🌟 特性亮点
 
-- **🧩 145 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 156 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`VATCalculator`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML`、`KagiTranslate`、`Glosbe` 等高价值扩展。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
@@ -53,7 +53,7 @@
 
 ---
 
-## 📂 扩展目录清单 (145 款，部分精选)
+## 📂 扩展目录清单 (156 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -110,6 +110,12 @@
 | **LinkCleaner** | `com.mioclip.extension.link-cleaner` | 链接参数清洗 | 自动剔除 `utm_*`, `spm`, `ref`, `fbclid` 等追踪参数 |
 | **OpenURLs** | `com.mioclip.extension.open-urls` | 批量打开链接 | 正则提取文本中全部网址并在默认浏览器批量打开 |
 | **OpenPath** | `com.mioclip.extension.open-path` | 自动识别本机文件/目录路径，支持直接打开或定位（v0.4.0+） | 打开目录, 定位文件, 打开文件 |
+| **PreviewImage** | `com.mioclip.extension.preview-image` | 图片 / SVG / Base64 原生气泡预览与一键复制（v0.4.0+） | 本地图片, 内联 SVG, Base64 data:image |
+| **PanguSpacing** | `com.mioclip.extension.pangu-spacing` | 盘古之白（中英文与数字自动加空格，保护链接与代码） | 选项: 标点规范化 |
+| **MakeLink** | `com.mioclip.extension.make-link` | 结合剪贴板 URL 一键生成 Markdown / HTML 链接 | 选项: Markdown / HTML |
+| **QuickGenerators** | `com.mioclip.extension.quick-generators` | 空白输入框长按生成 UUID / NanoID / 随机密码 / 时间戳 | 可折叠子菜单, 密码长度/符号开关 |
+| **TableToMarkdown** | `com.mioclip.extension.table-to-markdown` | CSV / TSV 一键转为对齐的 Markdown 表格 | 选项: 左/中/右对齐 |
+| **TimezoneConvert** | `com.mioclip.extension.timezone-convert` | 离线时区换算动态子菜单（北京/UTC/东京/伦敦/美东/美西） | 选项: 复制 / 粘贴 |
 | **CopyURLs** | `com.mioclip.extension.copy-urls` | 提取所有网址 | 提取全部 URL 并整理为换行清单存入剪贴板 |
 | **SumNumbers** | `com.mioclip.extension.sum-numbers` | 数字提取与统计 | 自动提取数字并计算总和、均值、项数与极值 |
 | **Slugify** | `com.mioclip.extension.slugify` | URL 别名化 (Slug) | 生成符合 URL 标准的短横线 slug 文本 |
@@ -150,6 +156,10 @@
 | **CyberChef** | `com.mioclip.extension.cyberchef` | CyberChef 数据分析工具 | 快速投递到瑞士军刀进行高级编解码 |
 | **DOIResolver** | `com.mioclip.extension.doi-resolver` | DOI 文献解析 | 在 doi.org 直达学术出版文献 |
 | **PythonDictToJSON** | `com.amadeus.extension.py-dict-to-json` | 把选中的 Python 字典字面量转换为 JSON 字符串（社区贡献：Wufumina） | 缩进（2 空格 / 4 空格 / 紧凑单行）、非 ASCII 转义 |
+| **Barcode** | `com.mioclip.extension.barcode` | 离线生成 Code 128 / EAN-13 SVG 条形码气泡预览（v0.4.0+） | 自动识别 / 制式选择, 显示文字开关 |
+| **CronExplain** | `com.mioclip.extension.cron-explain` | 离线解析 5 段 Cron 表达式并计算接下来 5 次触发时间 | 支持 `@daily` / `@hourly` 等简写 |
+| **SubnetCalc** | `com.mioclip.extension.subnet-calc` | IPv4 CIDR 子网计算动态子菜单 | 网络/广播/掩码/反掩码/可用范围与数量 |
+| **JSONConvert** | `com.mioclip.extension.json-convert` | JSON ↔ YAML 与 JSON → TypeScript 接口转换 | 可折叠子菜单, 预览/复制/粘贴, 根接口名 |
 
 ### 5. 云笔记、稍后读、影音与生活 (Notes, Media & Shopping)
 
@@ -170,6 +180,7 @@
 | **IMDb** | `com.mioclip.extension.imdb` | IMDb 影视演员搜索 | - |
 | **Goodreads** | `com.mioclip.extension.goodreads` | Goodreads 图书与书评搜索 | - |
 | **SpotifySearch** | `com.mioclip.extension.spotify-search` | Spotify 音乐与播客搜索 | - |
+| **CurrencyConvert** | `com.mioclip.extension.currency-convert` | 精准识别金额与币种并在气泡中展示实时汇率换算 | 目标货币（CNY/USD/EUR/JPY 等）、自定义 API 源 |
 
 ---
 

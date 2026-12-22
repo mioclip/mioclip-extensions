@@ -1,0 +1,30 @@
+name:
+  en: Timezone Converter
+  zh-CN: 时区换算
+description:
+  en: Select times like "10:00 PST", "14:30 UTC", or "2026-12-22T13:00Z" to see Beijing, UTC, Tokyo, London, and US times in a hover submenu.
+  zh-CN: 选中 10:00 PST、14:30 UTC、2026-12-22T13:00Z 等时间时，离线弹出悬停子菜单展示北京、UTC、东京、伦敦及美东/美西时间。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.timezone-convert
+icon: iconify:lucide:clock-4
+
+options:
+  - identifier: mode
+    label:
+      en: Click Action
+      zh-CN: 点击结果时
+    type: multiple
+    values: [copy, paste]
+    value labels: ["复制到剪贴板", "直接粘贴替换"]
+    default value: copy
+
+actions:
+  - identifier: convert_tz
+    title:
+      en: Timezone Convert
+      zh-CN: 时区换算
+    icon: iconify:lucide:clock-4
+    requirements: [text]
+    regex: '(?i)^\s*(?:\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})|\d{1,2}(?::\d{2})?\s*(?:AM|PM)?\s*(?:UTC|GMT|PST|PDT|MST|MDT|CST|CDT|EST|EDT|BST|CET|CEST|IST|SGT|HKT|JST|KST|AEST|AEDT))\s*$'
+    module: main.js

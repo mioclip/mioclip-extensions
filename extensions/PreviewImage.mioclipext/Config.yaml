@@ -1,0 +1,67 @@
+name:
+  en: Preview Image
+  zh-CN: 图片 / SVG 预览
+description:
+  en: Preview selected local image paths (PNG/JPEG/WebP/GIF/SVG), inline <svg> markup, or base64 data:image URIs in a native MioClip bubble with one-click copy (preserves GIF animation).
+  zh-CN: 选中本地图片路径（PNG/JPEG/WebP/GIF/SVG）、内联 <svg> 代码或 Base64 data:image 链接时，直接在原生气泡中预览并支持一键复制（保留 GIF 动图）。
+version: "1.0.0"
+mioclip version: "0.4.0"
+identifier: com.mioclip.extension.preview-image
+icon: iconify:lucide:image
+
+actions:
+  - identifier: preview-local-image
+    title:
+      en: Preview Image
+      zh-CN: 预览图片
+    icon: iconify:lucide:image
+    requirements: [file]
+    regex: '(?i)\.(?:png|jpe?g|webp|gif|svg)$'
+    javascript: |
+      const p = (mioclip.input.text || "").trim();
+      if (!p) return;
+      const name = p.split(/[\\/]/).pop() || p;
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+      if (!mioclip.showImage(p, { caption: name })) {
+        mioclip.showFailure(
+          isZh
+            ? "无法预览图片（不支持的格式、文件损坏或超过 4096×4096）"
+            : "Cannot preview image (unsupported format, corrupt file, or > 4096×4096)"
+        );
+      }
+
+  - identifier: preview-inline-svg
+    title:
+      en: Preview SVG
+      zh-CN: 预览 SVG
+    icon: iconify:lucide:file-code-2
+    requirements: [text]
+    regex: '(?s)^\s*(<svg\b.*</svg>)\s*$'
+    javascript: |
+      const svg = (mioclip.input.text || "").trim();
+      if (!svg) return;
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+      if (!mioclip.showImage(svg, { caption: "SVG" })) {
+        mioclip.showFailure(isZh ? "SVG 预览失败：内容无效或超出限制" : "SVG preview failed: invalid or oversized markup");
+      }
+
+  - identifier: preview-data-uri
+    title:
+      en: Preview Image URI
+      zh-CN: 预览 Base64 图片
+    icon: iconify:lucide:image-play
+    requirements: [text]
+    regex: '(?i)^\s*(data:image/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=\s]+)\s*$'
+    javascript: |
+      const raw = (mioclip.input.text || "").trim();
+      const commaIdx = raw.indexOf(",");
+      if (commaIdx < 0) return;
+      const header = raw.slice(0, commaIdx + 1);
+      const body = raw.slice(commaIdx + 1).replace(/\s+/g, "");
+      const uri = header + body;
+      const mimeMatch = header.match(/^data:image\/([^;]+);/i);
+      const label = mimeMatch ? mimeMatch[1].replace("+xml", "").toUpperCase() : "Image";
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+      if (!mioclip.showImage(uri, { caption: label })) {
+        mioclip.showFailure(isZh ? "Base64 图片解码失败或超过 4096×4096" : "Invalid base64 image or > 4096×4096");
+      }

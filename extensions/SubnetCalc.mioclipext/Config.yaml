@@ -1,0 +1,30 @@
+name:
+  en: Subnet Calculator
+  zh-CN: CIDR 子网计算器
+description:
+  en: Select an IPv4 CIDR block (e.g. 192.168.1.0/24) to view network, broadcast, mask, wildcard, usable host range, and host count in a hover submenu.
+  zh-CN: 选中 IPv4 CIDR 网段（如 192.168.1.0/24）时，离线弹出悬停子菜单展示网络地址、广播地址、掩码、反掩码、可用主机范围与数量。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.subnet-calc
+icon: iconify:lucide:network
+
+options:
+  - identifier: mode
+    label:
+      en: Click Action
+      zh-CN: 点击结果时
+    type: multiple
+    values: [copy, paste]
+    value labels: ["复制到剪贴板", "直接粘贴替换"]
+    default value: copy
+
+actions:
+  - identifier: subnet_calc
+    title:
+      en: Subnet Calc
+      zh-CN: 子网计算
+    icon: iconify:lucide:network
+    requirements: [text]
+    regex: '^\s*((?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}\/(?:3[0-2]|[12]?\d))\s*$'
+    module: main.js

@@ -1,0 +1,141 @@
+name:
+  en: Currency Converter
+  zh-CN: 实时汇率换算
+description:
+  en: Detect currency amounts like $19.99, 100 USD, €49, HK$200, or 5000 日元 and show live exchange-rate conversion inside a MioClip bubble.
+  zh-CN: 精准识别 $19.99、100 USD、€49、HK$200、5000 日元等金额，直接在气泡中展示实时汇率换算结果。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.currency-convert
+icon: iconify:lucide:circle-dollar-sign
+
+options:
+  - identifier: targetCurrency
+    label:
+      en: Target Currency
+      zh-CN: 目标货币
+    type: multiple
+    values: [CNY, USD, EUR, JPY, GBP, HKD, TWD, KRW, SGD]
+    value labels:
+      - CNY (人民币)
+      - USD (美元)
+      - EUR (欧元)
+      - JPY (日元)
+      - GBP (英镑)
+      - HKD (港币)
+      - TWD (新台币)
+      - KRW (韩元)
+      - SGD (新加坡元)
+    default value: CNY
+  - identifier: apiBase
+    label:
+      en: Exchange Rate API Base (Optional)
+      zh-CN: 汇率 API 地址（可选，留空用默认免费源）
+    type: string
+    default value: https://open.er-api.com/v6/latest
+
+actions:
+  - identifier: convert_currency
+    title:
+      en: Convert Currency
+      zh-CN: 汇率换算
+    icon: iconify:lucide:circle-dollar-sign
+    requirements: [text]
+    regex: '(?i)^\s*(?:(?:HK\$|NT\$|CA\$|AU\$|SG\$|US\$|RMB|CNY|USD|EUR|GBP|JPY|HKD|TWD|KRW|SGD|CAD|AUD|CHF|[\$€£¥￥₩])\s*[0-9][0-9,]*(?:\.[0-9]+)?|[0-9][0-9,]*(?:\.[0-9]+)?\s*(?:CNY|RMB|USD|EUR|GBP|JPY|HKD|TWD|KRW|SGD|CAD|AUD|CHF|元|人民币|美元|美金|欧元|英镑|日元|港币|台币|新台币|韩元|新元|澳元|加元|[\$€£¥￥₩]))\s*$'
+    javascript: |
+      const raw = (mioclip.input.text || "").trim();
+      const target = String(mioclip.options.targetCurrency || "CNY").toUpperCase();
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+      const defaultApi = "https://open.er-api.com/v6/latest";
+      const apiBase = String(mioclip.options.apiBase || defaultApi).trim().replace(/\/+$/, "");
+
+      const unitMap = {
+        "$": "USD", "us$": "USD", "usd": "USD", "美元": "USD", "美金": "USD",
+        "€": "EUR", "eur": "EUR", "欧元": "EUR",
+        "£": "GBP", "gbp": "GBP", "英镑": "GBP",
+        "¥": "CNY", "￥": "CNY", "rmb": "CNY", "cny": "CNY", "元": "CNY", "人民币": "CNY",
+        "jpy": "JPY", "日元": "JPY",
+        "hk$": "HKD", "hkd": "HKD", "港币": "HKD",
+        "nt$": "TWD", "twd": "TWD", "台币": "TWD", "新台币": "TWD",
+        "₩": "KRW", "krw": "KRW", "韩元": "KRW",
+        "sg$": "SGD", "sgd": "SGD", "新元": "SGD",
+        "ca$": "CAD", "cad": "CAD", "加元": "CAD",
+        "au$": "AUD", "aud": "AUD", "澳元": "AUD",
+        "chf": "CHF",
+      };
+
+      let m = raw.match(/^(HK\$|NT\$|CA\$|AU\$|SG\$|US\$|RMB|CNY|USD|EUR|GBP|JPY|HKD|TWD|KRW|SGD|CAD|AUD|CHF|[\$€£¥￥₩])\s*([0-9][0-9,]*(?:\.[0-9]+)?)$/i);
+      let unitRaw = "", amtStr = "";
+      if (m) {
+        unitRaw = m[1];
+        amtStr = m[2];
+      } else {
+        m = raw.match(/^([0-9][0-9,]*(?:\.[0-9]+)?)\s*(CNY|RMB|USD|EUR|GBP|JPY|HKD|TWD|KRW|SGD|CAD|AUD|CHF|元|人民币|美元|美金|欧元|英镑|日元|港币|台币|新台币|韩元|新元|澳元|加元|[\$€£¥￥₩])$/i);
+        if (!m) {
+          mioclip.showFailure(isZh ? "无法解析货币金额" : "Could not parse currency amount");
+          return;
+        }
+        amtStr = m[1];
+        unitRaw = m[2];
+      }
+
+      const amount = Number(amtStr.replace(/,/g, ""));
+      const from = unitMap[unitRaw.toLowerCase()];
+      if (!from || !Number.isFinite(amount)) {
+        mioclip.showFailure(isZh ? "不支持的货币单位" : "Unsupported currency code");
+        return;
+      }
+
+      let rates = null;
+      let dateStr = "";
+      try {
+        const res = await mioclip.fetch(`${apiBase}/${encodeURIComponent(from)}`, { timeout: 8000 });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.rates) {
+            rates = data.rates;
+            dateStr = data.time_last_update_utc ? String(data.time_last_update_utc).slice(0, 16) : (data.date || "");
+          }
+        }
+      } catch (_) {}
+
+      // Fallback to frankfurter.app if the default endpoint fails
+      if (!rates && apiBase === defaultApi) {
+        try {
+          const res2 = await mioclip.fetch(`https://api.frankfurter.app/latest?from=${encodeURIComponent(from)}`, { timeout: 8000 });
+          if (res2.ok) {
+            const data2 = await res2.json();
+            if (data2 && data2.rates) {
+              rates = data2.rates;
+              rates[from] = 1;
+              dateStr = data2.date || "";
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (!rates) {
+        mioclip.showFailure(isZh ? "汇率接口请求失败，请检查网络" : "Exchange rate request failed");
+        return;
+      }
+
+      const rate = rates[target];
+      if (typeof rate !== "number") {
+        mioclip.showFailure(isZh ? `未找到目标货币 ${target} 的汇率` : `Rate unavailable for ${target}`);
+        return;
+      }
+
+      const fmt = (n, code) => {
+        const d = (code === "JPY" || code === "KRW") ? 0 : 2;
+        const parts = Number(n).toFixed(d).split(".");
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        return parts.join(".");
+      };
+
+      const lines = [`${fmt(amount, from)} ${from} ≈ ${fmt(amount * rate, target)} ${target}`];
+      const extras = ["CNY", "USD", "EUR", "JPY", "HKD"].filter((c) => c !== from && c !== target && typeof rates[c] === "number").slice(0, 3);
+      if (extras.length > 0) {
+        lines.push(extras.map((c) => `${fmt(amount * rates[c], c)} ${c}`).join(" · "));
+      }
+      lines.push(`1 ${from} = ${rate.toFixed(4)} ${target}${dateStr ? ` (${dateStr})` : ""}`);
+      mioclip.showText(lines.join("\n"), { preview: true });

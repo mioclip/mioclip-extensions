@@ -1,0 +1,58 @@
+name:
+  en: JSON Convert (TS / YAML)
+  zh-CN: JSON ↔ YAML / TS 类型
+description:
+  en: Convert selected JSON into TypeScript interfaces or YAML, and convert simple YAML back to formatted JSON — 100% offline.
+  zh-CN: 完全离线将选中的 JSON 转换为 TypeScript 接口定义或 YAML，或将常见 YAML 转回格式化 JSON（支持可折叠子菜单）。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.json-convert
+icon: iconify:lucide:file-code-2
+
+options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
+  - identifier: outputMode
+    label:
+      en: Result Action
+      zh-CN: 结果处理方式
+    type: multiple
+    values: [preview, copy, paste]
+    value labels: ["气泡预览 (可点击粘贴)", "复制到剪贴板", "直接粘贴替换"]
+    default value: preview
+  - identifier: rootName
+    label:
+      en: Root Interface Name (TypeScript)
+      zh-CN: TypeScript 根接口名称
+    type: string
+    default value: Root
+
+submenu option: collapse_menu
+submenu:
+  - identifier: json_to_ts
+    title:
+      en: JSON → TypeScript
+      zh-CN: JSON → TypeScript 接口
+    icon: iconify:lucide:file-type-2
+    requirements: [text]
+    javascript file: to_ts.js
+
+  - identifier: json_to_yaml
+    title:
+      en: JSON → YAML
+      zh-CN: JSON → YAML
+    icon: iconify:lucide:braces
+    requirements: [text]
+    javascript file: to_yaml.js
+
+  - identifier: yaml_to_json
+    title:
+      en: YAML → JSON
+      zh-CN: YAML → JSON
+    icon: iconify:lucide:file-json
+    requirements: [text]
+    javascript file: yaml_to_json.js
