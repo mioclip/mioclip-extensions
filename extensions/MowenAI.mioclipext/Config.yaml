@@ -1,10 +1,10 @@
 name:
-  en: Mowen AI
-  zh-CN: 墨问 AI
+  en: Mowen
+  zh-CN: 墨问
 identifier: com.mioclip.extension.mowen-ai
-version: 1.0.0
+version: 1.0.1
 mioclip version: "0.2.0"
-icon: wand-sparkles
+icon: sparkles
 description:
   en: "A selection AI workspace with editable prompts. Expand, explain, tighten, rewrite, summarize or proofread selected text with any OpenAI-compatible model."
   zh-CN: "可直接编辑预设提示词的划词 AI 工作台。用任意 OpenAI 兼容模型扩写、解释、精简、改写、提炼或校对选中文本。"
@@ -15,8 +15,8 @@ options:
       en: Collapse into one submenu
       zh-CN: 折叠为一个菜单
     description:
-      en: "When enabled, presets are grouped under the Mowen AI menu. Disable to show every enabled preset directly on the toolbar."
-      zh-CN: "开启后预设收进「墨问 AI」菜单；关闭后，每个启用的预设会直接显示在工具条上。"
+      en: "When enabled, presets are grouped under the Mowen icon. Disable to show every enabled preset directly on the toolbar."
+      zh-CN: "开启后预设收进「墨问」图标；关闭后，每个启用的预设会直接显示在工具条上。"
     type: boolean
     default value: true
   - identifier: baseUrl
@@ -138,19 +138,19 @@ submenu:
       const item = mioclip.item || {};
       const preset = typeof item.prompt === "string" ? item.prompt.trim() : "";
       if (!preset) {
-        mioclip.showFailure("这个预设没有提示词，请在「墨问 AI」设置中补充");
+        mioclip.showFailure("这个预设没有提示词，请在「墨问」设置中补充");
         return;
       }
       const options = mioclip.options || {};
       let base = typeof options.baseUrl === "string" ? options.baseUrl.trim().replace(/\/+$/, "") : "";
       if (!/^https?:\/\//i.test(base)) {
-        mioclip.showFailure("接口地址需以 http:// 或 https:// 开头，请检查「墨问 AI」设置");
+        mioclip.showFailure("接口地址需以 http:// 或 https:// 开头，请检查「墨问」设置");
         return;
       }
       const endpoint = /\/chat\/completions(?:\?|$)/i.test(base) ? base : base + "/chat/completions";
       const model = typeof options.model === "string" ? options.model.trim() : "";
       if (!model) {
-        mioclip.showFailure("请先在「墨问 AI」设置中填写模型名称");
+        mioclip.showFailure("请先在「墨问」设置中填写模型名称");
         return;
       }
       const apiKey = typeof options.apiKey === "string" ? options.apiKey.trim() : "";
