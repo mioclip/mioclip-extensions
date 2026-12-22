@@ -1,0 +1,45 @@
+name:
+  en: Lertaro Search
+  zh-CN: Lertaro 搜索
+description:
+  en: Search selected text locally with Lertaro via lertaro:// URL scheme (Windows).
+  zh-CN: 通过 lertaro:// 协议唤起 Lertaro 并直接填入选中文本进行本地搜索（仅 Windows）。
+version: "1.0.0"
+mioclip version: "0.3.0"
+identifier: com.mioclip.extension.lertaro-search
+icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9.5" cy="9.5" r="5.5"/><path d="M13.2 13.8 18 20.5"/><path d="M14 4h7"/><path d="M16.5 8h4"/><path d="M16 12h3"/></svg>'
+platforms: [windows]
+
+options:
+  - identifier: window_mode
+    label:
+      en: Window Mode
+      zh-CN: 唤起窗口
+    description:
+      en: Open Lertaro's floating Quick Search bar or the full search window.
+      zh-CN: 选择唤起 Lertaro 快速搜索窗口，或大尺寸完整搜索主窗口。
+    type: multiple
+    values: ["search", "fullsearch"]
+    value labels: ["快速搜索窗口 / Quick Search", "完整搜索窗口 / Full Search"]
+    default value: "search"
+
+actions:
+  - title:
+      en: Lertaro Search
+      zh-CN: Lertaro 搜索
+    javascript: |
+      const text = (mioclip.input.text || "").replace(/\r?\n/g, " ").trim();
+      if (!text) return;
+
+      const mode = mioclip.options.window_mode === "fullsearch" ? "fullsearch" : "search";
+      const url = `lertaro://${mode}/${encodeURIComponent(text)}`;
+      if (url.length > 32767) {
+        mioclip.showFailure("选中的搜索内容过长，超出 lertaro:// 协议长度限制");
+        return;
+      }
+
+      const ok = mioclip.openUrl(url);
+      if (!ok) {
+        mioclip.showFailure("无法唤起 Lertaro，请确认已安装并至少运行过一次 Lertaro");
+      }
+    requirements: [text]
