@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-156-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-153-brightgreen.svg)]()
 
 专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
 
@@ -14,7 +14,7 @@
 
 ## 🌟 特性亮点
 
-- **🧩 156 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 153 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`VATCalculator`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML`、`KagiTranslate`、`Glosbe` 等高价值扩展。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
@@ -53,7 +53,7 @@
 
 ---
 
-## 📂 扩展目录清单 (156 款，部分精选)
+## 📂 扩展目录清单 (153 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -81,7 +81,6 @@
 | **DuckDuckGo** | `com.mioclip.extension.duckduckgo` | DuckDuckGo 隐私搜索 | - |
 | **BraveSearch** | `com.mioclip.extension.brave-search` | Brave 独立隐私搜索 | - |
 | **KagiSearch** | `com.mioclip.extension.kagi-search` | Kagi 高级无广告搜索 | - |
-| **StartPage** | `com.mioclip.extension.startpage-search` | Startpage 匿名隐私搜索 | - |
 | **YandexSearch** | `com.mioclip.extension.yandex-search` | Yandex 搜索 | - |
 | **GoogleScholar** | `com.mioclip.extension.google-scholar` | Google 学术论文检索 | - |
 | **PubMed** | `com.mioclip.extension.pubmed` | PubMed 生物医药文献 | - |
@@ -178,7 +177,6 @@
 | **Amazon** | `com.mioclip.extension.amazon` | 亚马逊全球商城搜索 | 亚马逊商城站点 (US / 日本 / 英国 / 德国) |
 | **Douban** | `com.mioclip.extension.douban-search` | 豆瓣搜索 | 搜索分类 (电影 / 图书 / 音乐) |
 | **IMDb** | `com.mioclip.extension.imdb` | IMDb 影视演员搜索 | - |
-| **Goodreads** | `com.mioclip.extension.goodreads` | Goodreads 图书与书评搜索 | - |
 | **SpotifySearch** | `com.mioclip.extension.spotify-search` | Spotify 音乐与播客搜索 | - |
 | **CurrencyConvert** | `com.mioclip.extension.currency-convert` | 精准识别金额与币种并在气泡中展示实时汇率换算 | 目标货币（CNY/USD/EUR/JPY 等）、自定义 API 源 |
 
