@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-155-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-156-brightgreen.svg)]()
 
 专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
 
@@ -14,7 +14,7 @@
 
 ## 🌟 特性亮点
 
-- **🧩 155 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 156 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`VATCalculator`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML`、`KagiTranslate`、`Glosbe` 等高价值扩展。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
@@ -53,7 +53,7 @@
 
 ---
 
-## 📂 扩展目录清单 (155 款，部分精选)
+## 📂 扩展目录清单 (156 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -111,6 +111,7 @@
 | **CaseConverter** | `com.mioclip.extension.case-converter` | 大小写与命名风格转换 | 大写, 小写, 词首大写, 驼峰, 下划线, 连字符 |
 | **LinkCleaner** | `com.mioclip.extension.link-cleaner` | 链接参数清洗 | 自动剔除 `utm_*`, `spm`, `ref`, `fbclid` 等追踪参数 |
 | **OpenURLs** | `com.mioclip.extension.open-urls` | 批量打开链接 | 正则提取文本中全部网址并在默认浏览器批量打开 |
+| **OpenPath** | `com.mioclip.extension.open-path` | 自动识别本机文件/目录路径，支持直接打开或定位（v0.4.0+） | 打开目录, 定位文件, 打开文件 |
 | **CopyURLs** | `com.mioclip.extension.copy-urls` | 提取所有网址 | 提取全部 URL 并整理为换行清单存入剪贴板 |
 | **SumNumbers** | `com.mioclip.extension.sum-numbers` | 数字提取与统计 | 自动提取数字并计算总和、均值、项数与极值 |
 | **Slugify** | `com.mioclip.extension.slugify` | URL 别名化 (Slug) | 生成符合 URL 标准的短横线 slug 文本 |

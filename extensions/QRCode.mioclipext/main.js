@@ -320,4 +320,8 @@ a.click();
   <\/script>
 </body>
 </html>`;
-mioclip.openHtml(html);
+if (typeof mioclip.showImage === "function") {
+  mioclip.showImage(svg, { caption: text, width: 220 });
+} else {
+  mioclip.openHtml(html);
+}

@@ -2,7 +2,7 @@ name:
   en: Open GitHub Repo
   zh-CN: 打开 GitHub 仓库
 identifier: com.mioclip.extension.open-github-repo
-version: "1.0.1"
+version: "1.0.2"
 mioclip version: "0.3.0"
 icon: "iconify:simple-icons:github"
 description:
@@ -30,7 +30,7 @@ actions:
       zh-CN: 打开 GitHub 仓库
     icon: "iconify:simple-icons:github"
     requirements: [text]
-    regex: '(?:https?://(?:www\.)?github\.com/|git@github\.com:)?[A-Za-z0-9_.-]+\s*/\s*[A-Za-z0-9_.-]+(?:\.git)?'
+    regex: '^\s*(?:(?:https?://(?:www\.)?github\.com/|git@github\.com:)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?(?:/[^\s]*)?|(?:[A-Za-z]|[0-9][A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9-]*/[A-Za-z0-9_.-]+(?:\.git)?|[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]*[A-Za-z][A-Za-z0-9_.-]*(?:\.git)?)\s*$'
     javascript: |
       const raw = (mioclip.input.text || "").trim();
       const urlMatch = raw.match(/(?:https?:\/\/(?:www\.)?github\.com\/|git@github\.com:)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)/i);
@@ -54,7 +54,7 @@ actions:
       zh-CN: 打开我的同名仓库
     icon: gitBranch
     requirements: [text, option-showMyRepo=1]
-    regex: '(?:https?://(?:www\.)?github\.com/|git@github\.com:)?[A-Za-z0-9_.-]+\s*/\s*[A-Za-z0-9_.-]+(?:\.git)?'
+    regex: '^\s*(?:(?:https?://(?:www\.)?github\.com/|git@github\.com:)[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:\.git)?(?:/[^\s]*)?|(?:[A-Za-z]|[0-9][A-Za-z0-9-]*[A-Za-z])[A-Za-z0-9-]*/[A-Za-z0-9_.-]+(?:\.git)?|[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]*[A-Za-z][A-Za-z0-9_.-]*(?:\.git)?)\s*$'
     javascript: |
       const myUser = String(mioclip.options.username || "").trim();
       if (!myUser) {
@@ -76,7 +76,7 @@ actions:
       zh-CN: 打开 npm 包页面
     icon: package
     requirements: [text]
-    regex: '@[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*(?:(?:\s+|@)v?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?)?'
+    regex: '^\s*@[a-z0-9][a-z0-9._-]*/[a-z0-9][a-z0-9._-]*(?:(?:\s+|@)v?\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?)?\s*$'
     javascript: |
       const raw = (mioclip.input.text || "").trim();
       const m = raw.match(/(@[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*)(?:(?:\s+|@)v?(\d+\.\d+\.\d+(?:-[0-9a-z.-]+)?))?/i);

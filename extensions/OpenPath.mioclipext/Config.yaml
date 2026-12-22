@@ -1,0 +1,53 @@
+name:
+  en: Open Path
+  zh-CN: 打开本地路径
+description:
+  en: Detect existing local file or folder paths (including ~ home directory), reveal in your default file manager, or open files directly.
+  zh-CN: 自动识别本地文件或目录路径（支持 ~ 用户主目录与跨平台），在默认文件管理器中打开/定位，选中文件时额外显示打开文件按钮。
+version: "1.0.0"
+mioclip version: "0.4.0"
+identifier: com.mioclip.extension.open-path
+icon: iconify:lucide:folder-open
+
+actions:
+  - identifier: open-folder
+    title:
+      en: Open Folder
+      zh-CN: 打开目录
+    icon: iconify:lucide:folder-open
+    requirements: [folder]
+    javascript: |
+      const p = (mioclip.input.text || "").trim();
+      if (!p) return;
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+      if (!mioclip.openPath(p, { reveal: true })) {
+        mioclip.showFailure((isZh ? "无法打开目录：" : "Failed to open folder: ") + p);
+      }
+
+  - identifier: reveal-file
+    title:
+      en: Reveal in Folder
+      zh-CN: 定位文件
+    icon: iconify:lucide:folder-search
+    requirements: [file]
+    javascript: |
+      const p = (mioclip.input.text || "").trim();
+      if (!p) return;
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+      if (!mioclip.openPath(p, { reveal: true })) {
+        mioclip.showFailure((isZh ? "无法定位文件：" : "Failed to reveal file: ") + p);
+      }
+
+  - identifier: open-file
+    title:
+      en: Open File
+      zh-CN: 打开文件
+    icon: iconify:lucide:file-symlink
+    requirements: [file]
+    javascript: |
+      const p = (mioclip.input.text || "").trim();
+      if (!p) return;
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+      if (!mioclip.openPath(p)) {
+        mioclip.showFailure((isZh ? "无法打开文件：" : "Failed to open file: ") + p);
+      }

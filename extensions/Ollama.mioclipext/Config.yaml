@@ -2,9 +2,10 @@ name:
   en: Ollama Local AI
   zh-CN: Ollama 本地大模型
 description:
-  en: Process selected text locally using a running Ollama server with zero cloud cost.
-  zh-CN: 通过本地运行的 Ollama 服务处理选中文本，离线可用、零隐私泄露。
-version: "1.0.1"
+  en: Process selected text locally using a running Ollama server with real-time streaming output and zero cloud cost.
+  zh-CN: 通过本地运行的 Ollama 服务处理选中文本，支持实时流式输出，离线可用、零隐私泄露。
+version: "1.1.0"
+mioclip version: "0.4.0"
 identifier: com.mioclip.extension.ollama
 icon: cpu
 options:
@@ -52,28 +53,57 @@ actions:
       const prefix = (mioclip.options.prompt || "").trim();
       const content = prefix ? `${prefix}\n\n${mioclip.input.text}` : mioclip.input.text;
 
-      const resp = await mioclip.fetch(`${endpoint}/api/chat`, {
+      const mode = mioclip.options.outputMode || "show";
+      const useStream = mode === "show";
+      let buf = "";
+      let acc = "";
+      const parseLine = (line) => {
+        const t = line.trim();
+        if (!t) return;
+        try {
+          const obj = JSON.parse(t);
+          const part = obj?.message?.content || obj?.response || "";
+          if (part) {
+            acc += part;
+            mioclip.showText(acc);
+          }
+        } catch (_) {}
+      };
+      const fetchOpts = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           model,
-          stream: false,
+          stream: useStream,
           messages: [{ role: "user", content }],
         }),
         timeout: 60000,
-      });
+      };
+      if (useStream) {
+        fetchOpts.onChunk = (chunk) => {
+          buf += chunk;
+          const lines = buf.split(/\r?\n/);
+          buf = lines.pop() || "";
+          for (const line of lines) parseLine(line);
+        };
+      }
+
+      const resp = await mioclip.fetch(`${endpoint}/api/chat`, fetchOpts);
       if (!resp.ok) {
         const errText = await resp.text();
         mioclip.showFailure(`Ollama 错误 (${resp.status}): ${errText.slice(0, 120)}`);
         return;
       }
-      const data = await resp.json();
-      const reply = (data?.message?.content || data?.response || "").trim();
+      if (useStream && buf.trim()) parseLine(buf);
+      let reply = acc.trim();
+      if (!reply && !useStream) {
+        const data = await resp.json();
+        reply = (data?.message?.content || data?.response || "").trim();
+      }
       if (!reply) {
         mioclip.showFailure("Ollama 未返回有效内容");
         return;
       }
-      const mode = mioclip.options.outputMode || "show";
       if (mode === "paste") {
         mioclip.paste(reply);
       } else if (mode === "copy") {

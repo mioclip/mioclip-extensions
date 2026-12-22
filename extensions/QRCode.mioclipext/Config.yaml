@@ -2,12 +2,12 @@ name:
   en: QR Code Generator
   zh-CN: 二维码生成
 identifier: com.mioclip.extension.qr-code
-version: "1.0.0"
-mioclip version: "0.2.0"
+version: "1.1.0"
+mioclip version: "0.4.0"
 icon: qr-code
 description:
-  en: Generate a crisp SVG QR code completely offline (zero network requests, supports UTF-8 text and URLs up to 213 bytes) and preview it in your browser.
-  zh-CN: 完全离线本地生成高清 SVG 二维码（零联网、支持 UTF-8 中文与链接），通过浏览器打开并可一键下载 SVG。
+  en: Generate a crisp SVG QR code completely offline (zero network requests, supports UTF-8 text and URLs up to 213 bytes) and preview it directly in a native MioClip bubble with one-click image copy.
+  zh-CN: 完全离线本地生成高清 SVG 二维码（零联网、支持 UTF-8 中文与链接），直接在 MioClip 原生气泡中展示并支持一键复制图片。
 
 actions:
   - identifier: generate_qr
