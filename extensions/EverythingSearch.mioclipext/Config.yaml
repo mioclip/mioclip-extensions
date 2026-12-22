@@ -7,6 +7,9 @@ description:
 version: "1.0.0"
 mioclip version: "0.3.0"
 identifier: com.mioclip.extension.everything-search
+author:
+  name: Tgkkez
+  url: https://github.com/Tgkkez
 icon: search
 platforms: [windows]
 

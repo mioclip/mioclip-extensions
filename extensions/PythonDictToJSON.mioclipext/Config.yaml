@@ -2,6 +2,9 @@ name: { en: "Python Dict → JSON", zh-CN: "Python 字典转 JSON" }
 icon: braces
 version: "1.0.0"
 identifier: com.amadeus.extension.py-dict-to-json
+author:
+  name: Wufumina
+  url: https://github.com/Wufumina
 description: { en: "Convert a selected Python dict literal into a JSON string", zh-CN: "把选中的 Python 字典字面量转换为 JSON 字符串" }
 options:
   - identifier: indent
