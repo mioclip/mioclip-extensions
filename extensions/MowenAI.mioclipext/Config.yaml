@@ -1,0 +1,217 @@
+name:
+  en: Mowen
+  zh-CN: 墨问
+identifier: com.mioclip.extension.mowen-ai
+version: 1.0.1
+mioclip version: "0.2.0"
+icon: sparkles
+description:
+  en: "A selection AI workspace with editable prompts. Expand, explain, tighten, rewrite, summarize or proofread selected text with any OpenAI-compatible model."
+  zh-CN: "可直接编辑预设提示词的划词 AI 工作台。用任意 OpenAI 兼容模型扩写、解释、精简、改写、提炼或校对选中文本。"
+
+options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into one submenu
+      zh-CN: 折叠为一个菜单
+    description:
+      en: "When enabled, presets are grouped under the Mowen icon. Disable to show every enabled preset directly on the toolbar."
+      zh-CN: "开启后预设收进「墨问」图标；关闭后，每个启用的预设会直接显示在工具条上。"
+    type: boolean
+    default value: true
+  - identifier: baseUrl
+    label:
+      en: API Base URL
+      zh-CN: 接口地址 Base URL
+    description:
+      en: "OpenAI-compatible base URL, such as https://api.openai.com/v1 or http://127.0.0.1:11434/v1. A full /chat/completions URL is also accepted."
+      zh-CN: "OpenAI 兼容接口地址，例如 https://api.openai.com/v1 或本机 Ollama 的 http://127.0.0.1:11434/v1；也可直接填完整的 /chat/completions 地址。"
+    placeholder:
+      en: https://api.openai.com/v1
+      zh-CN: https://api.openai.com/v1
+    type: string
+    required: true
+    default value: "https://api.openai.com/v1"
+  - identifier: apiKey
+    label:
+      en: API Key
+      zh-CN: API 密钥
+    description:
+      en: "Stored by MioClip as a secret. Leave empty only for a local service that requires no key. The key is sent only to your configured endpoint."
+      zh-CN: "由 MioClip 按机密项保存。仅当本机服务不需要密钥时可留空；密钥只会发送到你配置的接口。"
+    type: secret
+  - identifier: model
+    label:
+      en: Model
+      zh-CN: 模型名称
+    description:
+      en: "Use the exact model ID supported by your endpoint. Changing the endpoint or model requires no code changes."
+      zh-CN: "填写该接口实际支持的模型 ID。更换服务商或模型只需修改这里，不需要改代码。"
+    placeholder:
+      en: gpt-4o-mini
+      zh-CN: gpt-4o-mini
+    type: string
+    required: true
+    default value: gpt-4o-mini
+  - identifier: outputMode
+    label:
+      en: After generation
+      zh-CN: 生成后如何处理
+    description:
+      en: "Preview keeps your document untouched. Paste replaces the current selection; review the result before using it in important documents."
+      zh-CN: "气泡预览不会改原文；直接粘贴会替换当前选中文字。重要文档请先预览核对，尤其是改写或扩写结果。"
+    type: multiple
+    values: [preview, copy, paste]
+    value labels:
+      - 气泡预览（可点击粘贴）
+      - 复制到剪贴板
+      - 直接粘贴替换
+    default value: preview
+  - identifier: prompts
+    label:
+      en: Prompt presets
+      zh-CN: 预设提示词
+    description:
+      en: "Each enabled row becomes an AI action. Edit the instruction or add your own roles. The selected text is sent separately as the user message, so no placeholder is required."
+      zh-CN: "每个启用的条目都会成为一个 AI 动作。可以改写指令、添加自己的角色预设；选中文字会另行作为用户消息发送，提示词里不需要写占位符。"
+    type: list
+    item label:
+      en: Preset
+      zh-CN: 预设
+    fields:
+      - identifier: icon
+        label:
+          en: Icon
+          zh-CN: 图标
+        type: icon
+        fallback field: title
+      - identifier: title
+        label:
+          en: Button label
+          zh-CN: 按钮名称
+        type: string
+        required: true
+      - identifier: prompt
+        label:
+          en: System prompt
+          zh-CN: 系统提示词
+        description:
+          en: "Tell the model what role to play and how to handle the selected text. Do not paste passwords or other secrets here."
+          zh-CN: "告诉模型要扮演什么角色、如何处理选中文字。请勿在这里写入密码或其他机密。"
+        type: string
+        multiline: true
+        required: true
+    default value:
+      - icon: maximize-2
+        title: 扩写
+        prompt: "请将用户选中的文本扩写得更加充分、清晰、有说服力。保留原意、事实、数字和专有名词，不编造新事实；围绕原有观点补充必要的背景、逻辑、细节或例子，删除重复和空话。使用原文语言。只输出改写后的正文，不要解释你的处理过程。"
+      - icon: sparkles
+        title: 通俗解释
+        prompt: "请解释用户选中的文本。先用通俗易懂的语言概括它在说什么，再拆解关键概念、逻辑关系或隐含前提；遇到专业术语时给出简明定义，并在有帮助时举一个贴近实际工作的例子。不要编造背景，不确定时明确说明。使用原文语言。只输出解释。"
+      - icon: minimize-2
+        title: 精简表达
+        prompt: "请精简用户选中的文本。删除重复、空话和低价值修饰，保留关键事实、数字、专有名词、结论和必要的限定条件，使表达紧凑但仍准确、自然。使用原文语言。只输出精简后的正文。"
+      - icon: wand-sparkles
+        title: 正式改写
+        prompt: "请将用户选中的文本改写为正式、专业、得体的书面表达。保持原意和信息完整性，不增加未经支持的事实或承诺；调整语序、语气和用词，使结构清楚、措辞准确。使用原文语言。只输出改写后的正文。"
+      - icon: list
+        title: 要点提炼
+        prompt: "请提炼用户选中文本的关键信息。先给出简短的核心结论，再用清晰的要点列出关键事实、观点、数据、风险或待办；保留重要限定条件，不添加原文没有的信息。使用原文语言，可使用简洁的 Markdown。只输出提炼结果。"
+      - icon: spell-check
+        title: 语法校对
+        prompt: "请校对用户选中的文本，修正错别字、语法、标点、搭配和明显不通顺之处，同时尽量保留作者原意、语气、术语和版式。没有问题时保持原文，不要为了改写而改写。使用原文语言。只输出校对后的文本。"
+
+requirements: [text]
+submenu option: collapse_menu
+submenu:
+  - from option: prompts
+    icon field: icon
+    title field: title
+    requirements: [text]
+    javascript: |
+      const raw = typeof mioclip.input.text === "string" ? mioclip.input.text : "";
+      const text = raw.trim();
+      if (!text) {
+        mioclip.showFailure("请先选中要处理的文字");
+        return;
+      }
+      const item = mioclip.item || {};
+      const preset = typeof item.prompt === "string" ? item.prompt.trim() : "";
+      if (!preset) {
+        mioclip.showFailure("这个预设没有提示词，请在「墨问」设置中补充");
+        return;
+      }
+      const options = mioclip.options || {};
+      let base = typeof options.baseUrl === "string" ? options.baseUrl.trim().replace(/\/+$/, "") : "";
+      if (!/^https?:\/\//i.test(base)) {
+        mioclip.showFailure("接口地址需以 http:// 或 https:// 开头，请检查「墨问」设置");
+        return;
+      }
+      const endpoint = /\/chat\/completions(?:\?|$)/i.test(base) ? base : base + "/chat/completions";
+      const model = typeof options.model === "string" ? options.model.trim() : "";
+      if (!model) {
+        mioclip.showFailure("请先在「墨问」设置中填写模型名称");
+        return;
+      }
+      const apiKey = typeof options.apiKey === "string" ? options.apiKey.trim() : "";
+      const headers = { "Content-Type": "application/json" };
+      if (apiKey) headers.Authorization = "Bearer " + apiKey;
+      let response;
+      try {
+        response = await mioclip.fetch(endpoint, {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify({
+            model: model,
+            messages: [
+              { role: "system", content: preset },
+              { role: "user", content: text }
+            ],
+            stream: false
+          }),
+          timeout: 90000
+        });
+      } catch (error) {
+        const reason = error && error.message ? String(error.message) : String(error);
+        mioclip.showFailure("连接模型失败：" + reason.slice(0, 160));
+        return;
+      }
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (error) {
+        data = null;
+      }
+      if (!response.ok) {
+        let detail = data && data.error && data.error.message ? String(data.error.message) : "请检查接口地址、密钥和模型名称";
+        mioclip.showFailure("模型请求失败（HTTP " + response.status + "）：" + detail.replace(/\s+/g, " ").slice(0, 180));
+        return;
+      }
+      if (!data) {
+        mioclip.showFailure("模型返回的不是有效 JSON，请确认该地址兼容 OpenAI Chat Completions");
+        return;
+      }
+      const choice = data.choices && data.choices[0];
+      let output = choice && choice.message ? choice.message.content : "";
+      if (Array.isArray(output)) {
+        output = output.map(function (part) {
+          if (typeof part === "string") return part;
+          return part && typeof part.text === "string" ? part.text : "";
+        }).join("");
+      }
+      if (typeof output !== "string") output = "";
+      output = output.trim();
+      if (!output) {
+        const reason = choice && choice.finish_reason ? "结束原因：" + choice.finish_reason : "请检查模型是否支持 Chat Completions";
+        mioclip.showFailure("模型没有返回可用文本（" + reason + "）");
+        return;
+      }
+      const mode = options.outputMode || "preview";
+      if (mode === "paste") {
+        mioclip.pasteText(output);
+      } else if (mode === "copy") {
+        mioclip.copyText(output);
+        mioclip.showSuccess("已复制到剪贴板");
+      } else {
+        mioclip.showText(output, { preview: true });
+      }
