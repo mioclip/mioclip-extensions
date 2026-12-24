@@ -37,7 +37,8 @@ mioclip.input.fullText      // (string) Raw un-narrowed complete selection
 mioclip.input.html          // (string) Captured CF_HTML snippet (requires `capture html: true`)
 mioclip.input.markdown      // (string) HTML converted to Markdown incl. GFM tables (requires `capture html: true`)
 mioclip.input.data          // (object) Parsed metadata (URLs, emails, paths)
-mioclip.context             // (object) { appName, appIdentifier, canPaste, canCut, canCopy }
+mioclip.context             // (object) { appName, appIdentifier, process, platform, language, appVersion, extensionDir, dataDir, canPaste, canCut, hasFormatting }
+                            // Note: reading `dataDir` lazily creates `<config>/local/data/<ext_id>/` on disk.
 mioclip.modifiers           // (object) { shift, control, option, command }
 mioclip.actionIdentifier    // (string) Identifier of the active action
 mioclip.process             // (string) Current foreground process name (e.g. "code.exe")
@@ -56,11 +57,13 @@ mioclip.clipboard.read()    // Returns clipboard text
 mioclip.clipboard.write(s)  // Writes clipboard text
 
 // 4. UI Feedback & Offline HTML Preview
-mioclip.showText(msg, opts?) // opts?: { style?: "large", preview?: boolean } — floating bubble, large centered card, or clickable-paste preview
+mioclip.showText(msg, opts?) // v0.5.0+: auto Markdown + scrolling for long output.
+                             // opts?: { style?: "large", preview?: boolean, detach?: boolean, alwaysOnTop?: boolean, pinned?: boolean, showCopy?: boolean, showPin?: boolean }
+                             // (`pinned` implies detach + alwaysOnTop; `alwaysOnTop` implies detach; `showCopy` defaults true; `showPin` defaults false on transient bubbles, true when detached; Close is always shown.)
 mioclip.showSuccess(msg?)    // Shows confirmation capsule
 mioclip.showFailure(msg?)    // Bare call shows red "Failed" pill; with msg shows error bubble
 mioclip.showSettings()       // Opens this extension's settings dialog in the main app
-mioclip.showImage(src, opts?) // v0.4.0+ opts?: { caption?: string, width?: number, height?: number } => boolean
+mioclip.showImage(src, opts?) // v0.4.0+ / v0.5.0: opts?: { caption?, width?, height?, detach?, alwaysOnTop?, pinned?, showCopy?, showPin? } => boolean
                               // Renders native image/SVG bubble with 1-click copy (preserves GIF animation).
                               // Accepts inline <svg>, data:image/... (PNG/JPEG/WebP/GIF), or local file path (<= 4096x4096).
 mioclip.openHtml(html)       // Writes self-contained HTML (<= 512 KB, auto-pruned temp dir) and opens in default browser
@@ -74,7 +77,7 @@ mioclip.sleep(ms)           // (ms: number) => void (synchronous, cooperatively 
 await sleep(ms)             // Global async alias returning Promise<void>
 
 // 6. Subprocess Execution & Detached App Launch
-// opts?: { showWindow?: boolean, hideWindow?: boolean, stdin?: string }
+// opts?: { showWindow?: boolean, hideWindow?: boolean, stdin?: string, cwd?: string }
 // On Windows, console windows are hidden by default and `stdin` is piped as UTF-8.
 const res = mioclip.run("git", ["status", "--short"], { showWindow: false });
 // => { stdout: string, stderr: string, code: number }
@@ -93,12 +96,13 @@ const response = await fetch("https://api.example.com/v1/data", {
     "Authorization": `Bearer ${mioclip.options.apiKey}`
   },
   body: JSON.stringify({ query: mioclip.input.text }),
-  timeout: 10000 // ms (default 10s)
+  timeout: 15000 // ms (default 15s, max 60s)
 });
 const data = await response.json(); // or await response.text()
 // response properties: status (number), statusText (string), ok (boolean)
 
-// Streaming SSE (v0.4.0+): pass `onChunk(chunk)` to `mioclip.fetch` (return `false` to abort early).
+// Streaming SSE (v0.4.0+ / v0.5.0): pass `onChunk(chunk)` to `mioclip.fetch` (return `false` to abort early).
+// `idleTimeout` caps per-chunk silence (default 10000ms, max 45000ms); total wall-clock cap is 180s.
 let sseBuf = "";
 let acc = "";
 await mioclip.fetch(`${baseUrl}/chat/completions`, {
@@ -106,6 +110,7 @@ await mioclip.fetch(`${baseUrl}/chat/completions`, {
   headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
   body: JSON.stringify({ model, stream: true, messages }),
   timeout: 60000,
+  idleTimeout: 10000,
   onChunk: (chunk) => {
     sseBuf += chunk;
     const lines = sseBuf.split(/\r?\n/);
@@ -123,10 +128,21 @@ await mioclip.fetch(`${baseUrl}/chat/completions`, {
   }
 });
 
-// 8. Utilities
-btoa(str)                   // Latin1 -> Base64
-atob(b64)                   // Base64 -> string
-console.log(...args)        // Routed to MioClip tracing log
+// 8. Local Files & Per-Extension KV Storage (v0.4.0+)
+mioclip.fs.exists(path)                  // => boolean (expands ~ and %ENV%/${ENV})
+mioclip.fs.readText(path)                // => string (UTF-8, max 2 MiB)
+mioclip.fs.writeText(path, content)      // Atomic write, creates parents (max 2 MiB)
+mioclip.fs.appendText(path, content)     // Appends UTF-8 text (resulting max 2 MiB)
+
+mioclip.storage.get(key)                 // => any | null (isolated under local/storage/)
+mioclip.storage.set(key, val, { ttl? })  // => true (ttl in seconds; max 256 keys / 256 KiB)
+mioclip.storage.remove(key)              // => boolean
+mioclip.storage.clear()                  // => true
+
+// 9. Utilities & Diagnostic Logging (v0.5.0+)
+btoa(str)                                // Latin1 -> Base64
+atob(b64)                                // Base64 -> string
+console.log(...args)                     // Also info/warn/error/debug -> local/mioclip.log (scope `ext:<id>`, 50 entries / 16 KiB per run)
 ```
 
 #### Dynamic Submenu via JS Module (`module: main.js`)
