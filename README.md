@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-153-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-143-brightgreen.svg)]()
 
 专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
 
@@ -14,8 +14,8 @@
 
 ## 🌟 特性亮点
 
-- **🧩 153 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
-- **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`VATCalculator`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML`、`KagiTranslate`、`Glosbe` 等高价值扩展。
+- **🧩 143 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML` 等高价值扩展。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
   - **分段/单选组 (Choice / Multiple)**：灵活切换翻译站点、目标语言、搜索分类、正则引擎等。
@@ -80,10 +80,8 @@
 | **BingSearch** | `com.mioclip.extension.bing-search` | 微软必应搜索 | - |
 | **DuckDuckGo** | `com.mioclip.extension.duckduckgo` | DuckDuckGo 隐私搜索 | - |
 | **BraveSearch** | `com.mioclip.extension.brave-search` | Brave 独立隐私搜索 | - |
-| **KagiSearch** | `com.mioclip.extension.kagi-search` | Kagi 高级无广告搜索 | - |
 | **YandexSearch** | `com.mioclip.extension.yandex-search` | Yandex 搜索 | - |
 | **GoogleScholar** | `com.mioclip.extension.google-scholar` | Google 学术论文检索 | - |
-| **PubMed** | `com.mioclip.extension.pubmed` | PubMed 生物医药文献 | - |
 | **Arxiv** | `com.mioclip.extension.arxiv-search` | arXiv 计算机/AI/数学预印本文献 | - |
 | **WolframAlpha** | `com.mioclip.extension.wolfram-alpha` | Wolfram|Alpha 计算知识引擎 | - |
 | **Xiaohongshu** | `com.mioclip.extension.xiaohongshu` | 小红书经验与好物搜索 | - |
@@ -119,8 +117,6 @@
 | **SumNumbers** | `com.mioclip.extension.sum-numbers` | 数字提取与统计 | 自动提取数字并计算总和、均值、项数与极值 |
 | **Slugify** | `com.mioclip.extension.slugify` | URL 别名化 (Slug) | 生成符合 URL 标准的短横线 slug 文本 |
 | **CommaList** | `com.mioclip.extension.comma-list` | 逗号列表与换行互转 | 逗号转多行, 多行合并为逗号分隔 |
-| **ShuffleLines** | `com.mioclip.extension.shuffle-lines` | 随机打乱多行 | Fisher-Yates 洗牌算法随机排列多行文本 |
-| **ReverseLines** | `com.mioclip.extension.reverse-lines` | 多行倒序排列 | 文本自底向上颠倒逆序 |
 | **PoorText** | `com.mioclip.extension.poor-text` | 清理 HTML 与空白 | 清除 HTML 标签、解码常见 HTML 实体并压缩多余空白 |
 | **Base64** | `com.mioclip.extension.base64` | Base64 编码与解码 | Base64 编码, Base64 解码 | 选项: URL 安全模式 |
 | **URLEncode** | `com.mioclip.extension.url-encode` | URL 百分号编码与解码 | URL 编码, URL 解码 |
@@ -132,7 +128,6 @@
 | **RemoveSpaces** | `com.mioclip.extension.remove-spaces` | 空格处理 | 压缩连续空格, 消除所有空格 |
 | **FullHalfWidth** | `com.mioclip.extension.full-half-width` | 全角半角转换 | 全角转半角, 半角转全角 |
 | **TimestampConvert** | `com.mioclip.extension.timestamp-converter` | Unix 时间戳转换 | 10位/13位时间戳转日期, 获取当前时间戳 |
-| **ROT13** | `com.mioclip.extension.rot13` | ROT13 密文转换 | 经典字母位移加密/解密 |
 | **ShortenLink** | `com.mioclip.extension.shorten-link` | is.gd 短链接生成 | 将长网址缩短为便携短链 |
 | **MarkdownTools** | `com.mioclip.extension.markdown-tools` | 常用 Markdown 语法与列表格式化 | 粗体 (`**text**`), 行内代码, 代码块, 引用, 无序/有序/任务列表, 清除列表符号 |
 
