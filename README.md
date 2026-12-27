@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-143-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-129-brightgreen.svg)]()
 
 专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
 
@@ -14,7 +14,7 @@
 
 ## 🌟 特性亮点
 
-- **🧩 143 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 129 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML` 等高价值扩展。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
@@ -69,7 +69,6 @@
 | **ManggoTranslate** | `com.mioclip.extension.manggo` | Windows Manggo 翻译命令行联动 | 路径自动检测与浏览, 划词/输入/复制/替换/朗读模式 |
 | **Wikipedia** | `com.mioclip.extension.wikipedia` | 维基百科搜索 | 语言版本 (中文/英文/日文/德文/法文/西班牙文/俄文) |
 | **MDNWebDocs** | `com.mioclip.extension.mdn-web-docs` | MDN Web 开发者文档 | 文档语言 (zh-CN, en-US, ja, fr, es) |
-| **UrbanDictionary** | `com.mioclip.extension.urban-dictionary` | Urban 英语俚语词典 | - |
 
 ### 2. 搜索、学术与社区 (Search, Academic & Community)
 
@@ -88,7 +87,6 @@
 | **TwitterSearch** | `com.mioclip.extension.twitter-search` | X (Twitter) 动态与话题搜索 | - |
 | **RedditSearch** | `com.mioclip.extension.reddit-search` | Reddit 全球社区帖子搜索 | - |
 | **HackerNews** | `com.mioclip.extension.hackernews-search` | Hacker News 深度技术热点检索 | - |
-| **MediumSearch** | `com.mioclip.extension.medium-search` | Medium 博客与技术专栏搜索 | - |
 | **V2EXSearch** | `com.mioclip.extension.v2ex-search` | V2EX 程序员创意社区搜索 | - |
 | **ZhihuSearch** | `com.mioclip.extension.zhihu-search` | 知乎社区搜索 | - |
 | **BilibiliSearch** | `com.mioclip.extension.bilibili-search` | 哔哩哔哩视频搜索 | - |
@@ -116,15 +114,13 @@
 | **CopyURLs** | `com.mioclip.extension.copy-urls` | 提取所有网址 | 提取全部 URL 并整理为换行清单存入剪贴板 |
 | **SumNumbers** | `com.mioclip.extension.sum-numbers` | 数字提取与统计 | 自动提取数字并计算总和、均值、项数与极值 |
 | **Slugify** | `com.mioclip.extension.slugify` | URL 别名化 (Slug) | 生成符合 URL 标准的短横线 slug 文本 |
-| **CommaList** | `com.mioclip.extension.comma-list` | 逗号列表与换行互转 | 逗号转多行, 多行合并为逗号分隔 |
-| **PoorText** | `com.mioclip.extension.poor-text` | 清理 HTML 与空白 | 清除 HTML 标签、解码常见 HTML 实体并压缩多余空白 |
-| **Base64** | `com.mioclip.extension.base64` | Base64 编码与解码 | Base64 编码, Base64 解码 | 选项: URL 安全模式 |
+| **Base64** | `com.mioclip.extension.base64` | Base64 编码与解码（文本 + 图片/SVG 气泡预览，v0.5.0+） | 自动识别文本/图片/SVG, 气泡复制与置顶, URL 安全模式 |
 | **URLEncode** | `com.mioclip.extension.url-encode` | URL 百分号编码与解码 | URL 编码, URL 解码 |
 | **HTMLEncode** | `com.mioclip.extension.html-encode` | HTML 实体转义与反转义 | HTML 转义 (`&lt;`), HTML 反转义 |
 | **JSONFormatter** | `com.mioclip.extension.json-formatter` | JSON 格式化与单行压缩 | 格式化 JSON, 压缩 JSON |
 | **TextStatistics** | `com.mioclip.extension.text-statistics` | 选中文本字数统计 | 统计字符数、词数、行数、字节大小并在提示条展示 |
 | **SortLines** | `com.mioclip.extension.sort-lines` | 多行文本排序与去重 | 升序排序 (A-Z), 降序排序 (Z-A), 唯一去重 (Unique) |
-| **JoinLines** | `com.mioclip.extension.join-lines` | 多行合并为单行 | 合并为单行 | 选项: 分隔符自定义 |
+| **JoinLines** | `com.mioclip.extension.join-lines` | 多行与单行互转（已合并 CommaList） | 合并为单行, 拆分为多行 | 选项: 分隔符自定义, 折叠为子菜单 |
 | **RemoveSpaces** | `com.mioclip.extension.remove-spaces` | 空格处理 | 压缩连续空格, 消除所有空格 |
 | **FullHalfWidth** | `com.mioclip.extension.full-half-width` | 全角半角转换 | 全角转半角, 半角转全角 |
 | **TimestampConvert** | `com.mioclip.extension.timestamp-converter` | Unix 时间戳转换 | 10位/13位时间戳转日期, 获取当前时间戳 |
@@ -141,13 +137,10 @@
 | **HashGenerator** | `com.mioclip.extension.hash-generator` | 哈希值计算 | MD5 计算, SHA256 计算 |
 | **SearchIcons** | `com.mioclip.extension.iconify-search` | Iconify 矢量图标库搜索 | 搜索超过 200,000 个开源矢量图标 |
 | **StackOverflow** | `com.mioclip.extension.stackoverflow` | Stack Overflow 问答搜索 | 检索程序员问答社区 |
-| **DevDocs** | `com.mioclip.extension.devdocs` | DevDocs 聚合 API 文档 | 聚合查询各大语言与库文档 |
 | **NPM** | `com.mioclip.extension.npm-search` | npm 开源包检索 | 检索 JavaScript / TypeScript npm 包 |
 | **PyPI** | `com.mioclip.extension.pypi-search` | PyPI Python 包检索 | 检索 Python 官方包 |
 | **CratesIO** | `com.mioclip.extension.crates-io` | Crates.io Rust 包检索 | 检索 Rust 官方 Crates 库 |
 | **DockerHub** | `com.mioclip.extension.dockerhub` | Docker Hub 镜像搜索 | 检索官方与社区 Docker 容器镜像 |
-| **CanIUse** | `com.mioclip.extension.caniuse` | Can I Use 浏览器兼容性 | 查询 Web API / CSS / HTML 浏览器支持表 |
-| **CyberChef** | `com.mioclip.extension.cyberchef` | CyberChef 数据分析工具 | 快速投递到瑞士军刀进行高级编解码 |
 | **DOIResolver** | `com.mioclip.extension.doi-resolver` | DOI 文献解析 | 在 doi.org 直达学术出版文献 |
 | **PythonDictToJSON** | `com.amadeus.extension.py-dict-to-json` | 把选中的 Python 字典字面量转换为 JSON 字符串（社区贡献：Wufumina） | 缩进（2 空格 / 4 空格 / 紧凑单行）、非 ASCII 转义 |
 | **Barcode** | `com.mioclip.extension.barcode` | 离线生成 Code 128 / EAN-13 SVG 条形码气泡预览（v0.4.0+） | 自动识别 / 制式选择, 显示文字开关 |
@@ -160,11 +153,8 @@
 | 扩展名称 | 标识符 | 描述 | 配置选项 / 包含动作 |
 | :--- | :--- | :--- | :--- |
 | **ObsidianCapture** | `com.mioclip.extension.obsidian-capture` | Obsidian 快速笔记捕获 | 通过 `obsidian://` 协议将划词保存到 Vault 笔记库 |
-| **RaindropBookmark** | `com.mioclip.extension.raindrop-bookmark` | Raindrop.io 云书签保存 | 一键收藏链接至 Raindrop.io |
 | **WaybackMachine** | `com.mioclip.extension.wayback-machine` | 网页时光机历史快照 | 查看历史存档或提交即时快照备份 |
-| **ArchiveToday** | `com.mioclip.extension.archive-today` | Archive.today 网页快照 | 永久归档并绕过阅读限制 |
 | **GoogleMaps** | `com.mioclip.extension.google-maps` | Google 地图搜索 | 检索全球地理位置与路线 |
-| **OpenStreetMap** | `com.mioclip.extension.openstreetmap` | OpenStreetMap 开放地图 | 检索开放街道地图 |
 | **AmapSearch** | `com.mioclip.extension.amap-search` | 高德地图位置搜索 | 检索国内精准地址与商户 |
 | **JD** | `com.mioclip.extension.jd-search` | 京东商品搜索 | - |
 | **Taobao** | `com.mioclip.extension.taobao-search` | 淘宝商品搜索 | - |

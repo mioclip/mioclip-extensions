@@ -2,47 +2,234 @@ name:
   en: Base64
   zh-CN: Base64 编解码
 description:
-  en: Encode or decode Base64 strings with optional URL-safe mode.
-  zh-CN: Base64 快速编码与解码，支持 URL 安全模式开关。
-version: "1.0.2"
+  en: Encode text to Base64 or decode Base64 text and images (PNG/JPEG/GIF/WebP/SVG, including data:image URIs) in a v0.5.0 floating bubble with copy and pin support.
+  zh-CN: Base64 文本编码与解码（支持 UTF-8 中文/Emoji 与 URL 安全模式），自动识别文本与图片（含 data:image URI 及纯 Base64 图片/SVG）并在气泡中预览、复制与置顶。
+version: "2.0.0"
+mioclip version: "0.5.0"
 identifier: com.mioclip.extension.base64
 icon: 'text:B64'
 options:
+  - identifier: collapse_menu
+    label:
+      en: Collapse into Submenu
+      zh-CN: 折叠为子菜单
+    type: boolean
+    default value: true
   - identifier: url_safe
     label:
       en: URL-safe Base64 (- and _)
-      zh: URL 安全模式 (使用 - 与 _)
+      zh-CN: URL 安全模式 (- 与 _)
     type: boolean
     default value: false
 
-actions:
-  - title: Base64 编码
-    identifier: encode
-    javascript: |
-      const str = mioclip.input.text;
-      let b64 = btoa(unescape(encodeURIComponent(str)));
-      if (mioclip.options.url_safe === "1" || mioclip.options.url_safe === true) {
-        b64 = b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      }
-      return b64;
-    requirements: [text]
-    after: paste-result
-
-  - title: Base64 解码
+submenu option: collapse_menu
+submenu:
+  - title:
+      en: Base64 Decode
+      zh-CN: Base64 解码
     identifier: decode
+    icon: iconify:lucide:file-code-2
+    requirements: [text]
+    regex: '(?i)^\s*(?:data:image/(?:png|jpeg|jpg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=_\-\s]+|[A-Za-z0-9+/_-]{4,}(?:\r?\n[A-Za-z0-9+/_-]+)*={0,2})\s*$'
     javascript: |
-      let s = mioclip.input.text.trim();
-      if (mioclip.options.url_safe === "1" || mioclip.options.url_safe === true) {
-        s = s.replace(/-/g, '+').replace(/_/g, '/');
-        while (s.length % 4 !== 0) {
-          s += '=';
+      const raw = (mioclip.input.text || "").trim();
+      const isZh = String(mioclip.context.language || "").toLowerCase().startsWith("zh");
+      if (!raw) return;
+
+      const dataMatch = raw.match(/^(data:image\/([^;]+);base64,)([\s\S]+)$/i);
+      if (dataMatch) {
+        const header = dataMatch[1];
+        const body = dataMatch[3].replace(/\s+/g, "").replace(/-/g, "+").replace(/_/g, "/");
+        let padded = body;
+        while (padded.length % 4 !== 0) padded += "=";
+        const fmt = dataMatch[2].replace("+xml", "").toUpperCase();
+        if (!mioclip.showImage(header + padded, { caption: "Base64 " + fmt, showCopy: true, showPin: true })) {
+          mioclip.showFailure(
+            isZh
+              ? "Base64 图片解码失败或超过 4096×4096"
+              : "Invalid Base64 image or exceeds 4096×4096"
+          );
         }
-      }
-      try {
-        return decodeURIComponent(escape(atob(s)));
-      } catch (e) {
-        mioclip.showFailure("Base64 解码失败：格式不合法");
         return;
       }
+
+      const compact = raw.replace(/\s+/g, "");
+      if (!/^[A-Za-z0-9+/_-]+={0,2}$/.test(compact) || compact.length % 4 === 1) {
+        mioclip.showFailure(isZh ? "Base64 解码失败：格式不合法" : "Base64 decode failed: invalid format");
+        return;
+      }
+      let stdB64 = compact.replace(/-/g, "+").replace(/_/g, "/");
+      while (stdB64.length % 4 !== 0) stdB64 += "=";
+
+      const B64_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+      function decodeBase64Bytes(input) {
+        const clean = input.replace(/=+$/, "");
+        const out = [];
+        for (let i = 0; i < clean.length; i += 4) {
+          const c0 = B64_ALPHA.indexOf(clean[i]);
+          const c1 = B64_ALPHA.indexOf(clean[i + 1]);
+          const c2 = i + 2 < clean.length ? B64_ALPHA.indexOf(clean[i + 2]) : -1;
+          const c3 = i + 3 < clean.length ? B64_ALPHA.indexOf(clean[i + 3]) : -1;
+          if (c0 < 0 || c1 < 0 || (i + 2 < clean.length && c2 < 0) || (i + 3 < clean.length && c3 < 0)) {
+            return null;
+          }
+          out.push((c0 << 2) | (c1 >> 4));
+          if (c2 >= 0) out.push(((c1 & 0x0f) << 4) | (c2 >> 2));
+          if (c3 >= 0) out.push(((c2 & 0x03) << 6) | c3);
+        }
+        return out;
+      }
+
+      function detectImageMime(bytes) {
+        if (bytes.length >= 8 &&
+            bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47 &&
+            bytes[4] === 0x0d && bytes[5] === 0x0a && bytes[6] === 0x1a && bytes[7] === 0x0a) {
+          return { mime: "image/png", label: "PNG" };
+        }
+        if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+          return { mime: "image/jpeg", label: "JPEG" };
+        }
+        if (bytes.length >= 6 &&
+            bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x38) {
+          return { mime: "image/gif", label: "GIF" };
+        }
+        if (bytes.length >= 12 &&
+            bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+            bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) {
+          return { mime: "image/webp", label: "WEBP" };
+        }
+        return null;
+      }
+
+      function decodeUtf8Strict(bytes) {
+        let out = "";
+        let i = 0;
+        while (i < bytes.length) {
+          const b0 = bytes[i++];
+          if (b0 < 0x80) {
+            out += String.fromCharCode(b0);
+          } else if (b0 >= 0xc2 && b0 <= 0xdf) {
+            if (i >= bytes.length) return null;
+            const b1 = bytes[i++];
+            if ((b1 & 0xc0) !== 0x80) return null;
+            out += String.fromCharCode(((b0 & 0x1f) << 6) | (b1 & 0x3f));
+          } else if (b0 >= 0xe0 && b0 <= 0xef) {
+            if (i + 1 >= bytes.length) return null;
+            const b1 = bytes[i++], b2 = bytes[i++];
+            if ((b1 & 0xc0) !== 0x80 || (b2 & 0xc0) !== 0x80) return null;
+            const cp = ((b0 & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f);
+            if (cp < 0x800 || (cp >= 0xd800 && cp <= 0xdfff)) return null;
+            out += String.fromCharCode(cp);
+          } else if (b0 >= 0xf0 && b0 <= 0xf4) {
+            if (i + 2 >= bytes.length) return null;
+            const b1 = bytes[i++], b2 = bytes[i++], b3 = bytes[i++];
+            if ((b1 & 0xc0) !== 0x80 || (b2 & 0xc0) !== 0x80 || (b3 & 0xc0) !== 0x80) return null;
+            const cp = ((b0 & 0x07) << 18) | ((b1 & 0x3f) << 12) | ((b2 & 0x3f) << 6) | (b3 & 0x3f);
+            if (cp < 0x10000 || cp > 0x10ffff) return null;
+            const u = cp - 0x10000;
+            out += String.fromCharCode(0xd800 | (u >> 10), 0xdc00 | (u & 0x3ff));
+          } else {
+            return null;
+          }
+        }
+        return out;
+      }
+
+      const bytes = decodeBase64Bytes(stdB64);
+      if (!bytes) {
+        mioclip.showFailure(isZh ? "Base64 解码失败：格式不合法" : "Base64 decode failed: invalid format");
+        return;
+      }
+
+      const img = detectImageMime(bytes);
+      if (img) {
+        const uri = "data:" + img.mime + ";base64," + stdB64;
+        if (!mioclip.showImage(uri, { caption: "Base64 " + img.label, showCopy: true, showPin: true })) {
+          mioclip.showFailure(
+            isZh
+              ? "Base64 图片解码失败或超过 4096×4096"
+              : "Invalid Base64 image or exceeds 4096×4096"
+          );
+        }
+        return;
+      }
+
+      const text = decodeUtf8Strict(bytes);
+      if (text === null) {
+        mioclip.showFailure(
+          isZh
+            ? "Base64 内容不是有效的 UTF-8 文本或受支持的图片格式"
+            : "Decoded Base64 is neither valid UTF-8 text nor a supported image"
+        );
+        return;
+      }
+
+      const trimmedText = text.trim();
+      if (/^(?:<\?xml[\s\S]*?\?>\s*)?<svg\b[\s\S]*<\/svg>$/i.test(trimmedText)) {
+        if (mioclip.showImage(trimmedText, { caption: "Base64 SVG", showCopy: true, showPin: true })) {
+          return;
+        }
+      }
+
+      mioclip.showText(text, { showCopy: true, showPin: true });
+
+  - title:
+      en: Base64 Encode
+      zh-CN: Base64 编码
+    identifier: encode
+    icon: iconify:lucide:binary
     requirements: [text]
-    after: paste-result
+    javascript: |
+      const str = mioclip.input.text || "";
+      const B64_ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+      function utf8Bytes(s) {
+        const out = [];
+        for (let i = 0; i < s.length; i++) {
+          let c = s.charCodeAt(i);
+          if (c < 0x80) {
+            out.push(c);
+          } else if (c < 0x800) {
+            out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+          } else if (c >= 0xd800 && c <= 0xdbff && i + 1 < s.length) {
+            const c2 = s.charCodeAt(i + 1);
+            if (c2 >= 0xdc00 && c2 <= 0xdfff) {
+              const cp = 0x10000 + ((c - 0xd800) << 10) + (c2 - 0xdc00);
+              out.push(
+                0xf0 | (cp >> 18),
+                0x80 | ((cp >> 12) & 0x3f),
+                0x80 | ((cp >> 6) & 0x3f),
+                0x80 | (cp & 0x3f)
+              );
+              i++;
+            } else {
+              out.push(0xef, 0xbf, 0xbd);
+            }
+          } else if (c >= 0xd800 && c <= 0xdfff) {
+            out.push(0xef, 0xbf, 0xbd);
+          } else {
+            out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+          }
+        }
+        return out;
+      }
+
+      function encodeBase64(bytes) {
+        let out = "";
+        for (let i = 0; i < bytes.length; i += 3) {
+          const b0 = bytes[i];
+          const b1 = i + 1 < bytes.length ? bytes[i + 1] : 0;
+          const b2 = i + 2 < bytes.length ? bytes[i + 2] : 0;
+          out += B64_ALPHA[b0 >> 2];
+          out += B64_ALPHA[((b0 & 0x03) << 4) | (b1 >> 4)];
+          out += i + 1 < bytes.length ? B64_ALPHA[((b1 & 0x0f) << 2) | (b2 >> 6)] : "=";
+          out += i + 2 < bytes.length ? B64_ALPHA[b2 & 0x3f] : "=";
+        }
+        return out;
+      }
+
+      let b64 = encodeBase64(utf8Bytes(str));
+      if (mioclip.options.url_safe === "1" || mioclip.options.url_safe === true) {
+        b64 = b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      mioclip.showText(b64, { showCopy: true, showPin: true });
