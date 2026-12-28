@@ -2,19 +2,19 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows%20%26%20macOS-blue.svg)](https://github.com/mioclip/mioclip)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-129-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-131-brightgreen.svg)]()
 
 专为 **MioClip (Windows & macOS 原生划词与快捷工具条效率中心)** 打造的原生官方扩展库。
 
 ### 💡 设计理念：原生 `.mioclipext` 标准 + 极低迁移成本
 - **原生标准**：本仓库所有扩展均采用 MioClip 原生的 **`.mioclipext`**（包目录）与 **`.mioclipextz`**（单文件安装包）格式。
-- **一致的心智模型与近乎零的迁移成本**：MioClip 扩展的语法结构与 PopClip 保持高度一致（声明式 YAML、输入/输出流、动作管道、参数选项）。开发者或用户可以将 macOS PopClip 上的优秀扩展思路、URL 规则、正则匹配无缝复刻为 Windows `.mioclipext` 原生扩展，且语法天然兼容！
+- **一致的心智模型与近乎零的迁移成本**：MioClip 扩展的语法结构与 PopClip 保持高度一致（声明式 YAML、输入/输出流、动作管道、参数选项）。开发者或用户可以将 macOS PopClip 上的优秀扩展思路、URL 规则、正则匹配无缝复刻为跨平台 `.mioclipext` 原生扩展，且语法天然兼容！
 
 ---
 
 ## 🌟 特性亮点
 
-- **🧩 129 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 131 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **🚀 v0.6.0 UI 扩展与工具条生态**：支持声明式 **声明式 UI 引擎**（19 个原语、原子 `patchUI(ops[])`、`ViewStack`、可缩放窗口）、独立 **Tools Bar** 命令与动态子菜单（`populateCommand`）、自定义设置页（`settings ui: true`）、常驻事件 VM（`onStart`/`onEvent`/`onStop` + `notifyUI`）、跨平台原生文件选择器（`mioclip.dialog.*`）、`appicon:<path>` 应用图标提取与 `labeled:<icon>` 图文并显。
 - **🗂️ 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 等支持可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单。
 - **⚙️ 全功能选项支持 (Options)**：
@@ -25,7 +25,7 @@
   - **动态列表 (List + Icon 兜底)**：Schema 驱动的可增删/排序/独立启停卡片列表，配合 `from option` 展开为工具条按钮并注入 `mioclip.item`。
   - **文件路径 (Path)**：支持 `%ENV%` 展开、自动检测安装路径与原生文件浏览选择。
   - **密钥凭据 (Secret / Password)**：安全存储 API Key、Token。
-- **⚡ Windows 原生执行**：深度集成 PowerShell 7/5.1、系统默认浏览器及 Windows 键盘热键映射。
+- **⚡ Windows & macOS 原生执行**：Windows 集成 PowerShell / 系统托盘与原生快捷键，macOS 集成 `osascript` / POSIX `sh` / `.app` 启动与菜单栏。
 - **🔄 双向语法别名支持**：原生优先使用 `MIOCLIP_*` 与 `{mioclip text}`，同时完全兼容 PopClip 的 `POPCLIP_*` 与 `{popclip text}` 语法。
 - **🤖 官方 AI 开发 Skill**：采用渐进式披露结构（[`skills/mioclip-extension-developer/SKILL.md`](./skills/mioclip-extension-developer/SKILL.md) + `references/`），支持 `npx skills add mioclip/mioclip-extensions` 一键安装到 Cursor、Claude Code、Antigravity 等 AI 工具。
 
@@ -54,7 +54,7 @@
 
 ---
 
-## 📂 扩展目录清单 (129 款，部分精选)
+## 📂 扩展目录清单 (131 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -68,6 +68,8 @@
 | **PotTranslate** | `com.mioclip.extension.pot-desktop` | Pot 跨平台划词翻译联动 | 翻译模式, OCR 模式, 朗读模式 |
 | **STranslate** | `com.mioclip.extension.stranslate` | STranslate 划词翻译联动 | 文本翻译, OCR 识别 |
 | **ManggoTranslate** | `com.mioclip.extension.manggo` | Windows Manggo 翻译命令行联动 | 路径自动检测与浏览, 划词/输入/复制/替换/朗读模式 |
+| **BobTranslate** | `com.mioclip.extension.bob` | macOS Bob 翻译 AppleScript 联动 | 自动识别 App Store / 社区版, 窗口位置选择 |
+| **AppleDictionary** | `com.mioclip.extension.apple-dictionary` | macOS 系统内置词典查词 (`dict://`) | 零依赖开箱即用 |
 | **Wikipedia** | `com.mioclip.extension.wikipedia` | 维基百科搜索 | 语言版本 (中文/英文/日文/德文/法文/西班牙文/俄文) |
 | **MDNWebDocs** | `com.mioclip.extension.mdn-web-docs` | MDN Web 开发者文档 | 文档语言 (zh-CN, en-US, ja, fr, es) |
 
@@ -175,7 +177,7 @@
 在当前仓库根目录下打开 PowerShell，执行：
 
 ```powershell
-# 1. 安装全部 129 款扩展到 MioClip:
+# 1. 安装全部 131 款扩展到 MioClip:
 .\scripts\install.ps1
 
 # 2. 或者只安装指定的扩展:

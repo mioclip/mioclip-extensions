@@ -2,15 +2,16 @@ name:
   en: Open in Browser
   zh-CN: 指定浏览器打开
 identifier: com.mioclip.extension.open-in-browser
-version: "1.0.0"
+version: "1.1.0"
 icon: globe
-platforms: [windows]
+platforms: [windows, macos]
 description:
-  en: Open selected URLs in a specific browser executable (Chrome, Edge, Firefox, Brave, Vivaldi), optionally in private mode.
-  zh-CN: 使用指定浏览器（Chrome / Edge / Firefox / Brave / Vivaldi）打开选中链接，支持无痕模式。
+  en: Open selected URLs in a specific browser (Chrome, Safari, Arc, Edge, Firefox, Brave, Vivaldi), optionally in private mode.
+  zh-CN: 使用指定浏览器（Chrome / Safari / Arc / Edge / Firefox / Brave / Vivaldi）打开选中链接，支持无痕模式。
 
 options:
   - identifier: browserPath
+    platforms: [windows]
     label:
       en: Browser Executable
       zh-CN: 浏览器程序路径
@@ -27,6 +28,22 @@ options:
         - "%ProgramFiles%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
         - "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\Application\\brave.exe"
         - "%LOCALAPPDATA%\\Vivaldi\\Application\\vivaldi.exe"
+  - identifier: macBrowser
+    platforms: [macos]
+    label:
+      en: Browser
+      zh-CN: 浏览器
+    type: multiple
+    values: ["Google Chrome", "Safari", "Arc", "Microsoft Edge", "Firefox", "Brave Browser", "Vivaldi"]
+    default value: "Google Chrome"
+  - identifier: macBrowserPath
+    platforms: [macos]
+    label:
+      en: Custom Browser App (Optional)
+      zh-CN: 自定义浏览器应用路径（可选）
+    type: path
+    filters: ["app"]
+    default value: ""
   - identifier: incognito
     label:
       en: Open in Private / Incognito Window
@@ -42,16 +59,38 @@ actions:
     icon: globe
     requirements: [url]
     javascript: |
+      const targetUrl = (mioclip.input.text || "").trim();
+      if (!targetUrl) return;
+      const priv = mioclip.options.incognito === true || mioclip.options.incognito === "1";
+
+      if (mioclip.context.platform === "macos") {
+        const app = String(mioclip.options.macBrowserPath || "").trim() || String(mioclip.options.macBrowser || "Google Chrome").trim();
+        const lower = app.toLowerCase();
+        let args;
+        if (priv && !lower.includes("safari")) {
+          const flag = lower.includes("edge")
+            ? "--inprivate"
+            : lower.includes("firefox")
+              ? "-private-window"
+              : "--incognito";
+          args = ["-na", app, "--args", flag, targetUrl];
+        } else {
+          args = ["-a", app, targetUrl];
+        }
+        const res = mioclip.spawn("/usr/bin/open", args);
+        if (!res || !res.ok) {
+          mioclip.showFailure(`启动浏览器失败：${res && res.error ? res.error : "未知错误"}`);
+        }
+        return;
+      }
+
       const exe = String(mioclip.options.browserPath || "").trim();
       if (!exe) {
         mioclip.showFailure("请先在扩展设置中选择浏览器程序路径");
         return;
       }
-      const targetUrl = (mioclip.input.text || "").trim();
-      if (!targetUrl) return;
       const lower = exe.toLowerCase();
       const args = [];
-      const priv = mioclip.options.incognito === true || mioclip.options.incognito === "1";
       if (priv) {
         if (lower.includes("msedge")) {
           args.push("--inprivate");

@@ -1,0 +1,16 @@
+name:
+  en: Apple Dictionary
+  zh-CN: macOS 系统词典
+description:
+  en: Look up selected words or phrases instantly in macOS built-in Dictionary app via dict://.
+  zh-CN: 通过系统内置 dict:// 协议直接在 macOS「词典」应用中快速查词。
+version: "1.0.0"
+identifier: com.mioclip.extension.apple-dictionary
+icon: bookOpen
+platforms: [macos]
+actions:
+  - title:
+      en: Dictionary
+      zh-CN: 系统词典
+    requirements: [text]
+    url: "dict://***"

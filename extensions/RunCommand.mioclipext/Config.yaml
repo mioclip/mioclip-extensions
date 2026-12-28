@@ -2,15 +2,16 @@ name:
   en: Run Command
   zh-CN: 终端运行命令
 identifier: com.mioclip.extension.run-command
-version: "1.0.0"
+version: "1.1.0"
 icon: terminal
-platforms: [windows]
+platforms: [windows, macos]
 description:
-  en: Run the selected text as a shell command in Windows Terminal, PowerShell, or Command Prompt.
-  zh-CN: 在 Windows Terminal、PowerShell 或 CMD 中运行选中的命令文本。
+  en: Run the selected text as a shell command in Windows Terminal, PowerShell, CMD, macOS Terminal, or iTerm2.
+  zh-CN: 在 Windows Terminal / PowerShell / CMD 或 macOS 终端 / iTerm2 中运行选中的命令文本。
 
 options:
   - identifier: terminal
+    platforms: [windows]
     label:
       en: Terminal
       zh-CN: 终端程序
@@ -18,6 +19,15 @@ options:
     values: [wt, powershell, cmd]
     value labels: ["Windows Terminal (wt.exe)", "PowerShell", "命令提示符 (CMD)"]
     default value: wt
+  - identifier: macTerminal
+    platforms: [macos]
+    label:
+      en: Terminal App
+      zh-CN: 终端应用
+    type: multiple
+    values: [terminal, iterm]
+    value labels: ["Terminal (系统终端)", "iTerm2"]
+    default value: terminal
   - identifier: keepOpen
     label:
       en: Keep Terminal Open After Exit
@@ -35,8 +45,23 @@ actions:
     javascript: |
       const cmdText = (mioclip.input.text || "").trim();
       if (!cmdText) return;
-      const terminal = String(mioclip.options.terminal || "wt").trim();
       const keep = mioclip.options.keepOpen === true || mioclip.options.keepOpen === "1";
+
+      if (mioclip.context.platform === "macos") {
+        const macTerminal = String(mioclip.options.macTerminal || "terminal").trim();
+        const fullCmd = keep ? cmdText : `${cmdText}; exit`;
+        const script = macTerminal === "iterm"
+          ? 'on run argv\n  tell application "iTerm"\n    activate\n    if (count of windows) = 0 then\n      create window with default profile command (item 1 of argv)\n    else\n      tell current session of current window to write text (item 1 of argv)\n    end if\n  end tell\nend run'
+          : 'on run argv\n  tell application "Terminal"\n    activate\n    do script (item 1 of argv)\n  end tell\nend run';
+        const res = mioclip.run("/usr/bin/osascript", ["-e", script, "--", fullCmd]);
+        if (!res || res.code !== 0) {
+          const msg = res && res.stderr ? res.stderr.trim() : "未知错误";
+          mioclip.showFailure(`启动终端失败：${msg}`);
+        }
+        return;
+      }
+
+      const terminal = String(mioclip.options.terminal || "wt").trim();
       let exe = "wt.exe";
       let args = [];
       if (terminal === "powershell") {
