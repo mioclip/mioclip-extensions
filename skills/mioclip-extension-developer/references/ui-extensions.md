@@ -203,3 +203,41 @@ events: [clipboard.change]
   - `exports.onStop(options, context)` (`500ms` timeout)
 - `events: [timer.minute]` requires **no `entitlements`**, runs only while at least one enabled extension subscribes (0% idle CPU when 0 subscribers), and delivers `{ type: "timer.minute", timestamp, epochSec }` on minute boundaries.
 - Call `mioclip.notifyUI(payload)` inside `onEvent` to live-refresh any open pinned/detached window of the same extension.
+
+---
+
+## 9. Localizing UI Extensions (i18n)
+
+- Read `mioclip.context.language` (lowercased tag synced with MioClip Settings, e.g. `"zh-cn"`, `"zh-tw"`, `"en"`, `"de"`, `"ja"`, or an external pack code).
+- Host-provided UI Engine chrome (confirm dialog `Cancel`/`OK` buttons, default `Select` placeholder, etc.) automatically follows MioClip's active language—extensions only need to localize their own titles, labels, placeholders, empty states, and toasts.
+- Dynamic `exports.actions` `title` objects accept `{ en, "zh-CN", "zh-TW", de, ja }` maps and resolve exact → base prefix → `en` → first available.
+
+```js
+const I18N = {
+  en: { title: "Quick Note", search: "Search notes...", save: "Save", saved: "Saved %{n} note(s)" },
+  "zh-cn": { title: "快捷笔记", search: "搜索笔记…", save: "保存", saved: "已保存 %{n} 条笔记" },
+  "zh-tw": { title: "快捷筆記", search: "搜尋筆記…", save: "儲存", saved: "已儲存 %{n} 則筆記" },
+  de: { title: "Schnellnotiz", search: "Notizen suchen…", save: "Speichern", saved: "%{n} Notiz(en) gespeichert" },
+  ja: { title: "クイックメモ", search: "メモを検索…", save: "保存", saved: "%{n} 件のメモを保存しました" },
+};
+
+function pickDict(lang) {
+  const tag = String(lang || "en").toLowerCase().replace(/_/g, "-");
+  if (I18N[tag]) return I18N[tag];
+  if (tag.startsWith("zh-hant") || tag === "zh-hk" || tag === "zh-mo") return I18N["zh-tw"];
+  const base = tag.split("-")[0];
+  if (base === "zh") return I18N["zh-cn"];
+  return I18N[base] || I18N.en;
+}
+
+function t(key, vars) {
+  const dict = pickDict(mioclip.context.language);
+  let s = dict[key] ?? I18N.en[key] ?? key;
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`%{${k}}`, String(v));
+  return s;
+}
+
+// Pass t(...) into mioclip.showUI(...) and mioclip.toast(...)
+// e.g. mioclip.showUI({ title: t("title"), header: mioclip.ui.input("q", "", { placeholder: t("search") }), ... });
+// e.g. mioclip.toast(t("saved", { n: 1 }));
+```

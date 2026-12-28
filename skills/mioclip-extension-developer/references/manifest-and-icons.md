@@ -61,7 +61,11 @@ MyExtension.mioclipext/
 | `auto unwrap` | `boolean` | `true` | When a submenu matches exactly 1 item, unwraps it into a direct button unless set to `false` |
 
 ### Multilingual Localization (i18n)
-Use language-keyed maps for `name`, `description`, `title`, option `label`/`description`/`placeholder`, and token `label`/`group`. MioClip selects the best match for the user's app/system language and falls back to `en`.
+Use language-keyed maps for `name`, `description`, `title`, `commands[].title`, option `label`/`description`/`placeholder`, token `label`/`group`, and dynamic JS `exports.actions` `title` objects.
+- **Built-in MioClip v0.6.0+ locales**: `en`, `zh-CN`, `zh-TW`, `de`, `ja` (plus user external JSON packs under `<config_dir>/languages/*.json`).
+- **Resolution & fallback order**: exact match → base language prefix (e.g. `zh-TW`/`zh-HK` → `zh-TW` or `zh`, `de-AT` → `de`) → `en` → first available entry.
+- Always include `en` as the canonical fallback key so non-Chinese users never fall back to Chinese text.
+- For localizing strings inside `mioclip.showUI(...)` panels and `onUIAction` callbacks via `mioclip.context.language`, see `references/ui-extensions.md` (§9).
 
 ---
 
