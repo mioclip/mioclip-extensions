@@ -39,13 +39,20 @@ MyExtension.mioclipext/
 | `name` | `string \| object` | Yes | Display name. Supports i18n map: `{ en: "Translate", zh-CN: "翻译" }` |
 | `identifier` | `string` | Recommended | Unique reverse-DNS ID: `com.mioclip.extension.<name>` |
 | `description` | `string \| object` | No | Functional description displayed in Extensions settings |
-| `icon` | `string` | No | Recommended: `iconify:<prefix>:<name>` (v0.3.0+, cached locally). Also supports 90+ built-in Lucide names, inline `<svg>` (`<= 4 KB`, `<= 128` primitives), or `text` / `text:<label>` |
+| `icon` | `string` | No | Supports `labeled:<icon>`, `appicon:<path>` (bars & UI cards), `iconify:<prefix>:<name>`, inline `<svg>` (`<= 4 KiB`, `<= 128` primitives), 125 built-in Lucide names, or `text` / `text:<label>` |
 | `author` | `string \| object` | No | Community contributor attribution on the official Extensions Store: `{ name: "YourName", url: "https://github.com/YourName" }` (or shorthand URL/name string) |
 | `version` | `string \| number` | No | Semantic version string (e.g. `"1.2.0"`) |
-| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (`"0.2.0"` for `submenu` / JS modules / `openHtml` / `capture html`; `"0.3.0"` for `iconify:<prefix>:<name>` online icons or fixed relative `mioclip.sleep()`; `"0.4.0"` for `file`/`folder` requirements, `mioclip.openPath`, `mioclip.showImage`, `mioclip.fs`, `mioclip.storage`, or streaming `fetch` `onChunk`; `"0.5.0"` for Markdown + detach/pin bubble window options, streaming `idleTimeout`, or `console.*` diagnostic log routing). Blocks install/update and flags incompatible synced extensions. (`popclip version` is intentionally ignored.) |
+| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (`"0.2.0"`–`"0.5.0"` for earlier features; `"0.6.0"` for UI Engine v2, `menu`/`progress`, `commands`/`populateCommand`, `settings ui`, `events`/`entitlements`, `dialog.*`, `download`/`downloadAll`, `storage.sync`/`secret`, `appicon:`/`labeled:`, `notifyUI`, `triggerActions`, `clipboard.writeImage`). (`popclip version` is intentionally ignored.) |
 | `platforms` | `list<string>` | No | Target OS filter: `[windows]`, `[macos]`, `[linux]`. Defaults to all |
+| `entitlements` | `list<string>` | No | Required capabilities (e.g. `[clipboard]` when subscribing to `clipboard.change`) |
+| `events` | `list<string>` | No | Background event subscriptions (e.g. `[clipboard.change]`; exports `onStart`/`onEvent`/`onStop`) |
+| `commands` | `list<Command>` | No | Zero-selection **Tools Bar** commands: `{ id, title?, mode?: "panel" \| "silent", icon? }` (exporting `populateCommand` enables dynamic submenus automatically; no YAML `dynamic submenu` key) |
+| `settings ui` | `boolean` | No | Set `true` to render custom Settings UI via `exports.settingsUI` / `exports.onSettingsAction` |
+| `position mode` | `string` | No | Default popup position mode: `"cursor"` / `"remember"` / `"perScreen"` |
+| `lock position mode` | `boolean` | No | Locks `position mode` against user override |
+| `capture html` | `boolean` | No | Captures rich `CF_HTML` content into `mioclip.input.html` / `mioclip.input.markdown` |
 | `options` | `list<Option>` | No | User-configurable controls rendered in Settings (see `options-schema.md`) |
-| `actions` | `list<Action>` | Yes | Array of action objects (or a single root action) |
+| `actions` | `list<Action>` | Conditional | Array of action objects (optional when the extension only exposes `commands`) |
 | `submenu` | `list<Action>` | No | Declares a top-level static submenu inheriting the extension `name`/`icon` (cascading horizontal hover dropdowns up to 4 levels deep; supports `{ separator: true }`) |
 | `submenu option` | `string` | No | Boolean option ID toggling between collapsed submenu (`true`) and flat toolbar buttons (`false`) |
 | `auto unwrap` | `boolean` | `true` | When a submenu matches exactly 1 item, unwraps it into a direct button unless set to `false` |
@@ -59,22 +66,26 @@ Use language-keyed maps for `name`, `description`, `title`, option `label`/`desc
 
 MioClip renders toolbar icons via its native vector canvas, supporting both Iconify online icons (v0.3.0+, cached locally on disk) and fully offline icons:
 
-1. **Iconify Online Icons (`iconify:<prefix>:<name>`, v0.3.0+, Recommended)**:
-   - Use any icon from Iconify (e.g. `iconify:lucide:sparkles`, `iconify:simple-icons:deepl`, `iconify:solar:translate-bold`).
-   - MioClip fetches the SVG on demand with multi-mirror fallback and caches it in `%LOCALAPPDATA%\com.unifan.mioclip\local\icon-cache\`. Older clients fall back offline to the closest built-in icon.
-   - Prefer setting `mioclip version: "0.3.0"` when relying on online Iconify glyphs.
-2. **Inline `<svg>` & Modifiers (Custom brand glyphs)**:
-   - Embed `<svg viewBox="0 0 24 24" ...>...</svg>` directly in `icon` (or prefix with `svg:` / `preserve-color svg:` to keep explicit `#`/`rgb()` brand or swatch colors).
-   - **Local SVG file**: `file:<rel>.svg` (optional `preserve-color ` prefix) resolved safely inside the bundle directory (<= 4 KB, no `..` traversal).
-   - **Geometric text shapes**: `square <text>`, `square filled <text>`, `circle <text>`, `circle filled <text>`, `monospaced <text>`.
-   - **Hard limits**: **<= 4 KB (4096 UTF-8 bytes)** and **<= 128 primitives** (`path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`, `<g>` style inheritance). `<script>` and remote `<image>`/`use` references are stripped.
-   - Prefer `currentColor` for strokes/fills so glyphs adapt automatically to Light and Dark themes.
-3. **Built-in Offline Lucide Library (90+ icons)**:
-   - Canonical names such as `translate`, `search`, `sparkles`, `copy`, `paste`, `scissors`, `link`, `globe`, `mail`, `code`, `terminal`, `braces`, `calculator`, `bookOpen`, `fileText`, `mapPin`, `camera`, `cloud`, `package`, `palette`, `clock`, `clipboard`, etc.
-4. **Plain Text & Short Captions**:
+1. **Labeled Prefix (`labeled:<icon>`, v0.6.0+)**:
+   - Renders Icon + Title side-by-side in floating bar / submenu pills (width clamped up to `168 * scale` DIP).
+   - Composes cleanly with colons inside `iconify:`, `appicon:`, and inline `<svg>`. `DynamicCommandItem.showTitle: true` normalizes to `labeled:`.
+2. **Native App Icons (`appicon:<path>`, v0.6.0+)**:
+   - Extracts native icons asynchronously in the background (256-entry LRU cache): Windows `.lnk`/`.exe` (no shortcut arrow overlay, rejects UNC/remote drives, 32×32 PNG), macOS `.app` bundle (48×48 PNG), Linux `.desktop` / hicolor / pixmaps PNG.
+   - Enabled on Action Bar / Tools Bar and inside UI Engine v2 cards; disabled in the Extensions management list.
+3. **Iconify Online Icons (`iconify:<prefix>:<name>`, v0.3.0+, Recommended)**:
+   - Use any icon from Iconify (e.g. `iconify:lucide:sparkles`, `iconify:simple-icons:deepl`, `iconify:solar:translate-bold`). Supported in bars and UI cards.
+   - MioClip fetches the SVG on demand with multi-mirror fallback and caches it in `local/icon-cache/`.
+4. **Inline `<svg>` & Modifiers (Custom brand glyphs)**:
+   - Embed `<svg viewBox="0 0 24 24" ...>...</svg>` directly in `icon` (or prefix with `svg:` / `preserve-color svg:` to keep explicit brand colors).
+   - **Local SVG file**: `file:<rel>.svg` (<= 4 KiB, no `..` traversal).
+   - **Geometric text shapes**: `square [filled] <1..6 chars>`, `circle [filled] <1..6 chars>`, `monospaced <1..6 chars>`.
+   - **Hard limits**: **<= 4 KiB (4096 UTF-8 bytes)** and **<= 128 primitives** (`path`, `circle`, `ellipse`, `rect`, `line`, `polyline`, `polygon`). Prefer `currentColor` for Light/Dark adaptation.
+5. **Built-in Offline Lucide Library (125 icons)**:
+   - Canonical `camelCase` / `kebab-case` names plus common aliases (`translate`, `search`, `sparkles`, `copy`, `paste`, `scissors`, `link`, `globe`, `rocket`, `folderPlus`, etc.).
+6. **Plain Text & Short Captions**:
    - `text` or `none`: shows the action `title` in the toolbar pill.
-   - `text:<label>` (e.g. `text:AI`, `text:译`): displays a short caption (up to 16 chars).
-5. **4-Level Fallback for `type: icon` inside `type: list`**:
+   - `text:<label>`: displays a short caption (up to 16 chars).
+7. **4-Level Fallback for `type: icon` inside `type: list`**:
    - (1) Explicit icon value on the item (`iconify:<prefix>:<name>`, built-in name, `text:<label>`, or inline `<svg>`)
    - (2) Auto-derived short caption from `fallback field` (if declared and non-empty)
    - (3) First non-empty `string` field on the item (if no `fallback field` is declared)

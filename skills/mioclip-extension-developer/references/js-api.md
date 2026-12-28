@@ -37,8 +37,8 @@ mioclip.input.fullText      // (string) Raw un-narrowed complete selection
 mioclip.input.html          // (string) Captured CF_HTML snippet (requires `capture html: true`)
 mioclip.input.markdown      // (string) HTML converted to Markdown incl. GFM tables (requires `capture html: true`)
 mioclip.input.data          // (object) Parsed metadata (URLs, emails, paths)
-mioclip.context             // (object) { appName, appIdentifier, process, platform, language, appVersion, extensionDir, dataDir, canPaste, canCut, hasFormatting }
-                            // Note: reading `dataDir` lazily creates `<config>/local/data/<ext_id>/` on disk.
+mioclip.context             // (object) { appName, appIdentifier, process, platform, language, appVersion, extensionDir, dataDir, cacheDir, canPaste, canCut, hasFormatting }
+                            // Note: reading `dataDir` / `cacheDir` lazily creates `<config>/local/{data,cache}/<ext_id>/` (200 MiB quota each).
 mioclip.modifiers           // (object) { shift, control, option, command }
 mioclip.actionIdentifier    // (string) Identifier of the active action
 mioclip.process             // (string) Current foreground process name (e.g. "code.exe")
@@ -55,18 +55,35 @@ mioclip.paste(text?)        // (text?: string) => boolean: Uses the source app's
 mioclip.pasteText(text?)    // Alias to mioclip.paste
 mioclip.clipboard.read()    // Returns clipboard text
 mioclip.clipboard.write(s)  // Writes clipboard text
+mioclip.clipboard.writeImage(path) // v0.6.0+: (path: string) => boolean (blocks protected secret paths)
+mioclip.triggerActions(text)       // v0.6.0+: (text: string) => boolean (opens selection action bar on text)
 
-// 4. UI Feedback & Offline HTML Preview
-mioclip.showText(msg, opts?) // v0.5.0+: auto Markdown + scrolling for long output.
-                             // opts?: { style?: "large", preview?: boolean, detach?: boolean, alwaysOnTop?: boolean, pinned?: boolean, showCopy?: boolean, showPin?: boolean }
-                             // (`pinned` implies detach + alwaysOnTop; `alwaysOnTop` implies detach; `showCopy` defaults true; `showPin` defaults false on transient bubbles, true when detached; Close is always shown.)
+// 4. UI Feedback, Declarative UI Engine v2 & Offline HTML Preview
+// Full UI Engine v2 schema (19 primitives, 16 UiOps, ViewStack, Tools Bar commands): see `ui-extensions.md`.
+mioclip.showText(msg, opts?) // v0.5.0+/v0.6.0: auto Markdown + scrolling for long output.
+                             // opts?: { style?: "large", preview?: boolean, window?: { movable?, resizable?, minWidth?, minHeight?, closeOnBlur?, alwaysOnTop?, rememberPosition?, showCopy?, showPin?, showSettings? } }
+                             // (Close `×` is always shown; max 8 concurrent detached/pinned windows.)
 mioclip.showSuccess(msg?)    // Shows confirmation capsule
 mioclip.showFailure(msg?)    // Bare call shows red "Failed" pill; with msg shows error bubble
 mioclip.showSettings()       // Opens this extension's settings dialog in the main app
-mioclip.showImage(src, opts?) // v0.4.0+ / v0.5.0: opts?: { caption?, width?, height?, detach?, alwaysOnTop?, pinned?, showCopy?, showPin? } => boolean
+mioclip.showImage(src, opts?) // v0.4.0+/v0.6.0: opts?: { caption?, width?, height?, window? } => boolean
                               // Renders native image/SVG bubble with 1-click copy (preserves GIF animation).
-                              // Accepts inline <svg>, data:image/... (PNG/JPEG/WebP/GIF), or local file path (<= 4096x4096).
-mioclip.openHtml(html)       // Writes self-contained HTML (<= 512 KB, auto-pruned temp dir) and opens in default browser
+                              // Accepts inline <svg> (<=128 KiB), data:image/... (<=2 MiB), or local file path (<=16 MiB, <=4096x4096).
+mioclip.showUI(doc)          // v0.6.0+: Renders UiDoc with 19 primitives, full BubbleWindowOpts (incl. positionMode/lockPositionMode)
+mioclip.patchUI(idOrOps, patchOrOpts?) // v0.6.0+: Single-node compat OR atomic batch (<=128 UiOps, mode: "atomic"|"bestEffort")
+mioclip.setUIState(value, opts?)       // v0.6.0+: opts?: { merge?: true } (<=256 KiB)
+mioclip.toast(msg, tone?, durationMs?) // v0.6.0+: Non-blocking toast (800..=10000ms, default 1800ms)
+mioclip.pushUI(doc) / mioclip.popUI(doc?) // v0.6.0+: ViewStack (max depth 4); popUI(doc) replaces new top doc
+mioclip.closeUI()            // v0.6.0+: Closes active UI window
+mioclip.notifyUI(payload)    // v0.6.0+: Dispatches `hostNotify` to all open pinned/detached windows of this extension
+mioclip.openHtml(html)       // Writes self-contained HTML (<= 512 KiB, auto-pruned temp dir) and opens in default browser
+
+// 4b. Native Cross-Platform File / Folder Dialogs (v0.6.0+, async Promise)
+// Single-flight guard; pauses script deadline up to 30 min; disabled inside populate / populateCommand.
+// Note: exact API is `mioclip.dialog.*` (NO `pickFile`/`pickFolder`, NO `scanInstalledApps`).
+const file = await mioclip.dialog.openFile({ title?, buttonLabel?, defaultPath?, filters?: ["png"] | [{ name: "Images", extensions: ["png", "jpg"] }], multiple?: false });
+const dir  = await mioclip.dialog.openFolder({ title?, buttonLabel?, defaultPath?, multiple?: false });
+const save = await mioclip.dialog.saveFile({ title?, buttonLabel?, defaultPath?, defaultName?: "export.json", filters? });
 
 // 5. System, Browser & Timing
 mioclip.openUrl(url)        // (url: string) => boolean
@@ -82,7 +99,8 @@ await sleep(ms)             // Global async alias returning Promise<void>
 const res = mioclip.run("git", ["status", "--short"], { showWindow: false });
 // => { stdout: string, stderr: string, code: number }
 
-// Non-blocking detached launch with Windows foreground activation handoff (AllowSetForegroundWindow(ASFW_ANY)).
+// Non-blocking detached launch with Windows foreground activation handoff (AllowSetForegroundWindow(ASFW_ANY))
+// and macOS auto-wrapping `.app` directory bundles with `open -a <app> [--args ...]`.
 // Prefer `spawn` over `run` when triggering desktop GUI apps so QuickJS doesn't wait for exit!
 const proc = mioclip.spawn(mioclip.options.exePath, ["--translate-stdin"], { stdin: mioclip.input.text });
 // => { ok: boolean, pid: number, error: string }
@@ -128,16 +146,26 @@ await mioclip.fetch(`${baseUrl}/chat/completions`, {
   }
 });
 
-// 8. Local Files & Per-Extension KV Storage (v0.4.0+)
-mioclip.fs.exists(path)                  // => boolean (expands ~ and %ENV%/${ENV})
-mioclip.fs.readText(path)                // => string (UTF-8, max 2 MiB)
-mioclip.fs.writeText(path, content)      // Atomic write, creates parents (max 2 MiB)
-mioclip.fs.appendText(path, content)     // Appends UTF-8 text (resulting max 2 MiB)
+// 8. Parallel HTTP, Binary Downloads, Local Files & 3-Tier KV Storage
+// Parallel HTTP threads (sync call, max 16 requests, 2 MiB body cap per request):
+mioclip.fetchAll([{ url, method?, headers?, body?, timeout? }], (idx, res) => { ... });
 
-mioclip.storage.get(key)                 // => any | null (isolated under local/storage/)
-mioclip.storage.set(key, val, { ttl? })  // => true (ttl in seconds; max 256 keys / 256 KiB)
-mioclip.storage.remove(key)              // => boolean
-mioclip.storage.clear()                  // => true
+// Async binary download (Promise, http/https only, max 20 MiB, atomic write, 200 MiB dataDir/cacheDir quota):
+const dl = await mioclip.download(url, mioclip.context.cacheDir + "/a.png", { overwrite: false, maxBytes?, timeout?, headers? });
+// => { ok, status, statusText, path, bytes, contentType, cached }
+mioclip.downloadAll([{ url, path }], (idx, res) => { ... }, { concurrency: 4, overwrite: false }); // max 32 tasks, 1..=8 concurrency
+
+// Filesystem (UTF-8, max 4 MiB per text file, expands ~ and %ENV%/${ENV}, blocks protected secret paths):
+mioclip.fs.exists(path)                  // => boolean
+mioclip.fs.readText(path)                // => string
+mioclip.fs.writeText(path, content)      // Atomic write, creates parents
+mioclip.fs.appendText(path, content)     // Appends UTF-8 text
+mioclip.fs.remove(path)                  // v0.6.0+: strictly confined to active extension's dataDir or cacheDir
+
+// 3-Tier KV Storage (all share: get(key?), set(k, v, opts?) | set(obj, opts?), remove(k), clear(), keys(); max 256 keys / 256 KiB):
+mioclip.storage.get(key?)                // Machine-local (`local/storage/`), supports `{ ttl }` seconds
+mioclip.storage.sync.get(key?)           // v0.6.0+: Cloud-synced (`sync_storage/`), NO TTL
+mioclip.storage.secret.get(key?)         // v0.6.0+: OS-encrypted (`local/secret_storage/`), NO TTL, synced only with `include_secrets`
 
 // 9. Utilities & Diagnostic Logging (v0.5.0+)
 btoa(str)                                // Latin1 -> Base64
@@ -145,7 +173,16 @@ atob(b64)                                // Base64 -> string
 console.log(...args)                     // Also info/warn/error/debug -> local/mioclip.log (scope `ext:<id>`, 50 entries / 16 KiB per run)
 ```
 
-#### Dynamic Submenu via JS Module (`module: main.js`)
+#### JS Module Hooks (`module: main.js`)
+Supports CommonJS (`module.exports` / `exports.*`), `defineExtension(def)`, and lightweight ESM exports:
+- `actions(input, options, context)` — Dynamic selection-bar actions & submenus (`50ms` / `16 MiB` / max `24` items / depth `4`, LRU-cached).
+- `onUIAction(ev, options, context)` — Handles interactive events from `showUI`.
+- `commands` / `onCommand(cmdId, options, context, itemId?)` — Tools Bar command handlers (returning a `UiDoc` auto-calls `showUI`).
+- `populateCommand(cmdId, options, context)` — Tools Bar dynamic submenu items `{ id, title, icon?, showTitle?, separator?, children? }` (`200ms` / `16 MiB`, read-only `storage`/`storage.sync`).
+- `settingsUI(options, context)` / `onSettingsAction(ev, options, context)` — Custom settings modal when `settings ui: true`.
+- `onStart(options, context)` / `onEvent(ev, options, context)` / `onStop(options, context)` — Stateful background event VM (requires manifest `events` + `entitlements`; NOT `onLoad`/`onUnload`).
+
+See [ui-extensions.md](ui-extensions.md) for full schemas and examples.
 Following PopClip's standard API, return an action object with a `submenu` array or function from `exports.actions(input, options)` (or `defineExtension({ actions })`). MioClip populates pure local submenus at popup time (with a 50ms deadline and no network/side effects) so hovering opens the submenu immediately with zero click required:
 
 ```javascript

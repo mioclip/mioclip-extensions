@@ -2,7 +2,7 @@
 
 Options render automatically as native controls in MioClip's Extensions settings dialog. Every option needs a unique `identifier` and `type`.
 
-> **Namespace isolation, clickable links & sync split**: Option storage is strictly isolated per extension at runtime, so common IDs like `action`, `exe_path`, or `port` never collide across extensions. Option `description` supports clickable Markdown `[label](url)` and bare URLs. On disk, `path` stays machine-local (`local/locals.json`, never backed up), `secret` lives in `local/secrets.json` (backed up only when *Include extension secrets* is checked), and all other types sync via `settings.json`.
+> **Namespace isolation, clickable links, sync split & custom Settings UI**: Option storage is strictly isolated per extension at runtime. Option `description` supports clickable Markdown `[label](url)` and bare URLs. On disk, `path` stays machine-local (`local/locals.json`, never backed up); `secret` lives in `local/secrets.json` and runtime `mioclip.storage.secret` lives in `local/secret_storage/` (both OS-encrypted, synced only when *Include extension secrets* is checked); `mioclip.storage.sync` lives in `sync_storage/`; other options sync via `settings.json`. For complex management UIs beyond these 9 types, declare `settings ui: true` and export `settingsUI` / `onSettingsAction` (see [ui-extensions.md](ui-extensions.md)).
 
 ## Quick Reference
 

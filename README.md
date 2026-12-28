@@ -1,10 +1,10 @@
 # MioClip Extensions (官方扩展库)
 
-[![MioClip](https://img.shields.io/badge/MioClip-Windows-blue.svg)](https://github.com/)
+[![MioClip](https://img.shields.io/badge/MioClip-Windows%20%26%20macOS-blue.svg)](https://github.com/mioclip/mioclip)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Extensions](https://img.shields.io/badge/Extensions-129-brightgreen.svg)]()
 
-专为 **MioClip (Windows 平台剪贴板/划词辅助神器)** 打造的原生官方扩展库。
+专为 **MioClip (Windows & macOS 原生划词与快捷工具条效率中心)** 打造的原生官方扩展库。
 
 ### 💡 设计理念：原生 `.mioclipext` 标准 + 极低迁移成本
 - **原生标准**：本仓库所有扩展均采用 MioClip 原生的 **`.mioclipext`**（包目录）与 **`.mioclipextz`**（单文件安装包）格式。
@@ -15,7 +15,8 @@
 ## 🌟 特性亮点
 
 - **🧩 129 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
-- **🗂️ v0.2.0 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 已升级为可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单；新增 `AIRewrite`、`CopyAsMarkdown`、`LargeType`、`RunCommand`、`JSONTailor`、`QRCode`、`LatexToMathML` 等高价值扩展。
+- **🚀 v0.6.0 UI 扩展与工具条生态**：支持声明式 **UI Engine v2**（19 个原语、原子 `patchUI(ops[])`、`ViewStack`、可缩放窗口）、独立 **Tools Bar** 命令与动态子菜单（`populateCommand`）、自定义设置页（`settings ui: true`）、常驻事件 VM（`onStart`/`onEvent`/`onStop` + `notifyUI`）、跨平台原生文件选择器（`mioclip.dialog.*`）、`appicon:<path>` 应用图标提取与 `labeled:<icon>` 图文并显。
+- **🗂️ 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 等支持可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。
   - **分段/单选组 (Choice / Multiple)**：灵活切换翻译站点、目标语言、搜索分类、正则引擎等。
@@ -53,7 +54,7 @@
 
 ---
 
-## 📂 扩展目录清单 (153 款，部分精选)
+## 📂 扩展目录清单 (129 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -174,7 +175,7 @@
 在当前仓库根目录下打开 PowerShell，执行：
 
 ```powershell
-# 1. 安装全部 95+ 个扩展到 MioClip:
+# 1. 安装全部 129 款扩展到 MioClip:
 .\scripts\install.ps1
 
 # 2. 或者只安装指定的扩展:
@@ -239,9 +240,15 @@ actions:
 | :--- | :--- | :--- | :--- |
 | **开关 (Toggle)** | `type: boolean` | `default value: false` | 渲染为开/关 Switch 控件 |
 | **多选组 (Choice)** | `type: multiple` | `values: [a, b]`<br>`value labels: [选项A, 选项B]` | 渲染为分段按钮 Chips 控件 |
-| **文本输入 (Text)** | `type: string` | `multiline: false` (或 `true`) | 渲染为单行或多行文本输入框 |
-| **文件路径 (Path)** | `type: path` (或 `file`) | `filters: [exe]`<br>`detect: { env, app names, executable, candidates }` | 支持 `%ENV%` 展开、自动检测路径及原生浏览选择（默认不限制文件后缀） |
-| **密钥凭据 (Secret)** | `type: secret` | - | 用于 API Key 等敏感信息输入 |
+| **文本输入 (Text)** | `type: string` | `multiline: false` (或 `true`), `tokens: [...]` | 渲染为单行或多行文本输入框（可选变量插入菜单） |
+| **数值步进 (Number)** | `type: number` / `integer` | `min: 1`, `max: 100`, `step: 1`, `unit: ms` | 紧凑步进数值输入框，JS 中传入原生 `number` |
+| **滑动条 (Range)** | `type: range` (或 `slider`) | `min: 0`, `max: 100`, `step: 5`, `unit: "%"` | 滑动条 + 数值框双向联动 |
+| **动态列表 (List)** | `type: list` | `fields: [...]` + `from option` | 可增删改/排序/独立启停卡片列表，支持 `icon` 兜底 |
+| **文件路径 (Path)** | `type: path` (或 `file`) | `filters: [exe]`, `detect: { ... }` | 支持 `%ENV%` 展开、自动检测路径及原生浏览选择 |
+| **密钥凭据 (Secret)** | `type: secret` | - | 系统加密存储（Windows DPAPI / macOS Keychain） |
+| **分组标题 (Heading)** | `type: heading` | - | 非交互式视觉分组标题 |
+
+> 当 9 种标准选项不足以满足复杂交互需求时，可在清单声明 `settings ui: true` 并导出 `settingsUI` / `onSettingsAction`（详见 [`skills/mioclip-extension-developer/references/ui-extensions.md`](./skills/mioclip-extension-developer/references/ui-extensions.md)）。
 
 ---
 

@@ -55,7 +55,7 @@ actions:
         mioclip.showFailure(`API Error ${res.status}`);
         return null;
       }
-      const data = res.json();
+      const data = await res.json();
       return data.choices[0].message.content.trim();
     after: paste-result
 ```
@@ -360,4 +360,219 @@ actions:
       if (!mioclip.showImage(mioclip.input.text, { caption: mioclip.input.text })) {
         mioclip.showFailure("Unsupported image format or > 4096×4096");
       }
+```
+
+---
+
+## Recipe 10: Interactive Declarative UI Panel (`showUI` + `patchUI` + `window.resizable`, v0.6.0+)
+
+**`Config.yaml`:**
+```yaml
+name: { en: "Quick Notes Panel", zh-CN: "快速便签面板" }
+identifier: com.mioclip.extension.quick-notes-demo
+version: "1.0.0"
+mioclip version: "0.6.0"
+icon: iconify:lucide:sticky-note
+actions:
+  - title: { en: "Open Notes", zh-CN: "打开便签" }
+    icon: iconify:lucide:sticky-note
+    module: main.js
+```
+
+**`main.js`:**
+```javascript
+const ui = mioclip.ui;
+
+function buildDoc(items) {
+  return {
+    title: "Quick Notes",
+    icon: "sticky-note",
+    help: "Filter locally with zero JS. Press Enter or click Add.",
+    width: 460,
+    maxHeight: 520,
+    window: { movable: true, resizable: true, minWidth: 380, minHeight: 300, rememberPosition: "notes-demo" },
+    header: ui.row([
+      ui.input("q", "", { placeholder: "Search or type note…", style: { flex: 1 }, on: { submit: { action: "add" } } }),
+      ui.button({ label: "Add", variant: "primary", on: { press: { action: "add" } } })
+    ], { gap: "xs" }),
+    blocks: [
+      ui.scroll(
+        items.map((it) => ui.listItem({
+          id: `note-${it.id}`,
+          title: it.text,
+          copy: it.text,
+          on: { rightClick: { action: "delete", payload: it.id } }
+        })),
+        { id: "list", filterBy: "q", keyboardNav: true, style: { flex: 1 } }
+      )
+    ]
+  };
+}
+
+exports.actions = () => [{
+  title: "Open Notes",
+  code: () => mioclip.showUI(buildDoc(mioclip.storage.sync.get("items") || []))
+}];
+
+exports.onUIAction = (ev) => {
+  const items = mioclip.storage.sync.get("items") || [];
+  if (ev.action === "add") {
+    const text = String((ev.values && ev.values.q) || "").trim();
+    if (!text) return;
+    items.unshift({ id: String(Date.now()), text });
+    mioclip.storage.sync.set("items", items.slice(0, 100));
+    mioclip.patchUI([
+      { op: "prependChildren", id: "list", children: [ui.listItem({ id: `note-${items[0].id}`, title: text, copy: text })] },
+      { op: "toast", message: "Saved", tone: "success" }
+    ]);
+  } else if (ev.action === "delete") {
+    const next = items.filter((it) => it.id !== ev.payload);
+    mioclip.storage.sync.set("items", next);
+    mioclip.patchUI([{ op: "removeNode", id: `note-${ev.payload}` }]);
+  }
+};
+```
+
+---
+
+## Recipe 11: Tools Bar Command + `populateCommand` + `appicon:`/`labeled:` + `dialog` (v0.6.0+)
+
+**`Config.yaml`:**
+```yaml
+name: { en: "Quick Launcher", zh-CN: "快捷启动" }
+identifier: com.mioclip.extension.quick-launcher-demo
+version: "1.0.0"
+mioclip version: "0.6.0"
+icon: rocket
+commands:
+  - id: open
+    title: { en: "Quick Launcher", zh-CN: "快捷启动" }
+    mode: panel
+    icon: rocket
+actions: []
+```
+
+**`main.js`:**
+```javascript
+const ui = mioclip.ui;
+
+exports.populateCommand = (cmdId) => {
+  if (cmdId !== "open") return [];
+  const items = mioclip.storage.get("items") || [];
+  const out = items.map((it) => ({
+    id: it.id,
+    title: it.title,
+    icon: it.kind === "app" ? `appicon:${it.target}` : "folder",
+    showTitle: it.kind === "folder" // normalizes to `labeled:folder`
+  }));
+  out.push({ separator: true });
+  out.push({ id: "__manage__", title: "Manage…", icon: "settings-2" });
+  return out;
+};
+
+exports.commands = {
+  open(options, context, itemId) {
+    if (itemId && itemId !== "__manage__") {
+      const hit = (mioclip.storage.get("items") || []).find((it) => it.id === itemId);
+      if (hit) mioclip.openPath(hit.target);
+      return;
+    }
+    return {
+      title: "Quick Launcher",
+      window: { movable: true, resizable: true, minWidth: 400, minHeight: 300 },
+      blocks: [
+        ui.row([
+          ui.button({ label: "Add App…", variant: "primary", on: { press: { action: "pickApp" } } }),
+          ui.button({ label: "Add Folder…", variant: "secondary", on: { press: { action: "pickFolder" } } })
+        ], { gap: "xs" })
+      ]
+    };
+  }
+};
+
+exports.onUIAction = async (ev) => {
+  const items = mioclip.storage.get("items") || [];
+  if (ev.action === "pickApp") {
+    const target = await mioclip.dialog.openFile({ title: "Select App" });
+    if (target) {
+      items.push({ id: String(Date.now()), kind: "app", title: target.split(/[\\/]/).pop(), target });
+      mioclip.storage.set("items", items);
+      mioclip.toast("App added", "success");
+    }
+  } else if (ev.action === "pickFolder") {
+    const target = await mioclip.dialog.openFolder({ title: "Select Folder" });
+    if (target) {
+      items.push({ id: String(Date.now()), kind: "folder", title: target.split(/[\\/]/).pop(), target });
+      mioclip.storage.set("items", items);
+      mioclip.toast("Folder added", "success");
+    }
+  }
+};
+```
+
+---
+
+## Recipe 12: Custom Settings UI + Background Clipboard Event + `notifyUI` (v0.6.0+)
+
+**`Config.yaml`:**
+```yaml
+name: { en: "Clipboard Watcher", zh-CN: "剪贴板监听" }
+identifier: com.mioclip.extension.clipboard-watcher-demo
+version: "1.0.0"
+mioclip version: "0.6.0"
+icon: clipboard
+entitlements: [clipboard]
+events: [clipboard.change]
+settings ui: true
+commands:
+  - id: open
+    title: History
+    mode: panel
+    icon: clipboard
+```
+
+**`main.js`:**
+```javascript
+const ui = mioclip.ui;
+
+exports.onStart = () => {};
+exports.onEvent = (ev) => {
+  if (ev.type !== "clipboard.change" || ev.kind !== "text") return;
+  const maxItems = Number(mioclip.storage.sync.get("maxItems")) || 50;
+  const list = mioclip.storage.get("history") || [];
+  list.unshift({ id: ev.hash, text: ev.text, ts: ev.timestamp });
+  mioclip.storage.set("history", list.slice(0, maxItems));
+  mioclip.notifyUI({ type: "refresh" });
+};
+exports.onStop = () => {};
+
+exports.settingsUI = () => ({
+  title: "Watcher Settings",
+  blocks: [
+    ui.input("maxItems", String(mioclip.storage.sync.get("maxItems") || 50), { inputType: "integer" }),
+    ui.button({ label: "Save", variant: "primary", on: { press: { action: "save" } } })
+  ]
+});
+
+exports.onSettingsAction = (ev) => {
+  if (ev.action === "save") {
+    mioclip.storage.sync.set("maxItems", Math.max(10, Number(ev.values.maxItems) || 50));
+    mioclip.toast("Saved", "success");
+  }
+};
+
+exports.commands = {
+  open: () => ({
+    title: "History",
+    window: { movable: true, closeOnBlur: false, alwaysOnTop: true },
+    blocks: [ui.col((mioclip.storage.get("history") || []).map((it) => ui.listItem({ title: it.text, copy: it.text })), { id: "hist" })]
+  })
+};
+
+exports.onUIAction = (ev) => {
+  if (ev.event === "hostNotify") {
+    const items = (mioclip.storage.get("history") || []).map((it) => ui.listItem({ title: it.text, copy: it.text }));
+    mioclip.patchUI([{ op: "replaceChildren", id: "hist", children: items }]);
+  }
+};
 ```
