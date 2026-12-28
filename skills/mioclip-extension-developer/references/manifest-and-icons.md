@@ -42,7 +42,7 @@ MyExtension.mioclipext/
 | `icon` | `string` | No | Supports `labeled:<icon>`, `appicon:<path>` (bars & UI cards), `iconify:<prefix>:<name>`, inline `<svg>` (`<= 4 KiB`, `<= 128` primitives), 125 built-in Lucide names, or `text` / `text:<label>` |
 | `author` | `string \| object` | No | Community contributor attribution on the official Extensions Store: `{ name: "YourName", url: "https://github.com/YourName" }` (or shorthand URL/name string) |
 | `version` | `string \| number` | No | Semantic version string (e.g. `"1.2.0"`) |
-| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (`"0.2.0"`–`"0.5.0"` for earlier features; `"0.6.0"` for UI Engine v2, `menu`/`progress`, `commands`/`populateCommand`, `settings ui`, `events`/`entitlements`, `dialog.*`, `download`/`downloadAll`, `storage.sync`/`secret`, `appicon:`/`labeled:`, `notifyUI`, `triggerActions`, `clipboard.writeImage`). (`popclip version` is intentionally ignored.) |
+| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (`"0.2.0"`–`"0.5.0"` for earlier features; `"0.6.0"` for Declarative UI Engine, `menu`/`progress`, `commands`/`populateCommand`, `settings ui`, `events`/`entitlements`, `dialog.*`, `download`/`downloadAll`, `storage.sync`/`secret`, `appicon:`/`labeled:`, `notifyUI`, `triggerActions`, `clipboard.writeImage`). (`popclip version` is intentionally ignored.) |
 | `platforms` | `list<string>` | No | Target OS filter: `[windows]`, `[macos]`, `[linux]`. Defaults to all |
 | `entitlements` | `list<string>` | No | Required capabilities (e.g. `[clipboard]` when subscribing to `clipboard.change`) |
 | `events` | `list<string>` | No | Background event subscriptions (e.g. `[clipboard.change]`; exports `onStart`/`onEvent`/`onStop`) |
@@ -71,7 +71,7 @@ MioClip renders toolbar icons via its native vector canvas, supporting both Icon
    - Composes cleanly with colons inside `iconify:`, `appicon:`, and inline `<svg>`. `DynamicCommandItem.showTitle: true` normalizes to `labeled:`.
 2. **Native App Icons (`appicon:<path>`, v0.6.0+)**:
    - Extracts native icons asynchronously in the background (256-entry LRU cache): Windows `.lnk`/`.exe` (no shortcut arrow overlay, rejects UNC/remote drives, 32×32 PNG), macOS `.app` bundle (48×48 PNG), Linux `.desktop` / hicolor / pixmaps PNG.
-   - Enabled on Action Bar / Tools Bar and inside UI Engine v2 cards; disabled in the Extensions management list.
+   - Enabled on Action Bar / Tools Bar and inside UI Engine cards; disabled in the Extensions management list.
 3. **Iconify Online Icons (`iconify:<prefix>:<name>`, v0.3.0+, Recommended)**:
    - Use any icon from Iconify (e.g. `iconify:lucide:sparkles`, `iconify:simple-icons:deepl`, `iconify:solar:translate-bold`). Supported in bars and UI cards.
    - MioClip fetches the SVG on demand with multi-mirror fallback and caches it in `local/icon-cache/`.

@@ -1,11 +1,11 @@
 ---
 name: mioclip-extension-developer
-description: Expert AI skill for designing, developing, debugging, and packaging MioClip (and PopClip-compatible) text-selection extensions, declarative UI Engine v2 panels, Tools Bar commands, custom settings UI, and background event VMs. Uses progressive disclosure: start here, then load only the needed reference file(s) under references/.
+description: Expert AI skill for designing, developing, debugging, and packaging MioClip (and PopClip-compatible) text-selection extensions, declarative UI Engine panels, Tools Bar commands, custom settings UI, and background event VMs. Uses progressive disclosure: start here, then load only the needed reference file(s) under references/.
 ---
 
 # MioClip Extension Developer
 
-Design, write, debug, and package native **MioClip** extensions (`.mioclipext` / `.mioclipextz` or `# mioclip` YAML snippets) for Windows and macOS. MioClip renders native vector icons (`appicon:<path>`, `labeled:<icon>`, `iconify:<prefix>:<name>`, 125 built-in Lucide icons, inline `<svg>`), runs an embedded **async QuickJS** engine (`async/await` event loop), and provides a pure-Rust **Declarative UI Engine v2**—zero WebView2, zero Node.js.
+Design, write, debug, and package native **MioClip** extensions (`.mioclipext` / `.mioclipextz` or `# mioclip` YAML snippets) for Windows and macOS. MioClip renders native vector icons (`appicon:<path>`, `labeled:<icon>`, `iconify:<prefix>:<name>`, 125 built-in Lucide icons, inline `<svg>`), runs an embedded **async QuickJS** engine (`async/await` event loop), and provides a pure-Rust **Declarative UI Engine**—zero WebView2, zero Node.js.
 
 ## Default Workflow
 
@@ -27,7 +27,10 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 | **Interactive native UI panel / launcher / viewer (v0.6.0+)** | `mioclip.showUI(doc)` + `exports.onUIAction` (19 primitives, atomic `patchUI(ops[])`, `ViewStack`, resizable windows) — read `references/ui-extensions.md` |
 | **Zero-selection Tools Bar command & dynamic submenu (v0.6.0+)** | Manifest `commands:` + `exports.commands` / `onCommand` + optional `exports.populateCommand` (`appicon:` / `labeled:`) |
 | **Custom settings UI beyond 9 option types (v0.6.0+)** | Manifest `settings ui: true` + `exports.settingsUI` + `exports.onSettingsAction` |
-| **Background clipboard listener pushing UI updates (v0.6.0+)** | Manifest `events: [clipboard.change]` + `entitlements: [clipboard]` + `onStart`/`onEvent`/`onStop` + `mioclip.notifyUI(payload)` |
+| **Background clipboard / minute timer listener (v0.6.0+)** | Manifest `events: [clipboard.change]` (`entitlements: [clipboard]`) or `events: [timer.minute]` (no entitlement) + `onStart`/`onEvent`/`onStop` + `mioclip.notifyUI(payload)` |
+| **Hosted view timers (v0.6.0+)** | `UiDoc.timers` / `patchUI([{ op: "setMeta", timers: [...] \| null }])` (max `8`/view, `250ms–1h`, auto-paused on `pushUI`, auto-cancelled on close) |
+| **Cross-platform OS notifications (v0.6.0+)** | `mioclip.notify(titleOrOpts, body?)` (also `popclip.notify`; WinRT Toast / macOS `osascript` / Linux `notify-send`; max 5/5s burst limit) |
+| **Clipboard image, Base64 FS & disk upload (v0.6.0+)** | `mioclip.clipboard.readImage()`, `mioclip.fs.readBase64`/`writeBase64` (`<= 8 MiB`), `await mioclip.fetch(url, { bodyFile \| multipart })` (`<= 20 MiB`) |
 | **Native file / folder / save picker (v0.6.0+)** | `await mioclip.dialog.openFile/openFolder/saveFile(opts?)` (NOT `pickFile`/`pickFolder`; NO `scanInstalledApps`) |
 | Native image / SVG or Markdown bubble | `mioclip.showImage(src, { caption?, width?, height?, window? })` / `mioclip.showText(md, { preview?, window? })` |
 | Open or reveal local file / directory | `requirements: [path|file|folder]` + `mioclip.openPath(p, { reveal? })` |
@@ -57,7 +60,7 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 - **Icons**: Supports `labeled:<icon>` (Icon + Title pill on Action/Tools Bar), `appicon:<path>` (cross-platform native app icon on bars & UI cards; disabled in Extensions list), `iconify:<prefix>:<name>` (cached in `local/icon-cache/`), 125 built-in Lucide names, inline `<svg>` (`<= 4 KiB`, `<= 128` primitives, prefer `currentColor`), PopClip modifiers (`preserve-color`, `svg:`, `file:<rel>.svg`, `square`/`circle`/`monospaced`), and `text:<label>`.
 - **External app launchers (`spawn` / `openUrl`)**: Omit `after: show-result` and `stay visible: true`; report errors via `mioclip.showFailure(...)`.
 - **Regex anchoring**: `regex` performs substring matching by default. Anchor with `^...$` when the whole selection must match.
-- **Version gating (`mioclip version`)**: `"0.2.0"` (`submenu`, JS modules, `openHtml`, `capture html`), `"0.3.0"` (`iconify:`, relative `sleep`), `"0.4.0"` (`file`/`folder`, `openPath`, `showImage`, `fs`, `storage`, `onChunk`), `"0.5.0"` (Markdown/window bubbles, `idleTimeout`, `console.*` diagnostic log), `"0.6.0"` (`showUI` v2, `menu`/`progress`, `commands`/`populateCommand`, `settings ui`, `events`/`entitlements`, `dialog.*`, `download`/`downloadAll`, `storage.sync`/`secret`, `appicon:`/`labeled:`, `notifyUI`, `triggerActions`, `clipboard.writeImage`).
+- **Version gating (`mioclip version`)**: `"0.2.0"` (`submenu`, JS modules, `openHtml`, `capture html`), `"0.3.0"` (`iconify:`, relative `sleep`), `"0.4.0"` (`file`/`folder`, `openPath`, `showImage`, `fs`, `storage`, `onChunk`), `"0.5.0"` (Markdown/window bubbles, `idleTimeout`, `console.*` diagnostic log), `"0.6.0"` (`showUI`, `UiDoc.timers`, `menu`/`progress`, `commands`/`populateCommand`, `settings ui`, `events`/`timer.minute`/`entitlements`, `dialog.*`, `download`/`downloadAll`, `storage.sync`/`secret`, `appicon:`/`labeled:`, `notify`, `notifyUI`, `triggerActions`, `clipboard.readImage`/`writeImage`, `fs.readBase64`/`writeBase64`, `fetch({ bodyFile | multipart })`).
 - **Always validate** local repo extensions with `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validate.ps1`.
 
 ## Minimal Quickstart Snippet
@@ -79,7 +82,7 @@ Load **only** the file(s) relevant to the current task:
 
 | Reference | When to read |
 | :--- | :--- |
-| [references/ui-extensions.md](references/ui-extensions.md) | **UI Engine v2 (19 primitives)**, `UiDoc`/`window`, atomic `patchUI` (16 ops), `ViewStack`, Tools Bar `commands`/`populateCommand`, `settings ui`, event VMs & `notifyUI` |
+| [references/ui-extensions.md](references/ui-extensions.md) | **Declarative UI Engine (19 primitives)**, `UiDoc`/`window`, atomic `patchUI` (16 ops), `ViewStack`, Tools Bar `commands`/`populateCommand`, `settings ui`, event VMs & `notifyUI` |
 | [references/manifest-and-icons.md](references/manifest-and-icons.md) | Package layout, `Config.yaml` fields, i18n, 6 icon modes (`labeled:`, `appicon:`, `iconify:`, SVG, 125 built-ins), `requirements`, `regex`, `after` |
 | [references/options-schema.md](references/options-schema.md) | Declaring any of the 9 option types, `from option`, storage split & `settings ui: true` escape hatch |
 | [references/js-api.md](references/js-api.md) | URL placeholders, async QuickJS APIs (`fetch`/`fetchAll`/`download`/`dialog`/`fs`/`storage`/`clipboard`/`spawn`/`run`), module hooks, `key combo`, `shell script` |

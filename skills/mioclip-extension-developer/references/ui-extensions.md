@@ -1,6 +1,6 @@
 # UI Extensions, Tools Bar Commands & Event VMs (v0.6.0+)
 
-MioClip **v0.6.0** introduces **Declarative UI Engine v2**, an independent **Tools Bar** for zero-selection extension commands, **Custom Settings UI**, and **stateful background event VMs**. Build native, resizable, keyboard-navigable desktop panels using pure JSON (or `mioclip.ui.*` builders) and lightweight QuickJS modules—zero Electron, zero WebView2, zero Node.js build step.
+MioClip **v0.6.0** introduces **Declarative UI Engine**, an independent **Tools Bar** for zero-selection extension commands, **Custom Settings UI**, and **stateful background event VMs**. Build native, resizable, keyboard-navigable desktop panels using pure JSON (or `mioclip.ui.*` builders) and lightweight QuickJS modules—zero Electron, zero WebView2, zero Node.js build step.
 
 Always declare `mioclip version: "0.6.0"` in `Config.yaml` when using these features.
 
@@ -34,6 +34,7 @@ interface UiDoc {
   styles?: Record<string, NodeStyle>;
   actions?: Record<string, UiActionSpec>;
   shortcuts?: Record<string, string | UiActionSpec>; // "escape" is reserved for pop/close
+  timers?: Array<{ id: string; intervalMs: number; action?: string; payload?: any; enabled?: boolean }>; // <=8/view, 250..=3600000ms, payload<=16KiB; auto-paused on pushUI & cancelled on close
   state?: any;               // Arbitrary JSON state (<= 256 KiB), returned in ev.state
   header?: UiNode;           // Pinned above body scroll
   blocks: UiNode[];          // Scrollable body
@@ -122,8 +123,8 @@ Colors accept semantic tokens (`primary`/`accent`, `muted`, `danger`/`error`, `s
 Received by `exports.onUIAction(ev, options, context)` (or `mioclip.input.uiEvent` in non-module scripts):
 ```json
 {
-  "event": "press | rightClick | change | toggle | submit | blur | reorder | shortcut | hostNotify",
-  "component": "button | listItem | select | toggle | input | group | tabs | image | row | col | scroll | menu | host",
+  "event": "press | rightClick | change | toggle | submit | blur | reorder | shortcut | timer | hostNotify",
+  "component": "button | listItem | select | toggle | input | group | tabs | image | row | col | scroll | menu | timer | host",
   "id": "node-id",
   "action": "customAction",
   "payload": {},
@@ -139,9 +140,10 @@ Received by `exports.onUIAction(ev, options, context)` (or `mioclip.input.uiEven
 
 ## 5. Atomic `patchUI(ops[])`, `ViewStack` & Helpers
 
+- `UiEventPayload.event === "timer"` delivers `payload: { tick, timestamp, data }` with per-timer `timer:<id>` `latest-wins` coalescing to prevent slow-callback pileups.
 - **Atomic batch** (`<=128` ops, `mode: "atomic" | "bestEffort"`): `mioclip.patchUI(ops, opts?)`
   - **16 `UiOp` variants** (`op` tag):
-    `patchNode`, `appendChildren`, `prependChildren`, `insertChildren`, `removeNode`, `replaceNode`, `replaceChildren`, `setState`, `setMeta`, `toast`, `focus`, `scrollTo`, `pushView`, `popView`, `popAndReplace`, `close`.
+    `patchNode`, `appendChildren`, `prependChildren`, `insertChildren`, `removeNode`, `replaceNode`, `replaceChildren`, `setState`, `setMeta` (supports `title`, `source`, `copyText`, `timers`; pass `null` to clear), `toast`, `focus`, `scrollTo`, `pushView`, `popView`, `popAndReplace`, `close`.
   - **`NodePropsPatch`** (`*` accepts `null` to clear): `title`, `status*`, `collapsed`, `text`, `appendText`, `label*`, `variant*`, `disabled`, `src`, `style*`, `value*`, `checked`, `hidden`, `options`, `items`, `subtitle*`, `trailing*`, `selected`, `tone*`, `searchText*`.
   - **Single-node compat**: `mioclip.patchUI(id, patch)` accepts `NodePropsPatch` plus at most one structural key (`children`, `appendChildren`, `prependChildren`, `insertAt: { index, children }`, `remove: true`, `replace`).
 - **Helpers**:
@@ -182,7 +184,7 @@ mioclip version: "0.6.0"
 settings ui: true
 ```
 - Export `settingsUI(options, context) => UiDoc | void` and `onSettingsAction(ev, options, context)` (falls back to `onUIAction` if omitted).
-- Renders directly inside the extension Settings modal using UI Engine v2.
+- Renders directly inside the extension Settings modal using the Declarative UI Engine.
 
 ---
 
@@ -199,4 +201,5 @@ events: [clipboard.change]
     - Text payload: `{ type: "clipboard.change", kind: "text", text, hash, charCount, sourceApp, timestamp }`
     - Image payload: `{ type: "clipboard.change", kind: "image", imagePath, thumbPath?, width, height, hash, sourceApp, timestamp }` (saved under `<dataDir>/clipboard/`)
   - `exports.onStop(options, context)` (`500ms` timeout)
+- `events: [timer.minute]` requires **no `entitlements`**, runs only while at least one enabled extension subscribes (0% idle CPU when 0 subscribers), and delivers `{ type: "timer.minute", timestamp, epochSec }` on minute boundaries.
 - Call `mioclip.notifyUI(payload)` inside `onEvent` to live-refresh any open pinned/detached window of the same extension.

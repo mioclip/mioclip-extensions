@@ -15,7 +15,7 @@
 ## 🌟 特性亮点
 
 - **🧩 129 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
-- **🚀 v0.6.0 UI 扩展与工具条生态**：支持声明式 **UI Engine v2**（19 个原语、原子 `patchUI(ops[])`、`ViewStack`、可缩放窗口）、独立 **Tools Bar** 命令与动态子菜单（`populateCommand`）、自定义设置页（`settings ui: true`）、常驻事件 VM（`onStart`/`onEvent`/`onStop` + `notifyUI`）、跨平台原生文件选择器（`mioclip.dialog.*`）、`appicon:<path>` 应用图标提取与 `labeled:<icon>` 图文并显。
+- **🚀 v0.6.0 UI 扩展与工具条生态**：支持声明式 **声明式 UI 引擎**（19 个原语、原子 `patchUI(ops[])`、`ViewStack`、可缩放窗口）、独立 **Tools Bar** 命令与动态子菜单（`populateCommand`）、自定义设置页（`settings ui: true`）、常驻事件 VM（`onStart`/`onEvent`/`onStop` + `notifyUI`）、跨平台原生文件选择器（`mioclip.dialog.*`）、`appicon:<path>` 应用图标提取与 `labeled:<icon>` 图文并显。
 - **🗂️ 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 等支持可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单。
 - **⚙️ 全功能选项支持 (Options)**：
   - **开关 (Toggle / Boolean)**：一键启用或禁用特定功能。

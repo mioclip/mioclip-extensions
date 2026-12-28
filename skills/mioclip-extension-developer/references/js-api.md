@@ -56,10 +56,11 @@ mioclip.pasteText(text?)    // Alias to mioclip.paste
 mioclip.clipboard.read()    // Returns clipboard text
 mioclip.clipboard.write(s)  // Writes clipboard text
 mioclip.clipboard.writeImage(path) // v0.6.0+: (path: string) => boolean (blocks protected secret paths)
-mioclip.triggerActions(text)       // v0.6.0+: (text: string) => boolean (opens selection action bar on text)
+mioclip.clipboard.readImage()       // v0.6.0+: () => { path, width, height, bytes } | null (deduped PNG in <cacheDir>/clipboard/)
+mioclip.triggerActions(text)        // v0.6.0+: (text: string) => boolean (opens selection action bar on text)
 
-// 4. UI Feedback, Declarative UI Engine v2 & Offline HTML Preview
-// Full UI Engine v2 schema (19 primitives, 16 UiOps, ViewStack, Tools Bar commands): see `ui-extensions.md`.
+// 4. UI Feedback, Declarative UI Engine & Offline HTML Preview
+// Full UI Engine schema (19 primitives, 16 UiOps, ViewStack, Tools Bar commands): see `ui-extensions.md`.
 mioclip.showText(msg, opts?) // v0.5.0+/v0.6.0: auto Markdown + scrolling for long output.
                              // opts?: { style?: "large", preview?: boolean, window?: { movable?, resizable?, minWidth?, minHeight?, closeOnBlur?, alwaysOnTop?, rememberPosition?, showCopy?, showPin?, showSettings? } }
                              // (Close `×` is always shown; max 8 concurrent detached/pinned windows.)
@@ -90,6 +91,7 @@ mioclip.openUrl(url)        // (url: string) => boolean
 mioclip.openPath(path, opts?) // v0.4.0+ opts?: { reveal?: boolean } => boolean
                               // Opens file with default OS app; { reveal: true } opens folder or highlights file in Explorer/Finder.
 mioclip.pressKey(combo)     // (combo: string) => boolean (e.g. "ctrl shift f")
+mioclip.notify(titleOrOpts, body?) // v0.6.0+: ({ title, body } | title, body?) => boolean (alias popclip.notify; non-blocking; max 5/5s; title<=128, body<=512; WinRT Toast / osascript / notify-send)
 mioclip.sleep(ms)           // (ms: number) => void (synchronous, cooperatively cancellable; relative to call time fixed in v0.3.0+)
 await sleep(ms)             // Global async alias returning Promise<void>
 
@@ -146,6 +148,23 @@ await mioclip.fetch(`${baseUrl}/chat/completions`, {
   }
 });
 
+// Disk-streamed uploads (v0.6.0+, max 20 MiB, blocks protected secret paths, zero large JS buffers):
+const img = mioclip.clipboard.readImage();
+if (img) {
+  await mioclip.fetch("https://api.example.com/upload", {
+    method: "POST",
+    multipart: [
+      { name: "source", value: "mioclip" },
+      { name: "file", filePath: img.path, filename: "clip.png", contentType: "image/png" }
+    ]
+  });
+  await mioclip.fetch("https://api.example.com/raw", {
+    method: "POST",
+    headers: { "Content-Type": "image/png" },
+    bodyFile: img.path
+  });
+}
+
 // 8. Parallel HTTP, Binary Downloads, Local Files & 3-Tier KV Storage
 // Parallel HTTP threads (sync call, max 16 requests, 2 MiB body cap per request):
 mioclip.fetchAll([{ url, method?, headers?, body?, timeout? }], (idx, res) => { ... });
@@ -155,11 +174,13 @@ const dl = await mioclip.download(url, mioclip.context.cacheDir + "/a.png", { ov
 // => { ok, status, statusText, path, bytes, contentType, cached }
 mioclip.downloadAll([{ url, path }], (idx, res) => { ... }, { concurrency: 4, overwrite: false }); // max 32 tasks, 1..=8 concurrency
 
-// Filesystem (UTF-8, max 4 MiB per text file, expands ~ and %ENV%/${ENV}, blocks protected secret paths):
+// Filesystem (UTF-8 text <= 4 MiB, Base64 binary <= 8 MiB, expands ~ and %ENV%/${ENV}, blocks protected secret paths):
 mioclip.fs.exists(path)                  // => boolean
 mioclip.fs.readText(path)                // => string
 mioclip.fs.writeText(path, content)      // Atomic write, creates parents
 mioclip.fs.appendText(path, content)     // Appends UTF-8 text
+mioclip.fs.readBase64(path)              // v0.6.0+: => string (<= 8 MiB)
+mioclip.fs.writeBase64(path, b64)        // v0.6.0+: => number bytes (strips optional data:*;base64, prefix & whitespace; atomic; 200 MiB quota)
 mioclip.fs.remove(path)                  // v0.6.0+: strictly confined to active extension's dataDir or cacheDir
 
 // 3-Tier KV Storage (all share: get(key?), set(k, v, opts?) | set(obj, opts?), remove(k), clear(), keys(); max 256 keys / 256 KiB):
@@ -180,7 +201,7 @@ Supports CommonJS (`module.exports` / `exports.*`), `defineExtension(def)`, and 
 - `commands` / `onCommand(cmdId, options, context, itemId?)` — Tools Bar command handlers (returning a `UiDoc` auto-calls `showUI`).
 - `populateCommand(cmdId, options, context)` — Tools Bar dynamic submenu items `{ id, title, icon?, showTitle?, separator?, children? }` (`200ms` / `16 MiB`, read-only `storage`/`storage.sync`).
 - `settingsUI(options, context)` / `onSettingsAction(ev, options, context)` — Custom settings modal when `settings ui: true`.
-- `onStart(options, context)` / `onEvent(ev, options, context)` / `onStop(options, context)` — Stateful background event VM (requires manifest `events` + `entitlements`; NOT `onLoad`/`onUnload`).
+- `onStart(options, context)` / `onEvent(ev, options, context)` / `onStop(options, context)` — Stateful background event VM (`events: [clipboard.change]` requires `entitlements: [clipboard]`; `events: [timer.minute]` requires no entitlement and dispatches `{ type: "timer.minute", timestamp, epochSec }` with 0% idle CPU when 0 subscribers; NOT `onLoad`/`onUnload`).
 
 See [ui-extensions.md](ui-extensions.md) for full schemas and examples.
 Following PopClip's standard API, return an action object with a `submenu` array or function from `exports.actions(input, options)` (or `defineExtension({ actions })`). MioClip populates pure local submenus at popup time (with a 50ms deadline and no network/side effects) so hovering opens the submenu immediately with zero click required:
