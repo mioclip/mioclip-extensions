@@ -28,7 +28,10 @@ MyExtension.mioclipext/
 ```
 
 - **Packaging**: Zip the `MyExtension.mioclipext` folder and rename the archive to `.mioclipextz` for 1-click installation.
-- **Storage Location (Windows)**: `%LOCALAPPDATA%\com.unifan.mioclip\extensions\`
+- **Storage Location**:
+  - **Windows**: `%LOCALAPPDATA%\com.unifan.mioclip\extensions\`
+  - **macOS**: `~/Library/Application Support/com.unifan.mioclip/extensions/`
+  - **Linux**: `~/.local/share/com.unifan.mioclip/extensions/`
 
 ---
 

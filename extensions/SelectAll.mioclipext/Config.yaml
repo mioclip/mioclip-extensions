@@ -2,9 +2,9 @@ name:
   en: Select All
   zh-CN: 全选
 description:
-  en: Quickly select all content in the current editor or document using Ctrl+A.
-  zh-CN: 一键全选当前输入框或文档中的所有文本。
-version: "1.0.0"
+  en: Quickly select all content in the current editor or document using Ctrl+A / ⌘A.
+  zh-CN: 一键全选当前输入框或文档中的所有文本（Ctrl+A / ⌘A）。
+version: "1.0.1"
 identifier: com.mioclip.extension.select-all
 icon: checkSquare
 actions:
@@ -12,6 +12,6 @@ actions:
       en: Select All
       zh-CN: 全选
     identifier: select_all
-    key combo: ctrl a
+    key combo: primary a
     stay visible: true
     requirements: [text]

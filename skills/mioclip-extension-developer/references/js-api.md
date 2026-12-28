@@ -41,7 +41,7 @@ mioclip.context             // (object) { appName, appIdentifier, process, platf
                             // Note: reading `dataDir` / `cacheDir` lazily creates `<config>/local/{data,cache}/<ext_id>/` (200 MiB quota each).
 mioclip.modifiers           // (object) { shift, control, option, command }
 mioclip.actionIdentifier    // (string) Identifier of the active action
-mioclip.process             // (string) Current foreground process name (e.g. "code.exe")
+mioclip.process             // (string) Active foreground process (Windows e.g. "code.exe"; macOS lowercased app name e.g. "code"). Use `mioclip.context.appIdentifier` for macOS Bundle ID.
 
 // 2. Options & Dynamic List Item
 mioclip.options.<id>        // (string|boolean|number) User configured options (`list` is a JSON array string)
@@ -51,7 +51,7 @@ mioclip.item                // (object|null) For `from option` actions, the clic
 mioclip.copy(text)          // (text: string) => boolean
 mioclip.copyText(text)      // Alias to mioclip.copy
 mioclip.readClipboard()     // () => string: Current plain text from clipboard
-mioclip.paste(text?)        // (text?: string) => boolean: Uses the source app's rule-configured paste shortcut (after openUrl/spawn to another app, prefer copyText + pressKey("ctrl v"))
+mioclip.paste(text?)        // (text?: string) => boolean: Uses the source app's rule-configured paste shortcut (after openUrl/spawn to another app, prefer copyText + pressKey("primary v"))
 mioclip.pasteText(text?)    // Alias to mioclip.paste
 mioclip.clipboard.read()    // Returns clipboard text
 mioclip.clipboard.write(s)  // Writes clipboard text
@@ -90,7 +90,7 @@ const save = await mioclip.dialog.saveFile({ title?, buttonLabel?, defaultPath?,
 mioclip.openUrl(url)        // (url: string) => boolean
 mioclip.openPath(path, opts?) // v0.4.0+ opts?: { reveal?: boolean } => boolean
                               // Opens file with default OS app; { reveal: true } opens folder or highlights file in Explorer/Finder.
-mioclip.pressKey(combo)     // (combo: string) => boolean (e.g. "ctrl shift f")
+mioclip.pressKey(combo)     // (combo: string) => boolean (prefer `primary`/`mod`, e.g. "primary shift f")
 mioclip.notify(titleOrOpts, body?) // v0.6.0+: ({ title, body } | title, body?) => boolean (alias popclip.notify; non-blocking; max 5/5s; title<=128, body<=512; WinRT Toast / osascript / notify-send)
 mioclip.sleep(ms)           // (ms: number) => void (synchronous, cooperatively cancellable; relative to call time fixed in v0.3.0+)
 await sleep(ms)             // Global async alias returning Promise<void>
@@ -228,21 +228,26 @@ exports.actions = function (input, options) {
 
 ## 3. Key Combo Action (`key combo` / `key combos`)
 
-- **Modifiers**: `ctrl`, `alt`, `shift`, `super` (Windows key)
+- **Modifiers**:
+  - `primary`, `mod`, `command`, `cmd` (**recommended for cross-platform**): maps to `⌘ Command` on macOS and `Ctrl` on Windows/Linux.
+  - `ctrl`, `control`: literal Control (`⌃ Control` on macOS, `Ctrl` on Windows/Linux).
+  - `alt`, `option`, `opt`: `⌥ Option` on macOS, `Alt` on Windows/Linux.
+  - `shift`: Shift.
+  - `win`, `super`, `meta`: `⌘ Command` on macOS, Windows/Super key on Windows/Linux.
 - **Keys**: `a`-`z`, `0`-`9`, `f1`-`f12`, `enter`, `esc`, `tab`, `space`, `backspace`, `delete`, `up`, `down`, `left`, `right`, `home`, `end`, `pageup`, `pagedown`
 
 ```yaml
 actions:
   - title: Format Document
     icon: code
-    key combo: shift alt f
+    key combo: primary shift f
 ```
 
 ---
 
 ## 4. Shell Script Action (`shell script`)
 
-Runs PowerShell (Windows) or POSIX shell scripts. Use only when JavaScript/URL cannot access required OS APIs.
+Runs PowerShell (Windows) or POSIX `/bin/sh` scripts (macOS/Linux). Use only when JavaScript/URL cannot access required OS APIs.
 
 - **Injected Env Vars**:
   - `MIOCLIP_TEXT` / `POPCLIP_TEXT`
@@ -256,5 +261,10 @@ actions:
     platforms: [windows]
     shell script: |
       Get-Date -Format "yyyy-MM-dd HH:mm:ss"
+    after: paste-result
+  - title: POSIX Timestamp
+    platforms: [macos, linux]
+    shell script: |
+      date "+%Y-%m-%d %H:%M:%S"
     after: paste-result
 ```

@@ -15,7 +15,7 @@ Options render automatically as native controls in MioClip's Extensions settings
 | `number` / `integer` | Compact `[ − \| value \| + ]` stepper with optional `unit` | `number` |
 | `range` (`slider`) | Slider + editable compact inspector input with optional `unit` | `number` |
 | `list` | Reorderable item cards with add/remove & per-item `enabled` toggle | JSON array `string` (expanded via `from option` -> native object in `mioclip.item`) |
-| `path` (`file`) | Path input + native browse button + Windows `detect` | `string` |
+| `path` (`file`) | Path input + native browse button + cross-platform env/`~` expansion (plus Windows `detect`) | `string` |
 | `heading` | Non-interactive visual section separator | — |
 
 ---
@@ -117,7 +117,9 @@ options:
         content: "收到，谢谢！"
 
   # 8. File / Executable Path Picker (`path` / `file`)
-  # Supports %ENV% expansion, optional `filters` ("All Files (*.*)" is always selectable), and Windows `detect` order:
+  # Supports ~ / $HOME / %ENV% expansion and optional `filters` ("All Files (*.*)" is always selectable).
+  # On macOS, paths may point to `/Applications/MyTool.app` (`mioclip.spawn` auto-wraps `.app` via `open -a`).
+  # On Windows, `detect` runs in this order:
   - identifier: exePath
     label: { en: "Tool Executable", zh-CN: "程序可执行文件路径" }
     type: path

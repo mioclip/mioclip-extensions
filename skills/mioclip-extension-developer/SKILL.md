@@ -18,8 +18,8 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 | :--- | :--- |
 | Web search / browser / URI scheme | `url` action (`***` or `{mioclip text}`) |
 | Text transform, HTTP API, CLI, dynamic list | `javascript` action (async QuickJS) |
-| Standard shortcut | `key combo` |
-| Windows-only .NET / OS fallback | `shell script` (last resort) |
+| Standard shortcut | `key combo` (use `primary` / `mod` for cross-platform `Ctrl` on Win/Linux and `⌘` on macOS) |
+| OS-specific PowerShell / POSIX `sh` fallback | `shell script` (last resort) |
 | Launch external desktop GUI app | `mioclip.spawn(exe, args, { stdin? })` (macOS auto-wraps `.app` with `open -a`) |
 | Capture CLI stdout/stderr | `mioclip.run(cmd, args, { showWindow?, stdin?, cwd? })` (`4 MiB`/pipe cap) |
 | User-editable dynamic toolbar items (snippets) | `type: list` + `from option` + `mioclip.item` |
@@ -58,6 +58,7 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
   - Dynamic Tools Bar submenus activate automatically when exporting `populateCommand` (NO `dynamic submenu` key in YAML; `showTitle: true` normalizes to `labeled:`).
   - No `scanInstalledApps` API exists in `mioclip-exec`.
 - **Icons**: Supports `labeled:<icon>` (Icon + Title pill on Action/Tools Bar), `appicon:<path>` (cross-platform native app icon on bars & UI cards; disabled in Extensions list), `iconify:<prefix>:<name>` (cached in `local/icon-cache/`), 125 built-in Lucide names, inline `<svg>` (`<= 4 KiB`, `<= 128` primitives, prefer `currentColor`), PopClip modifiers (`preserve-color`, `svg:`, `file:<rel>.svg`, `square`/`circle`/`monospaced`), and `text:<label>`.
+- **Cross-platform shortcuts (`key combo` & `mioclip.pressKey`)**: Always use `primary` or `mod` (e.g. `primary a`, `pressKey("primary v")`) instead of hardcoded `ctrl` for standard editing/app shortcuts so macOS sends `⌘ Command` while Windows/Linux send `Ctrl`.
 - **External app launchers (`spawn` / `openUrl`)**: Omit `after: show-result` and `stay visible: true`; report errors via `mioclip.showFailure(...)`.
 - **Regex anchoring**: `regex` performs substring matching by default. Anchor with `^...$` when the whole selection must match.
 - **Version gating (`mioclip version`)**: `"0.2.0"` (`submenu`, JS modules, `openHtml`, `capture html`), `"0.3.0"` (`iconify:`, relative `sleep`), `"0.4.0"` (`file`/`folder`, `openPath`, `showImage`, `fs`, `storage`, `onChunk`), `"0.5.0"` (Markdown/window bubbles, `idleTimeout`, `console.*` diagnostic log), `"0.6.0"` (`showUI`, `UiDoc.timers`, `menu`/`progress`, `commands`/`populateCommand`, `settings ui`, `events`/`timer.minute`/`entitlements`, `dialog.*`, `download`/`downloadAll`, `storage.sync`/`secret`, `appicon:`/`labeled:`, `notify`, `notifyUI`, `triggerActions`, `clipboard.readImage`/`writeImage`, `fs.readBase64`/`writeBase64`, `fetch({ bodyFile | multipart })`).

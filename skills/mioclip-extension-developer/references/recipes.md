@@ -185,6 +185,8 @@ actions:
       }
 ```
 
+> **Cross-platform / macOS tip**: Declare `platforms: [windows, macos]` and branch on `mioclip.context.platform === "macos"` (or let users pick `/Applications/MyTool.app` via `mioclip.dialog.openFile`). `mioclip.spawn("/Applications/MyTool.app", ["--text", mioclip.input.text])` automatically wraps `.app` bundles with `open -a <app> --args ...`.
+
 ---
 
 ## Recipe 6: Dynamic List + Variable Token Picker (`type: list` + `type: icon` + `tokens` + `from option` + `mioclip.item`)
