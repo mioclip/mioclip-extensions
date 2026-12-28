@@ -1,0 +1,42 @@
+name:
+  en: Clipboard History
+  zh-CN: 剪贴板历史
+identifier: com.mioclip.extension.clipboard-history
+version: "1.0.0"
+mioclip version: "0.6.0"
+icon: clipboard
+positionMode: cursor
+commands:
+  - id: open
+    title:
+      zh-CN: 打开剪贴板历史
+      en: Open Clipboard History
+    mode: panel
+requirements:
+  - paste
+entitlements:
+  - clipboard
+events:
+  - clipboard.change
+options:
+  - identifier: maxItems
+    label:
+      en: Max unpinned items
+      zh-CN: 最多保留非收藏条数
+    type: multiple
+    values:
+      - "50"
+      - "100"
+      - "200"
+      - "500"
+    default value: "100"
+  - identifier: saveImages
+    label:
+      en: Save copied images
+      zh-CN: 保存复制的图片
+    type: boolean
+    default value: true
+module: main.js
+description:
+  en: Local persistent clipboard history with text & image support, instant search, favorites tab, one-click paste, and action-bar handoff.
+  zh-CN: 本地持久化剪贴板历史，支持文字与图片、实时搜索、独立收藏页签、一键粘贴与调用划词动作条；关机重启不丢失。

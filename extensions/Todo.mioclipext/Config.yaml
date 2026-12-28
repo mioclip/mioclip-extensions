@@ -1,0 +1,18 @@
+name:
+  en: Todo List
+  zh-CN: 待办事项
+identifier: com.mioclip.extension.todo
+version: "1.0.0"
+mioclip version: "0.6.0"
+icon: check-square
+positionMode: cursor
+commands:
+  - id: open
+    title:
+      zh-CN: 打开待办清单
+      en: Open Todo List
+    mode: panel
+module: main.js
+description:
+  en: "Lightweight cloud-synced todo board: add selected text as a task or open anytime via shortcut."
+  zh-CN: "轻量跨设备同步待办清单：划词一键加入待办，也可通过快捷键随时打开待办面板，支持筛选、星标置顶与完成清理。"

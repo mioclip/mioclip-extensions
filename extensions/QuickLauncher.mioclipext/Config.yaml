@@ -1,0 +1,20 @@
+name:
+  zh-CN: 快捷启动
+  en: Quick Launcher
+identifier: com.mioclip.extension.quick-launcher
+version: "1.0.0"
+mioclip version: "0.6.0"
+icon: rocket
+positionMode: cursor
+settingsUI: true
+commands:
+  - id: launch
+    title:
+      zh-CN: 快捷启动
+      en: Quick Launcher
+    mode: panel
+    icon: rocket
+module: main.js
+description:
+  zh-CN: "工具条快捷启动器：自由添加常用应用、文件夹与网址，支持分组折叠成动态子菜单，一键秒开。"
+  en: "Quick launcher for the Tools Bar: add apps, folders, and websites with submenu groups for one-click launching."
