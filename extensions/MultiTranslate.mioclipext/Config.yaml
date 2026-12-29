@@ -2,12 +2,14 @@ name:
   en: Multi-Engine Translate
   zh-CN: 多引擎划词翻译
 identifier: com.mioclip.extension.multi-translate
-version: "1.0.0"
+version: "1.0.1"
 mioclip version: "0.6.0"
 icon: "iconify:solar:translate-bold"
 settingsUI: true
 entitlements:
   - network
+provides:
+  - translate.text
 module: main.js
 description:
   en: Multi-engine translation card supporting Microsoft, Google, Bilibili (Index-Translate), DeepL, DeepLX, and Youdao Dictionary with custom engine toggles, display ordering, and a unified custom settings UI.

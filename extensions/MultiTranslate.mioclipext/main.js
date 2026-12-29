@@ -1554,6 +1554,28 @@ function handleSettingsEvent(ev, defaultMode) {
   return false;
 }
 
+function extractPlainTextFromResult(parsed) {
+  if (!parsed || parsed.status !== "ok" || !Array.isArray(parsed.children)) return "";
+  for (var i = parsed.children.length - 1; i >= 0; i--) {
+    var node = parsed.children[i];
+    if (node && node.type === "row" && Array.isArray(node.children)) {
+      for (var j = 0; j < node.children.length; j++) {
+        var btn = node.children[j];
+        if (btn && typeof btn.copy === "string" && btn.copy.trim()) {
+          return btn.copy.trim();
+        }
+      }
+    }
+  }
+  for (var k = 0; k < parsed.children.length; k++) {
+    var c = parsed.children[k];
+    if (c && c.type === "text" && typeof c.text === "string" && c.text.trim()) {
+      return c.text.trim();
+    }
+  }
+  return "";
+}
+
 exports.actions = function () {
   return [
     {
@@ -1570,6 +1592,56 @@ exports.actions = function () {
       }
     }
   ];
+};
+
+exports.services = {
+  "translate.text": function (payload, _options, context) {
+    var text = payload && typeof payload === "object" ? String(payload.text || "") : String(payload || "");
+    text = text.trim();
+    if (!text) return null;
+    var prefs = loadPrefs();
+    var from = payload && payload.from ? String(payload.from) : "auto";
+    var prefTo = payload && payload.to ? String(payload.to) : prefs.defaultTarget;
+    var to = resolveTargetLang(text, from, prefTo, true);
+    if (context && context.serviceMode === "call") {
+      var secrets = loadSecrets();
+      var activeEngines = getEnabledEngines(prefs);
+      var reqs = [];
+      var reqIds = [];
+      var results = {};
+      for (var i = 0; i < activeEngines.length; i++) {
+        var id = activeEngines[i];
+        var built = buildEngineRequest(id, text, from, to, prefs, secrets);
+        if (!built || built.unconfigured) continue;
+        reqIds.push(id);
+        reqs.push(built);
+      }
+      if (!reqs.length) {
+        return { text: "", engine: null, from: from, to: to, results: {} };
+      }
+      mioclip.fetchAll(reqs, function (idx, res) {
+        var eid = reqIds[idx];
+        if (!eid) return;
+        var parsed = parseEngineResponse(eid, text, res);
+        var plain = extractPlainTextFromResult(parsed);
+        if (plain) {
+          results[eid] = plain;
+        }
+      });
+      var firstText = "";
+      var firstEngine = null;
+      for (var r = 0; r < reqIds.length; r++) {
+        var rid = reqIds[r];
+        if (results[rid]) {
+          firstText = results[rid];
+          firstEngine = rid;
+          break;
+        }
+      }
+      return { text: firstText, engine: firstEngine, from: from, to: to, results: results };
+    }
+    translateAndShow(text, from, to);
+  }
 };
 
 exports.settingsUI = function () {

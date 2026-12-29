@@ -4,7 +4,9 @@ name:
 description:
   en: Process selected text locally using a running Ollama server with real-time streaming output and zero cloud cost.
   zh-CN: 通过本地运行的 Ollama 服务处理选中文本，支持实时流式输出，离线可用、零隐私泄露。
-version: "1.1.0"
+version: "1.1.1"
+provides:
+  - ai.ask
 mioclip version: "0.4.0"
 identifier: com.mioclip.extension.ollama
 icon: cpu

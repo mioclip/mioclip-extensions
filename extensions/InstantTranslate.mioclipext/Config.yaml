@@ -2,7 +2,9 @@ name:
   en: Instant Translate
   zh-CN: 即时翻译气泡
 identifier: com.mioclip.extension.instant-translate
-version: "1.1.0"
+version: "1.1.1"
+provides:
+  - translate.text
 icon: translate
 description:
   en: Translate selected text instantly inside a floating bubble — no API key, no third-party app, and no browser redirect. Supports Microsoft (default), Google, and Bilibili free AI translation.

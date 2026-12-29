@@ -2,7 +2,9 @@ name:
   en: DeepL / DeepLX Translate
   zh-CN: DeepL / DeepLX 气泡翻译
 identifier: com.mioclip.extension.deepl-api
-version: "1.0.2"
+version: "1.0.3"
+provides:
+  - translate.text
 mioclip version: "0.3.0"
 icon: "iconify:simple-icons:deepl"
 description:

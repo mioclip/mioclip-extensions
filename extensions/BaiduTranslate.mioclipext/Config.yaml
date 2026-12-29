@@ -4,7 +4,9 @@ name:
 description:
   en: Translate text with Baidu Translate.
   zh-CN: 使用百度翻译引擎翻译选中文本。
-version: "1.0.1"
+version: "1.0.2"
+provides:
+  - translate.text
 identifier: com.mioclip.extension.baidu-translate
 icon: translate
 options:

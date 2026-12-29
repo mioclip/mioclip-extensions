@@ -4,7 +4,9 @@ name:
 description:
   en: Start a new conversation on grok.com with selected text and optional custom prompt.
   zh-CN: 一键将选中文本和可选提示词发送至 Grok 网页端开始新对话。
-version: "1.0.0"
+version: "1.0.1"
+provides:
+  - ai.ask
 identifier: com.mioclip.extension.grok
 icon: 'text:Grok'
 options:

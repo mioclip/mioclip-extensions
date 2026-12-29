@@ -4,7 +4,9 @@ name:
 description:
   en: Speak selected text aloud using Windows built-in Speech Synthesis or macOS built-in `say`.
   zh-CN: 调用 Windows 内置语音引擎或 macOS 自带 `say` 朗读选中的文本，支持调节语速。
-version: "1.1.0"
+version: "1.1.1"
+provides:
+  - tts.speak
 identifier: com.mioclip.extension.say
 icon: volume2
 platforms: [windows, macos]

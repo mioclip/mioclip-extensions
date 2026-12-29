@@ -4,7 +4,9 @@ name:
 description:
   en: Send selected text directly to any OpenAI-compatible API endpoint (OpenAI, DeepSeek, Groq, OneAPI, etc.) with real-time streaming output.
   zh-CN: 直连任意 OpenAI 兼容格式接口（支持自定义 Base URL、Key 与模型），支持实时流式输出、复制或粘贴替换结果。
-version: "1.1.0"
+version: "1.1.1"
+provides:
+  - ai.ask
 mioclip version: "0.4.0"
 identifier: com.mioclip.extension.openai-chat
 icon: sparkles

@@ -4,7 +4,9 @@ name:
 description:
   en: Translate selected text on Microsoft Bing Translator.
   zh-CN: 在微软必应翻译网页端快速翻译选中文本。
-version: "1.0.0"
+version: "1.0.1"
+provides:
+  - translate.text
 identifier: com.mioclip.extension.bing-translator
 icon: translate
 actions:
