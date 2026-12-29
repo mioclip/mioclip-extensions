@@ -99,7 +99,7 @@ Colors accept semantic tokens (`primary`/`accent`, `muted`, `danger`/`error`, `s
 ### Controls (5)
 - `button` — `ui.button(opts)`: `label`, `icon`, `tooltip`, `variant` (`ghost|primary|secondary|danger|destructive`), `disabled`, shorthands, `on: { press?, rightClick? }`
 - `menu` — `ui.menu(opts)`: `label`, `icon`, `tooltip`, `variant`, `placement` (`auto|top|bottom`), `align` (`start|center|end`), `width` (120..360), `disabled`, `items` (max 32 `UiMenuItem`: `{ id?, divider?, label, shortcut? (<=32 chars), icon?, tone?, disabled?, shorthands, confirm?, on }`)
-- `select` — `ui.select(id, value, options, opts?)`: `value`, `placeholder`, `variant` (`"ghost"` or default), `options` (max 256), `disabled`, `on: { change?, rightClick? }`
+- `select` — `ui.select(id, value, options, opts?)` / `ui.combobox(id, value, options, opts?)` (v0.7.0+): `value`, `placeholder`, `variant` (`"ghost"` or default), `searchable` (v0.7.0+), `clearable` (v0.7.0+), `emptyText` (v0.7.0+), `options` (max 256; item supports `group`, `keywords`), `disabled`, `on: { change?, rightClick? }`
 - `toggle` — `ui.toggle(id, checked, opts?)`: `label`, `checked`, `variant` (`"pill"` or default switch), `disabled`, `on: { toggle?, change?, rightClick? }`
 - `input` — `ui.input(id, value, opts?)`: `value`, `placeholder`, `variant` (`"ghost"` or default), `inputType` (`text|password|integer|int|number|decimal`), `maxLength` (1..4000), `multiline`, `rows` (2..12), `disabled`, `readOnly`, `autoFocus`, `on: { change?, submit?, blur?, rightClick? }`
 
@@ -200,7 +200,9 @@ events: [clipboard.change]
   - `exports.onEvent(ev, options, context)` (`3000ms` timeout; module-level state persists; GC every 16 events)
     - Text payload: `{ type: "clipboard.change", kind: "text", text, hash, charCount, sourceApp, timestamp }`
     - Image payload: `{ type: "clipboard.change", kind: "image", imagePath, thumbPath?, width, height, hash, sourceApp, timestamp }` (saved under `<dataDir>/clipboard/`)
+    - Files payload (v0.7.0+): `{ type: "clipboard.change", kind: "files", files: string[], hash, sourceApp, timestamp }`
   - `exports.onStop(options, context)` (`500ms` timeout)
+- `events: [extension.installed]` (v0.7.0+) fires after install or upgrade with `{ type: "extension.installed", isUpdate, previousVersion?, version }` — ideal for first-run dependency onboarding wizards.
 - `events: [timer.minute]` requires **no `entitlements`**, runs only while at least one enabled extension subscribes (0% idle CPU when 0 subscribers), and delivers `{ type: "timer.minute", timestamp, epochSec }` on minute boundaries.
 - Call `mioclip.notifyUI(payload)` inside `onEvent` to live-refresh any open pinned/detached window of the same extension.
 

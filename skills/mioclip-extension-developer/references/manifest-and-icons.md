@@ -45,10 +45,11 @@ MyExtension.mioclipext/
 | `icon` | `string` | No | Supports `labeled:<icon>`, `appicon:<path>` (bars & UI cards), `iconify:<prefix>:<name>`, inline `<svg>` (`<= 4 KiB`, `<= 128` primitives), 125 built-in Lucide names, or `text` / `text:<label>` |
 | `author` | `string \| object` | No | Community contributor attribution on the official Extensions Store: `{ name: "YourName", url: "https://github.com/YourName" }` (or shorthand URL/name string) |
 | `version` | `string \| number` | No | Semantic version string (e.g. `"1.2.0"`) |
-| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (`"0.2.0"`–`"0.5.0"` for earlier features; `"0.6.0"` for Declarative UI Engine, `menu`/`progress`, `commands`/`populateCommand`, `settings ui`, `events`/`entitlements`, `dialog.*`, `download`/`downloadAll`, `storage.sync`/`secret`, `appicon:`/`labeled:`, `notifyUI`, `triggerActions`, `clipboard.writeImage`). (`popclip version` is intentionally ignored.) |
+| `mioclip version` | `string \| number` | No | Minimum required MioClip app SemVer (`"0.2.0"`–`"0.6.0"` for earlier features; `"0.7.0"` for `provides`/`services`, `extensions.{list, invoke, call}`, `screen`/`ocr`, `audio.*`, `net.wsConnect`, `fetch({ responseType: "base64" })`, `archive.*`, `crypto.*`, `text.segment`, `clipboard.{readFiles, writeFiles}`, `ui.combobox`, `extension.installed`). (`popclip version` is intentionally ignored.) |
 | `platforms` | `list<string>` | No | Target OS filter: `[windows]`, `[macos]`, `[linux]`. Defaults to all |
-| `entitlements` | `list<string>` | No | Required capabilities (e.g. `[clipboard]` when subscribing to `clipboard.change`) |
-| `events` | `list<string>` | No | Background event subscriptions (e.g. `[clipboard.change]`; exports `onStart`/`onEvent`/`onStop`) |
+| `entitlements` | `list<string>` | No | Required capabilities (e.g. `[clipboard]` when subscribing to `clipboard.change`, `[network]` for HTTP/WS) |
+| `events` | `list<string>` | No | Background event subscriptions (`[clipboard.change]`, `[timer.minute]`, `[extension.installed]`; exports `onStart`/`onEvent`/`onStop`) |
+| `provides` | `list<string>` | No | Standardized cross-extension capabilities (lowercase dot-notation, e.g. `[ocr.image]`, `[translate.text]`, `[text.edit]`, `[ai.ask]`, `[tts.speak]`, `[image.upload]`). Each declared name maps 1:1 to `exports.services[name]` in JS modules (or auto-maps `payload.text` for classic YAML `actions:` extensions). Safely ignored by MioClip v0.6.0. |
 | `commands` | `list<Command>` | No | Zero-selection **Tools Bar** commands: `{ id, title?, mode?: "panel" \| "silent", icon? }` (exporting `populateCommand` enables dynamic submenus automatically; no YAML `dynamic submenu` key) |
 | `settings ui` | `boolean` | No | Set `true` to render custom Settings UI via `exports.settingsUI` / `exports.onSettingsAction` |
 | `position mode` | `string` | No | Default popup position mode: `"cursor"` / `"remember"` / `"perScreen"` |

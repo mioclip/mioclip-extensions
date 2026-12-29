@@ -169,10 +169,22 @@ if (img) {
 // Parallel HTTP threads (sync call, max 16 requests, 2 MiB body cap per request):
 mioclip.fetchAll([{ url, method?, headers?, body?, timeout? }], (idx, res) => { ... });
 
-// Async binary download (Promise, http/https only, max 20 MiB, atomic write, 200 MiB dataDir/cacheDir quota):
-const dl = await mioclip.download(url, mioclip.context.cacheDir + "/a.png", { overwrite: false, maxBytes?, timeout?, headers? });
+// Async binary download (Promise, http/https only, v0.7.0+: 64 MiB cap, mirror failover, Range threads 1..=8, throttled onProgress):
+const dl = await mioclip.download(url, mioclip.context.cacheDir + "/a.png", {
+  overwrite: false,
+  maxBytes?,
+  timeout?,
+  headers?,
+  useMirror?: true,        // v0.7.0+: try host download mirrors first
+  threads?: 4,             // v0.7.0+: concurrent HTTP Range segments (1..=8)
+  onProgress?: (ev) => {}  // v0.7.0+: { loaded, total, percent } (~150ms throttled)
+});
 // => { ok, status, statusText, path, bytes, contentType, cached }
 mioclip.downloadAll([{ url, path }], (idx, res) => { ... }, { concurrency: 4, overwrite: false }); // max 32 tasks, 1..=8 concurrency
+
+// Binary fetch response (v0.7.0+, max 16 MiB) — useful for HTTP TTS / audio / image APIs:
+const audioResp = await mioclip.fetch(url, { method: "POST", responseType: "base64", headers, body });
+if (audioResp.ok) mioclip.audio.playBase64(audioResp.text(), "mp3");
 
 // Filesystem (UTF-8 text <= 4 MiB, Base64 binary <= 8 MiB, expands ~ and %ENV%/${ENV}, blocks protected secret paths):
 mioclip.fs.exists(path)                  // => boolean
@@ -182,6 +194,56 @@ mioclip.fs.appendText(path, content)     // Appends UTF-8 text
 mioclip.fs.readBase64(path)              // v0.6.0+: => string (<= 8 MiB)
 mioclip.fs.writeBase64(path, b64)        // v0.6.0+: => number bytes (strips optional data:*;base64, prefix & whitespace; atomic; 200 MiB quota)
 mioclip.fs.remove(path)                  // v0.6.0+: strictly confined to active extension's dataDir or cacheDir
+mioclip.fs.stat(path)                    // v0.7.0+: => { exists, isFile, isDir, size, modifiedMs }
+mioclip.fs.readDir(dirPath)              // v0.7.0+: => [{ name, path, isFile, isDir, size, modifiedMs }]
+mioclip.fs.copyFile(src, dst, { overwrite? }) // v0.7.0+: copy file with secret-path guard & quota
+
+// ZIP Archives (v0.7.0+, Zip-Slip protected, secret-path guarded):
+mioclip.archive.zip(sources, destZipPath, { level?, overwrite? }) // sources: string | { path, name? }
+mioclip.archive.unzip(zipPath, destDir, { overwrite? })           // => { entries, files }
+mioclip.archive.list(zipPath)                                     // => [{ name, size, isDir }]
+
+// Crypto & Hashing (v0.7.0+, algo: "md5"|"sha1"|"sha256"|"sha512"):
+mioclip.crypto.hash(algo, data, encoding?)                        // encoding: "hex" (default) | "base64"
+mioclip.crypto.hmac(algo, key, data, encodingOrOpts?, keyEncoding?) // keyEncoding: "utf8"|"hex"|"base64"
+mioclip.crypto.uuid()                                             // => UUID v4 string
+mioclip.crypto.randomBytes(len, encoding?)                        // => hex/base64 string
+
+// Clipboard file lists (v0.7.0+, Windows CF_HDROP / macOS public.file-url):
+mioclip.clipboard.readFiles()            // => string[]
+mioclip.clipboard.writeFiles(paths)      // => boolean
+
+// OS-Native Text Segmentation (v0.7.0+):
+mioclip.text.segment(text, { lang?, granularity?, detailed?, keepPunctuation? })
+// granularity: "word" (default) | "sentence" | "grapheme"
+// detailed: true returns [{ text, start, end, isWordLike }]
+
+// Region Capture & Native OS OCR (v0.7.0+, async Promise):
+const cap = await mioclip.screen.captureRegion();                 // => { path, width, height, bytes } | null
+if (cap) {
+  const ocr = await mioclip.ocr.recognize(cap.path, { language: "zh-CN" }); // => { text, lines, language }
+}
+
+// Audio Playback & OS TTS (v0.7.0+, max 16 MiB, never deletes caller-owned files):
+mioclip.audio.play(pathOrUrl)            // local audio file or http(s) URL
+mioclip.audio.playBase64(b64, format?)   // supports data:<mime>;base64, prefix
+mioclip.audio.speak(text, { lang? })     // native OS TTS (Windows SAPI / macOS say / Linux espeak)
+mioclip.audio.stop()                     // => boolean
+mioclip.audio.isPlaying()                // => boolean
+
+// Mirror Resolution & Native WebSocket Client (v0.7.0+, max 8 conns, 16 MiB/msg):
+mioclip.net.resolveMirrorUrls(url)       // => string[] (configured mirrors first + original fallback)
+const ws = await mioclip.net.wsConnect("wss://example.com/ws", { headers?, timeout? });
+await ws.send("hello");                  // text frame
+await ws.sendBase64("AQID");             // binary frame
+const msg = await ws.recv(15000);        // => { type: "text"|"binary"|"close", data, code? } (auto Ping/Pong)
+await ws.close();                        // auto-closed on script exit; check ws.closed
+
+// Cross-Extension Discovery & Invocation (v0.7.0+):
+const exts = mioclip.extensions.list({ provides: "translate.text" }); // [{ id, name, version, icon, hasActions, provides, commands }]
+mioclip.extensions.invoke(extId, { service: "translate.text", payload: { text } }); // fire-and-forget UI/bubble
+const out = await mioclip.extensions.call(extId, { service: "ocr.image", payload: { imagePath }, timeout: 30000 });
+// => Promise resolving to { ok, data?, reason?, error? } (never rejects on target error)
 
 // 3-Tier KV Storage (all share: get(key?), set(k, v, opts?) | set(obj, opts?), remove(k), clear(), keys(); max 256 keys / 256 KiB):
 mioclip.storage.get(key?)                // Machine-local (`local/storage/`), supports `{ ttl }` seconds
@@ -201,7 +263,8 @@ Supports CommonJS (`module.exports` / `exports.*`), `defineExtension(def)`, and 
 - `commands` / `onCommand(cmdId, options, context, itemId?)` — Tools Bar command handlers (returning a `UiDoc` auto-calls `showUI`).
 - `populateCommand(cmdId, options, context)` — Tools Bar dynamic submenu items `{ id, title, icon?, showTitle?, separator?, children? }` (`200ms` / `16 MiB`, read-only `storage`/`storage.sync`).
 - `settingsUI(options, context)` / `onSettingsAction(ev, options, context)` — Custom settings modal when `settings ui: true`.
-- `onStart(options, context)` / `onEvent(ev, options, context)` / `onStop(options, context)` — Stateful background event VM (`events: [clipboard.change]` requires `entitlements: [clipboard]`; `events: [timer.minute]` requires no entitlement and dispatches `{ type: "timer.minute", timestamp, epochSec }` with 0% idle CPU when 0 subscribers; NOT `onLoad`/`onUnload`).
+- `onStart(options, context)` / `onEvent(ev, options, context)` / `onStop(options, context)` — Stateful background event VM (`events: [clipboard.change]` requires `entitlements: [clipboard]`; `events: [timer.minute]` requires no entitlement and dispatches `{ type: "timer.minute", timestamp, epochSec }` with 0% idle CPU when 0 subscribers; `events: [extension.installed]` dispatches `{ type: "extension.installed", isUpdate, previousVersion?, version }`; NOT `onLoad`/`onUnload`).
+- `services` / `onService(name, payload, options, context)` (v0.7.0+) — Cross-extension service entries matching manifest `provides` (`context.callerExtensionId`, `context.serviceMode`: `"invoke" | "call"`). Return JSON-serializable values in `"call"` mode.
 
 See [ui-extensions.md](ui-extensions.md) for full schemas and examples.
 Following PopClip's standard API, return an action object with a `submenu` array or function from `exports.actions(input, options)` (or `defineExtension({ actions })`). MioClip populates pure local submenus at popup time (with a 50ms deadline and no network/side effects) so hovering opens the submenu immediately with zero click required:
