@@ -1,0 +1,30 @@
+name:
+  zh-CN: 截图 OCR
+  en: Screen OCR
+identifier: com.mioclip.extension.screen-ocr
+version: "1.2.0"
+mioclip version: "0.7.0"
+icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8.5h6"/><path d="M10 8.5v7.5"/><path d="M14.5 10.5h3"/><path d="M14.5 14.5h3"/></svg>'
+positionMode: cursor
+settingsUI: true
+provides:
+  - ocr.image
+events:
+  - extension.installed
+commands:
+  - id: ocr
+    title:
+      zh-CN: 截图识别文字
+      en: Screenshot OCR
+    mode: panel
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8.5h6"/><path d="M10 8.5v7.5"/><path d="M14.5 10.5h3"/><path d="M14.5 14.5h3"/></svg>'
+  - id: translate
+    title:
+      zh-CN: 截图翻译
+      en: Screenshot Translate
+    mode: silent
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7.5 9.5h9"/><path d="M12 7v2.5"/><path d="M14.8 9.5c-.7 3.1-2.8 5.4-6.3 6.8"/><path d="M9.5 11.8c1.5 1.9 3.7 3.4 6.5 4.4"/></svg>'
+module: main.js
+description:
+  zh-CN: "跨平台多引擎截图文字识别与翻译：Windows 默认使用离线 RapidOCR (PP-OCRv4) 并支持首次安装与按语言按需下载，macOS 13+ 默认调用系统原生 Apple Vision，同时支持百度 OCR、腾讯云 OCR、视觉大模型 API、本地 HTTP OCR（Umi-OCR）及系统 OCR 兜底。"
+  en: "Cross-platform multi-engine screenshot OCR & translate: offline RapidOCR (PP-OCRv4) with first-install multi-language setup on Windows, native Apple Vision on macOS 13+, plus Baidu OCR, Tencent Cloud OCR, Visual LLM API, local HTTP OCR (Umi-OCR), and OS OCR fallback."

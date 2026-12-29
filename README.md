@@ -2,7 +2,7 @@
 
 [![MioClip](https://img.shields.io/badge/MioClip-Windows%20%26%20macOS-blue.svg)](https://github.com/mioclip/mioclip)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Extensions](https://img.shields.io/badge/Extensions-135-brightgreen.svg)]()
+[![Extensions](https://img.shields.io/badge/Extensions-137-brightgreen.svg)]()
 
 专为 **MioClip (Windows & macOS 原生划词与快捷工具条效率中心)** 打造的原生官方扩展库。
 
@@ -14,7 +14,8 @@
 
 ## 🌟 特性亮点
 
-- **🧩 135 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 137 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **✨ v0.7.0 跨扩展能力协议与旗舰扩展**：支持 `provides` / `services` 标准化能力声明与松耦合调用（`extensions.list/invoke/call`）；新增 **`ScreenOCR`（v1.2.0）** 跨平台截图识别/翻译与 **`CopyEdit`（v1.0.0）** 大爆炸拆词编辑工作台；升级 **`ClipboardHistory`（v1.1.0）**（统一 ZIP 备份 + OCR 自动回退）与 **`Say`（v2.0.0）**（默认免费微软 Edge 神经语音 via `wsConnect` + `mioclip.audio`）；全面支持可搜索 `combobox` 与 `extension.installed` 生命周期引导。
 - **🚀 v0.6.0 UI 扩展与工具条生态**：支持声明式 **声明式 UI 引擎**（19 个原语、原子 `patchUI(ops[])`、`ViewStack`、可缩放窗口）、独立 **Tools Bar** 命令与动态子菜单（`populateCommand`）、自定义设置页（`settings ui: true`）、常驻事件 VM（`onStart`/`onEvent`/`onStop` + `notifyUI`）、跨平台原生文件选择器（`mioclip.dialog.*`）、`appicon:<path>` 应用图标提取与 `labeled:<icon>` 图文并显。
 - **🗂️ 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 等支持可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单。
 - **⚙️ 全功能选项支持 (Options)**：
@@ -54,7 +55,7 @@
 
 ---
 
-## 📂 扩展目录清单 (135 款，部分精选)
+## 📂 扩展目录清单 (137 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -108,6 +109,10 @@
 | **LinkCleaner** | `com.mioclip.extension.link-cleaner` | 链接参数清洗 | 自动剔除 `utm_*`, `spm`, `ref`, `fbclid` 等追踪参数 |
 | **OpenURLs** | `com.mioclip.extension.open-urls` | 批量打开链接 | 正则提取文本中全部网址并在默认浏览器批量打开 |
 | **OpenPath** | `com.mioclip.extension.open-path` | 自动识别本机文件/目录路径，支持直接打开或定位（v0.4.0+） | 打开目录, 定位文件, 打开文件 |
+| **ScreenOCR** | `com.mioclip.extension.screen-ocr` | 跨平台多引擎截图 OCR 与翻译（v0.7.0+，声明 `ocr.image`） | Win RapidOCR / macOS Vision / 百度 / 腾讯 / 视觉大模型 / 本地 HTTP |
+| **CopyEdit** | `com.mioclip.extension.copy-edit` | 大爆炸拆词与智能编辑工作台（v0.7.0+，声明 `text.edit`） | 5 种拆词粒度, 点击即删 / 重组, 单点直复制 |
+| **ClipboardHistory** | `com.mioclip.extension.clipboard-history` | 本地持久化剪贴板历史（v1.1.0 / v0.7.0+） | 分类筛选, Mod+1~9 秒贴, 拆词提取, 图片 OCR, ZIP 备份 |
+| **Say** | `com.mioclip.extension.say` | 高质量语音朗读扩展（v2.0.0 / v0.7.0+，声明 `tts.speak`） | 默认免费 Edge 神经语音, OpenAI 兼容 TTS, 系统离线兜底 |
 | **PreviewImage** | `com.mioclip.extension.preview-image` | 图片 / SVG / Base64 原生气泡预览与一键复制（v0.4.0+） | 本地图片, 内联 SVG, Base64 data:image |
 | **PanguSpacing** | `com.mioclip.extension.pangu-spacing` | 盘古之白（中英文与数字自动加空格，保护链接与代码） | 选项: 标点规范化 |
 | **MakeLink** | `com.mioclip.extension.make-link` | 结合剪贴板 URL 一键生成 Markdown / HTML 链接 | 选项: Markdown / HTML |
@@ -177,7 +182,7 @@
 在当前仓库根目录下打开 PowerShell，执行：
 
 ```powershell
-# 1. 安装全部 135 款扩展到 MioClip:
+# 1. 安装全部 137 款扩展到 MioClip:
 .\scripts\install.ps1
 
 # 2. 或者只安装指定的扩展:

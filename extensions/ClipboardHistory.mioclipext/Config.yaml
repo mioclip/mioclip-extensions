@@ -2,10 +2,11 @@ name:
   en: Clipboard History
   zh-CN: 剪贴板历史
 identifier: com.mioclip.extension.clipboard-history
-version: "1.0.0"
-mioclip version: "0.6.0"
+version: "1.1.0"
+mioclip version: "0.7.0"
 icon: clipboard
 positionMode: cursor
+settingsUI: true
 commands:
   - id: open
     title:
@@ -36,7 +37,13 @@ options:
       zh-CN: 保存复制的图片
     type: boolean
     default value: true
+  - identifier: ignoredApps
+    label:
+      en: Ignored apps (comma-separated)
+      zh-CN: 忽略记录的应用（逗号分隔）
+    type: string
+    default value: "1password,bitwarden,keepass,keepassxc"
 module: main.js
 description:
-  en: Local persistent clipboard history with text & image support, instant search, favorites tab, one-click paste, and action-bar handoff.
-  zh-CN: 本地持久化剪贴板历史，支持文字与图片、实时搜索、独立收藏页签、一键粘贴与调用划词动作条；关机重启不丢失。
+  en: Local persistent clipboard history with category filters, Mod+1..9 quick paste, preview/edit/alias, smart extract & word split, ZIP backup, and sensitive app filtering.
+  zh-CN: 本地持久化剪贴板历史，支持类型分类筛选、Mod+1~9 秒贴、预览编辑与备注、拆词提取链接、ZIP 备份导入导出及敏感应用过滤。
