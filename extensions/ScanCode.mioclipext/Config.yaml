@@ -1,0 +1,34 @@
+name:
+  zh-CN: 截图扫码
+  en: Scan Code
+identifier: com.mioclip.extension.scan-code
+version: "1.0.0"
+mioclip version: "0.8.0"
+icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/><path d="M13 13h4v4h-4z"/></svg>'
+positionMode: cursor
+provides:
+  - scan.image
+commands:
+  - id: scan
+    title:
+      zh-CN: 截图扫码
+      en: Screenshot Scan Code
+    mode: silent
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx="0.5"/><rect x="13" y="7" width="4" height="4" rx="0.5"/><rect x="7" y="13" width="4" height="4" rx="0.5"/><path d="M13 13h4v4h-4z"/></svg>'
+options:
+  - identifier: autoCopy
+    label:
+      zh-CN: 识别后自动复制到剪贴板
+      en: Auto-copy result to clipboard
+    type: boolean
+    default value: false
+  - identifier: autoOpenUrl
+    label:
+      zh-CN: 识别为单个链接时自动打开浏览器
+      en: Auto-open single URL in browser
+    type: boolean
+    default value: false
+module: main.js
+description:
+  zh-CN: 完全离线截图识别二维码与常见一维条形码（QR_CODE、CODE_128、EAN_13、EAN_8、UPC_A、CODE_39），以原生气泡预览结果并支持一键复制、粘贴与置顶。
+  en: Offline screenshot QR & barcode scanner (QR_CODE, CODE_128, EAN_13, EAN_8, UPC_A, CODE_39) with native bubble preview for quick copy, paste, and pin.
