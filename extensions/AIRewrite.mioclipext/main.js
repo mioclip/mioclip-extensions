@@ -31,42 +31,70 @@ var PROVIDER_PRESETS = [
 ];
 
 var ICON_OPTIONS = [
-  { value: "sparkles", label: "Sparkles (润色)" },
-  { value: "wand", label: "Wand (魔法)" },
-  { value: "check-square", label: "Check Square (纠错)" },
-  { value: "align-left", label: "Align Left (总结)" },
-  { value: "list-ordered", label: "List Ordered (要点)" },
-  { value: "scissors", label: "Scissors (精简)" },
-  { value: "file-text", label: "File Text (扩写/文档)" },
-  { value: "pencil", label: "Pencil (写作)" },
-  { value: "edit", label: "Edit (编辑)" },
-  { value: "eraser", label: "Eraser (清除)" },
-  { value: "languages", label: "Languages (翻译)" },
-  { value: "code", label: "Code (代码)" },
-  { value: "terminal", label: "Terminal (终端)" },
-  { value: "braces", label: "Braces (JSON/代码)" },
-  { value: "cpu", label: "CPU (AI/智能体)" },
-  { value: "lightbulb", label: "Lightbulb (灵感)" },
-  { value: "message-square", label: "Message (对话)" },
-  { value: "mail", label: "Mail (邮件)" },
-  { value: "book-open", label: "Book (解释)" },
-  { value: "search", label: "Search (分析)" },
-  { value: "quote", label: "Quote (引用)" },
-  { value: "zap", label: "Zap (快捷)" },
-  { value: "rocket", label: "Rocket (效率)" },
-  { value: "star", label: "Star (收藏)" }
+  { value: "iconify:lucide:sparkles", label: "Sparkles (润色)" },
+  { value: "iconify:lucide:wand-sparkles", label: "Wand Sparkles (魔法)" },
+  { value: "iconify:lucide:bot", label: "Bot (智能体)" },
+  { value: "iconify:lucide:spell-check", label: "Spell Check (语法纠错)" },
+  { value: "iconify:lucide:list-tree", label: "List Tree (总结要点)" },
+  { value: "iconify:lucide:align-left", label: "Align Left (摘要)" },
+  { value: "iconify:lucide:minimize-2", label: "Minimize (精简)" },
+  { value: "iconify:lucide:maximize-2", label: "Maximize (扩写)" },
+  { value: "iconify:lucide:languages", label: "Languages (翻译)" },
+  { value: "iconify:lucide:code-2", label: "Code (代码)" },
+  { value: "iconify:lucide:terminal", label: "Terminal (终端)" },
+  { value: "iconify:lucide:file-text", label: "File Text (文档)" },
+  { value: "iconify:lucide:pen-line", label: "Pen Line (写作)" },
+  { value: "iconify:lucide:eraser", label: "Eraser (清理)" },
+  { value: "iconify:lucide:brain", label: "Brain (深度思考)" },
+  { value: "iconify:lucide:lightbulb", label: "Lightbulb (灵感)" },
+  { value: "iconify:lucide:message-square", label: "Message (对话)" },
+  { value: "iconify:lucide:mail", label: "Mail (邮件)" },
+  { value: "iconify:lucide:book-open", label: "Book Open (解释)" },
+  { value: "iconify:lucide:search", label: "Search (分析)" },
+  { value: "iconify:lucide:quote", label: "Quote (引用)" },
+  { value: "iconify:lucide:zap", label: "Zap (快捷)" },
+  { value: "iconify:lucide:rocket", label: "Rocket (效率)" },
+  { value: "iconify:lucide:star", label: "Star (收藏)" }
 ];
 
 var LEGACY_ICON_MAP = {
-  "spell-check": "check-square",
-  "list": "align-left",
-  "minimize-2": "scissors",
-  "maximize-2": "file-text",
-  "wand-sparkles": "wand",
-  "bot": "cpu",
-  "pen-line": "pencil",
-  "brain": "lightbulb"
+  "spell-check": "iconify:lucide:spell-check",
+  "list": "iconify:lucide:list-tree",
+  "minimize-2": "iconify:lucide:minimize-2",
+  "maximize-2": "iconify:lucide:maximize-2",
+  "wand-sparkles": "iconify:lucide:wand-sparkles",
+  "bot": "iconify:lucide:bot",
+  "pen-line": "iconify:lucide:pen-line",
+  "brain": "iconify:lucide:brain"
 };
+
+function normalizeIconSpec(raw) {
+  var s = String(raw || "").trim();
+  if (!s) return "iconify:lucide:sparkles";
+  if (LEGACY_ICON_MAP[s]) return LEGACY_ICON_MAP[s];
+  if (
+    /^iconify:/i.test(s) ||
+    /^appicon:/i.test(s) ||
+    /^labeled:/i.test(s) ||
+    /^text:/i.test(s) ||
+    s.toLowerCase() === "text" ||
+    s.toLowerCase() === "none" ||
+    /^<svg/i.test(s)
+  ) {
+    return s;
+  }
+  if (/^[a-z0-9-]+:[a-z0-9-]+$/i.test(s)) {
+    return "iconify:" + s;
+  }
+  return s;
+}
+
+function isPresetIcon(spec) {
+  for (var i = 0; i < ICON_OPTIONS.length; i++) {
+    if (ICON_OPTIONS[i].value === spec) return true;
+  }
+  return false;
+}
 
 var TEMP_VALUES = ["0", "0.2", "0.3", "0.5", "0.7", "0.9", "1"];
 
@@ -158,7 +186,8 @@ function buildDefaultProviders() {
       name: "OpenAI",
       baseUrl: "https://api.openai.com/v1",
       model: "gpt-4o-mini",
-      temperature: 0.3
+      temperature: 0.3,
+      stream: true
     }
   ];
 }
@@ -169,7 +198,8 @@ function buildDefaultAgents() {
       {
         id: "ag_polish",
         name: "润色",
-        icon: "sparkles",
+        icon: "iconify:lucide:sparkles",
+        displayMode: "",
         enabled: true,
         providerId: "",
         model: "",
@@ -181,7 +211,8 @@ function buildDefaultAgents() {
       {
         id: "ag_grammar",
         name: "语法纠错",
-        icon: "check-square",
+        icon: "iconify:lucide:spell-check",
+        displayMode: "",
         enabled: true,
         providerId: "",
         model: "",
@@ -193,7 +224,8 @@ function buildDefaultAgents() {
       {
         id: "ag_summarize",
         name: "总结要点",
-        icon: "align-left",
+        icon: "iconify:lucide:list-tree",
+        displayMode: "",
         enabled: true,
         providerId: "",
         model: "",
@@ -205,7 +237,8 @@ function buildDefaultAgents() {
       {
         id: "ag_shorten",
         name: "精简",
-        icon: "scissors",
+        icon: "iconify:lucide:minimize-2",
+        displayMode: "",
         enabled: true,
         providerId: "",
         model: "",
@@ -217,7 +250,8 @@ function buildDefaultAgents() {
       {
         id: "ag_expand",
         name: "扩写",
-        icon: "file-text",
+        icon: "iconify:lucide:maximize-2",
+        displayMode: "",
         enabled: true,
         providerId: "",
         model: "",
@@ -229,7 +263,8 @@ function buildDefaultAgents() {
       {
         id: "ag_translate",
         name: "中英互译",
-        icon: "languages",
+        icon: "iconify:lucide:languages",
+        displayMode: "",
         enabled: false,
         providerId: "",
         model: "",
@@ -241,7 +276,8 @@ function buildDefaultAgents() {
       {
         id: "ag_code",
         name: "解释代码",
-        icon: "code",
+        icon: "iconify:lucide:code-2",
+        displayMode: "",
         enabled: false,
         providerId: "",
         model: "",
@@ -256,7 +292,8 @@ function buildDefaultAgents() {
     {
       id: "ag_polish",
       name: "Polish",
-      icon: "sparkles",
+      icon: "iconify:lucide:sparkles",
+      displayMode: "",
       enabled: true,
       providerId: "",
       model: "",
@@ -268,7 +305,8 @@ function buildDefaultAgents() {
     {
       id: "ag_grammar",
       name: "Fix Grammar",
-      icon: "check-square",
+      icon: "iconify:lucide:spell-check",
+      displayMode: "",
       enabled: true,
       providerId: "",
       model: "",
@@ -280,7 +318,8 @@ function buildDefaultAgents() {
     {
       id: "ag_summarize",
       name: "Summarize",
-      icon: "align-left",
+      icon: "iconify:lucide:list-tree",
+      displayMode: "",
       enabled: true,
       providerId: "",
       model: "",
@@ -292,7 +331,8 @@ function buildDefaultAgents() {
     {
       id: "ag_shorten",
       name: "Shorten",
-      icon: "scissors",
+      icon: "iconify:lucide:minimize-2",
+      displayMode: "",
       enabled: true,
       providerId: "",
       model: "",
@@ -304,7 +344,8 @@ function buildDefaultAgents() {
     {
       id: "ag_expand",
       name: "Expand",
-      icon: "file-text",
+      icon: "iconify:lucide:maximize-2",
+      displayMode: "",
       enabled: true,
       providerId: "",
       model: "",
@@ -316,7 +357,8 @@ function buildDefaultAgents() {
     {
       id: "ag_translate",
       name: "Translate ZH/EN",
-      icon: "languages",
+      icon: "iconify:lucide:languages",
+      displayMode: "",
       enabled: false,
       providerId: "",
       model: "",
@@ -328,7 +370,8 @@ function buildDefaultAgents() {
     {
       id: "ag_code",
       name: "Explain Code",
-      icon: "code",
+      icon: "iconify:lucide:code-2",
+      displayMode: "",
       enabled: false,
       providerId: "",
       model: "",
@@ -379,7 +422,8 @@ function normalizeProvider(raw) {
     name: String(raw.name || "").trim() || getApiTypeShortLabel(apiType),
     baseUrl: String(raw.baseUrl || "").trim() || defaultUrl,
     model: String(raw.model || "").trim() || defaultModel,
-    temperature: clampTemp(raw.temperature, 0.3)
+    temperature: clampTemp(raw.temperature, 0.3),
+    stream: typeof raw.stream === "boolean" ? raw.stream : true
   };
 }
 
@@ -394,12 +438,15 @@ function normalizeAgent(raw) {
     var tn = Number(tempStr);
     tempStr = (!isNaN(tn) && tn >= 0 && tn <= 2) ? String(Math.round(tn * 100) / 100) : "";
   }
-  var rawIcon = String(raw.icon || "").trim() || "sparkles";
-  if (LEGACY_ICON_MAP[rawIcon]) rawIcon = LEGACY_ICON_MAP[rawIcon];
+  var displayMode = String(raw.displayMode || "").trim();
+  if (displayMode !== "icon" && displayMode !== "labeled" && displayMode !== "text") {
+    displayMode = "";
+  }
   return {
     id: id,
     name: String(raw.name || "").trim() || "Agent",
-    icon: rawIcon,
+    icon: normalizeIconSpec(raw.icon),
+    displayMode: displayMode,
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : true,
     providerId: String(raw.providerId || "").trim(),
     model: String(raw.model || "").trim(),
@@ -470,7 +517,6 @@ function loadPrefs() {
     collapseMenu: typeof src.collapseMenu === "boolean" ? src.collapseMenu : true,
     buttonStyle: buttonStyle,
     defaultOutputMode: defaultOutputMode,
-    stream: typeof src.stream === "boolean" ? src.stream : true,
     idleTimeoutMs: idleTimeoutMs,
     defaultProviderId: defaultProviderId,
     providers: providers,
@@ -752,7 +798,7 @@ async function runAgent(agentId, rawText) {
   var model = agent.model || provider.model || "gpt-4o-mini";
   var temperature = agent.temperature !== "" ? clampTemp(agent.temperature, provider.temperature) : provider.temperature;
   var outputMode = agent.outputMode || prefs.defaultOutputMode || "preview";
-  var useStream = !!prefs.stream;
+  var useStream = provider.stream !== false;
   var endpoint = resolveProviderEndpoint(apiType, provider.baseUrl, model, useStream);
   if (!/^https?:\/\//i.test(endpoint)) {
     mioclip.showFailure(tr("服务商 API 地址无效：" + provider.name, "Invalid API URL for provider: " + provider.name));
@@ -928,22 +974,36 @@ function buildSettingsDoc(activeTab) {
           : (ag.outputMode === "copy" ? tr("复制", "Copy") : tr("预览", "Preview"))
       );
     }
+    if (ag.displayMode) {
+      tagParts.push(
+        ag.displayMode === "text"
+          ? tr("仅文字", "Text")
+          : (ag.displayMode === "labeled" ? tr("图标+文字", "Icon+Text") : tr("仅图标", "Icon"))
+      );
+    }
+    var rowChildren = [
+      ui.toggle("tg_ag_" + ag.id, !!ag.enabled, {
+        label: ag.name,
+        on: { toggle: { action: "toggle_agent", payload: ag.id } }
+      })
+    ];
+    var effDisplay = ag.displayMode || prefs.buttonStyle || "icon";
+    if (effDisplay !== "text" && ag.icon && !/^text(:|$)/i.test(ag.icon)) {
+      rowChildren.push(ui.icon(ag.icon.replace(/^labeled:/i, ""), { size: 15, tone: "muted" }));
+    }
+    rowChildren.push(
+      ui.text(tagParts.join(" · "), { tone: "muted", size: "xs" }),
+      ui.spacer(),
+      ui.button({
+        id: "btn_edit_ag_" + ag.id,
+        icon: "settings",
+        tooltip: tr("编辑 " + ag.name, "Edit " + ag.name),
+        action: "open_agent_edit",
+        payload: ag.id
+      })
+    );
     agentRows.push(
-      ui.row([
-        ui.toggle("tg_ag_" + ag.id, !!ag.enabled, {
-          label: ag.name,
-          on: { toggle: { action: "toggle_agent", payload: ag.id } }
-        }),
-        ui.text(tagParts.join(" · "), { tone: "muted", size: "xs" }),
-        ui.spacer(),
-        ui.button({
-          id: "btn_edit_ag_" + ag.id,
-          icon: "settings",
-          tooltip: tr("编辑 " + ag.name, "Edit " + ag.name),
-          action: "open_agent_edit",
-          payload: ag.id
-        })
-      ], { id: ag.id, gap: "xs", align: "center" })
+      ui.row(rowChildren, { id: ag.id, gap: "xs", align: "center" })
     );
   }
 
@@ -1004,7 +1064,7 @@ function buildSettingsDoc(activeTab) {
             ui.text(pvProto, { size: "xs", tone: "muted" }),
             isDef ? ui.text(tr("默认", "Default"), { size: "xs", tone: "accent" }) : ui.spacer(0)
           ], { gap: "xs", align: "center" }),
-          ui.text(pv.model + " · " + badge.text, { size: "xs", tone: badge.tone })
+          ui.text(pv.model + (pv.stream === false ? tr(" · 非流式", " · Non-stream") : "") + " · " + badge.text, { size: "xs", tone: badge.tone })
         ], { gap: "none", style: { flex: 1 } }),
         ui.button({
           id: "btn_edit_pv_" + pv.id,
@@ -1064,10 +1124,6 @@ function buildSettingsDoc(activeTab) {
         on: { change: { action: "save_general" } }
       })
     ], { gap: "sm", align: "center" }),
-    ui.toggle("cfg_stream", !!prefs.stream, {
-      label: tr("启用流式输出（打字机效果，仅气泡预览时实时显示）", "Enable streaming output (live preview while typing)"),
-      on: { toggle: { action: "save_general" } }
-    }),
     ui.row([
       ui.text(tr("流式空闲超时（推理模型建议 ≥ 30s）", "Stream Idle Timeout"), { size: "sm" }),
       ui.spacer(),
@@ -1113,7 +1169,8 @@ function buildAgentEditDoc(agentId) {
   var cur = existing || {
     id: "",
     name: "",
-    icon: "sparkles",
+    icon: "iconify:lucide:sparkles",
+    displayMode: "",
     enabled: true,
     providerId: "",
     model: "",
@@ -1131,14 +1188,15 @@ function buildAgentEditDoc(agentId) {
     provOptions.push({ value: pv.id, label: pv.name + " [" + getApiTypeShortLabel(pv.apiType) + "] (" + pv.model + ")" });
   }
 
-  var iconOpts = ICON_OPTIONS.slice();
-  var hasCurIcon = false;
-  for (var k = 0; k < iconOpts.length; k++) {
-    if (iconOpts[k].value === cur.icon) { hasCurIcon = true; break; }
-  }
-  if (cur.icon && !hasCurIcon) {
-    iconOpts.unshift({ value: cur.icon, label: cur.icon });
-  }
+  var curIconNorm = normalizeIconSpec(cur.icon);
+  var presetIconVal = isPresetIcon(curIconNorm) ? curIconNorm : "iconify:lucide:sparkles";
+  var customIconVal = isPresetIcon(curIconNorm) ? "" : curIconNorm;
+  var displayModeOpts = [
+    { value: "", label: tr("跟随全局默认", "Follow Global Default") },
+    { value: "icon", label: tr("仅图标", "Icon Only") },
+    { value: "labeled", label: tr("图标 + 文字", "Icon + Label") },
+    { value: "text", label: tr("仅文字", "Text Only") }
+  ];
 
   var footer = [];
   if (existing) {
@@ -1186,8 +1244,21 @@ function buildAgentEditDoc(agentId) {
           ui.input("ag_name", cur.name, { placeholder: tr("例如：学术润色 / SQL 生成", "e.g. Polish / Explain Code") })
         ], { gap: "xs", style: { flex: 1 } }),
         ui.col([
-          ui.text(tr("图标", "Icon"), { size: "xs", tone: "muted" }),
-          ui.combobox("ag_icon", cur.icon || "sparkles", iconOpts, { searchable: true, clearable: false })
+          ui.text(tr("显示样式（单独控制）", "Display Style"), { size: "xs", tone: "muted" }),
+          ui.select("ag_display_mode", cur.displayMode || "", displayModeOpts)
+        ], { gap: "xs", style: { flex: 1 } })
+      ], { gap: "sm" }),
+      ui.row([
+        ui.col([
+          ui.text(tr("预设图标（在线 Iconify）", "Preset Icon (Iconify)"), { size: "xs", tone: "muted" }),
+          ui.row([
+            ui.icon(curIconNorm.replace(/^labeled:/i, ""), { size: 16, tone: "muted" }),
+            ui.combobox("ag_icon_preset", presetIconVal, ICON_OPTIONS, { searchable: true, clearable: false, style: { flex: 1 } })
+          ], { gap: "xs", align: "center" })
+        ], { gap: "xs", style: { flex: 1 } }),
+        ui.col([
+          ui.text(tr("自定义 Iconify 或短字（优先）", "Custom Iconify / text: (optional)"), { size: "xs", tone: "muted" }),
+          ui.input("ag_icon_custom", customIconVal, { placeholder: "lucide:bot / solar:star-bold / text:缩写" })
         ], { gap: "xs", style: { flex: 1 } })
       ], { gap: "sm" }),
       ui.row([
@@ -1247,6 +1318,7 @@ function buildProviderEditDoc(providerId, draft) {
         baseUrl: existing.baseUrl,
         model: existing.model,
         temperature: String(existing.temperature),
+        stream: existing.stream !== false,
         apiKey: String((secrets.keys && secrets.keys[existing.id]) || "")
       }
     : {
@@ -1255,6 +1327,7 @@ function buildProviderEditDoc(providerId, draft) {
         baseUrl: "",
         model: "",
         temperature: "0.3",
+        stream: true,
         apiKey: ""
       });
 
@@ -1362,6 +1435,9 @@ function buildProviderEditDoc(providerId, draft) {
         ui.text(tr("API Key（本机加密存储，本地服务可留空）", "API Key (encrypted locally; optional for local)"), { size: "xs", tone: "muted" }),
         ui.input("pv_key", cur.apiKey, { inputType: "password", placeholder: "sk-..." })
       ], { gap: "xs" }),
+      ui.toggle("pv_stream", cur.stream !== false, {
+        label: tr("启用流式输出（打字机效果，仅气泡预览时实时显示）", "Enable streaming output (live preview while typing)")
+      }),
       ui.divider(),
       ui.row(footer, { gap: "xs", align: "center" })
     ]
@@ -1427,18 +1503,24 @@ async function testProviderConnection(vals) {
 // ---------------------------------------------------------------------------
 // Exports
 // ---------------------------------------------------------------------------
-function formatActionIcon(iconName, buttonStyle) {
-  var base = String(iconName || "sparkles").trim() || "sparkles";
-  if (LEGACY_ICON_MAP[base]) base = LEGACY_ICON_MAP[base];
-  if (buttonStyle === "text") return "text";
-  if (buttonStyle === "labeled") return "labeled:" + base;
+function formatActionIcon(iconName, effectiveStyle) {
+  var base = normalizeIconSpec(iconName).replace(/^labeled:/i, "");
+  var style = effectiveStyle === "labeled" || effectiveStyle === "text" ? effectiveStyle : "icon";
+  if (style === "text") {
+    return /^text:/i.test(base) ? base : "text";
+  }
+  if (style === "labeled") {
+    if (base.toLowerCase() === "text" || /^text:/i.test(base)) return base;
+    return "labeled:" + base;
+  }
   return base;
 }
 
-function makeAgentAction(ag, buttonStyle) {
+function makeAgentAction(ag, globalButtonStyle) {
+  var effStyle = ag.displayMode || globalButtonStyle || "icon";
   return {
     title: ag.name,
-    icon: formatActionIcon(ag.icon, buttonStyle),
+    icon: formatActionIcon(ag.icon, effStyle),
     requirements: ["text"],
     code: async function (input) {
       await runAgent(ag.id, input && input.text);
@@ -1461,7 +1543,7 @@ exports.actions = function (input) {
     return [
       {
         title: { en: "AI Rewrite", "zh-CN": "AI 改写" },
-        icon: "wand",
+        icon: "iconify:lucide:wand-sparkles",
         requirements: ["text"],
         submenu: items
       }
@@ -1540,7 +1622,11 @@ exports.onSettingsAction = async function (ev) {
   if (ev.action === "save_agent") {
     var editAid = String(ev.payload || state.agentId || "").trim();
     var aName = String(vals.ag_name || "").trim();
-    var aIcon = String(vals.ag_icon || "sparkles").trim() || "sparkles";
+    var aIconCustom = String(vals.ag_icon_custom || "").trim();
+    var aIconPreset = String(vals.ag_icon_preset || vals.ag_icon || "iconify:lucide:sparkles").trim();
+    var aIcon = normalizeIconSpec(aIconCustom || aIconPreset);
+    var aDisplay = String(vals.ag_display_mode || "").trim();
+    if (aDisplay !== "icon" && aDisplay !== "labeled" && aDisplay !== "text") aDisplay = "";
     var aProv = String(vals.ag_provider || "").trim();
     var aModel = String(vals.ag_model || "").trim();
     var aOut = String(vals.ag_output || "").trim();
@@ -1563,6 +1649,7 @@ exports.onSettingsAction = async function (ev) {
       id: editAid || nextId("ag_", prefs.agents),
       name: aName,
       icon: aIcon,
+      displayMode: aDisplay,
       enabled: editAid ? !!(findAgent(prefs, editAid) || { enabled: true }).enabled : true,
       providerId: aProv,
       model: aModel,
@@ -1647,6 +1734,7 @@ exports.onSettingsAction = async function (ev) {
       baseUrl: preset.baseUrl,
       model: preset.model,
       temperature: String(vals.pv_temp || "0.3"),
+      stream: typeof vals.pv_stream === "boolean" ? vals.pv_stream : true,
       apiKey: String(vals.pv_key || "")
     };
     mioclip.showUI(buildProviderEditDoc(state.providerId || null, draft));
@@ -1665,6 +1753,7 @@ exports.onSettingsAction = async function (ev) {
     var pUrl = String(vals.pv_url || "").trim();
     var pModel = String(vals.pv_model || "").trim();
     var pTemp = clampTemp(vals.pv_temp, 0.3);
+    var pStream = typeof vals.pv_stream === "boolean" ? vals.pv_stream : true;
     var pKey = String(vals.pv_key || "").trim();
 
     if (!pName) {
@@ -1681,7 +1770,7 @@ exports.onSettingsAction = async function (ev) {
     }
 
     var targetPid = editPid || nextId("p_", prefs.providers);
-    var pRec = { id: targetPid, apiType: pApiType, name: pName, baseUrl: pUrl, model: pModel, temperature: pTemp };
+    var pRec = { id: targetPid, apiType: pApiType, name: pName, baseUrl: pUrl, model: pModel, temperature: pTemp, stream: pStream };
     if (editPid) {
       var pFound = false;
       for (var pj = 0; pj < prefs.providers.length; pj++) {
@@ -1732,7 +1821,6 @@ exports.onSettingsAction = async function (ev) {
 
   if (ev.action === "save_general") {
     if (typeof vals.cfg_collapse_menu === "boolean") prefs.collapseMenu = vals.cfg_collapse_menu;
-    if (typeof vals.cfg_stream === "boolean") prefs.stream = vals.cfg_stream;
     if (vals.cfg_button_style === "icon" || vals.cfg_button_style === "labeled" || vals.cfg_button_style === "text") {
       prefs.buttonStyle = vals.cfg_button_style;
     }
@@ -1755,4 +1843,6 @@ exports._resolveProviderEndpoint = resolveProviderEndpoint;
 exports._buildProtocolRequest = buildProtocolRequest;
 exports._extractSseDelta = extractSseDelta;
 exports._extractNonStreamText = extractNonStreamText;
+exports._normalizeIconSpec = normalizeIconSpec;
+exports._formatActionIcon = formatActionIcon;
 exports._resolveProviderForAgent = resolveProviderForAgent;

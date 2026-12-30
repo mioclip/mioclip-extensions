@@ -4,7 +4,7 @@ name:
 identifier: com.mioclip.extension.ai-rewrite
 version: "2.0.0"
 mioclip version: "0.7.0"
-icon: wand
+icon: "iconify:lucide:wand-sparkles"
 author:
   name: duanfu456
   url: https://github.com/duanfu456
