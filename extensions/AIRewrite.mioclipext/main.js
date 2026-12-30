@@ -1,0 +1,1451 @@
+"use strict";
+
+// MioClip AI Rewrite & Agents Extension (v2.0.0)
+// Supports multiple OpenAI-compatible AI providers (keys encrypted locally in mioclip.storage.secret)
+// and customizable AI agents with per-agent provider, model, temperature, and output mode binding.
+
+var PREFS_KEY = "ai_rewrite_prefs_v2";
+var SECRETS_KEY = "ai_rewrite_secrets_v2";
+var MAX_PROVIDERS = 16;
+var MAX_AGENTS = 32;
+
+var PROVIDER_PRESETS = [
+  { id: "", labelZh: "选择预设快速填充…", labelEn: "Apply a provider preset…", name: "", baseUrl: "", model: "" },
+  { id: "openai", labelZh: "OpenAI (gpt-4o-mini)", labelEn: "OpenAI (gpt-4o-mini)", name: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+  { id: "deepseek", labelZh: "DeepSeek (deepseek-chat)", labelEn: "DeepSeek (deepseek-chat)", name: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+  { id: "minimax", labelZh: "MiniMax (MiniMax-Text-01)", labelEn: "MiniMax (MiniMax-Text-01)", name: "MiniMax", baseUrl: "https://api.minimaxi.com/v1", model: "MiniMax-Text-01" },
+  { id: "gemini", labelZh: "Gemini 兼容 (gemini-2.5-flash)", labelEn: "Gemini OpenAI-Compat (gemini-2.5-flash)", name: "Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash" },
+  { id: "siliconflow", labelZh: "硅基流动 SiliconFlow (Qwen2.5-7B)", labelEn: "SiliconFlow (Qwen2.5-7B)", name: "SiliconFlow", baseUrl: "https://api.siliconflow.cn/v1", model: "Qwen/Qwen2.5-7B-Instruct" },
+  { id: "zhipu", labelZh: "智谱 GLM (glm-4-flash)", labelEn: "Zhipu GLM (glm-4-flash)", name: "Zhipu GLM", baseUrl: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash" },
+  { id: "ollama", labelZh: "本地 Ollama (qwen2.5:7b)", labelEn: "Local Ollama (qwen2.5:7b)", name: "Ollama", baseUrl: "http://127.0.0.1:11434/v1", model: "qwen2.5:7b" },
+  { id: "lmstudio", labelZh: "本地 LM Studio", labelEn: "Local LM Studio", name: "LM Studio", baseUrl: "http://127.0.0.1:1234/v1", model: "local-model" }
+];
+
+var ICON_OPTIONS = [
+  { value: "sparkles", label: "Sparkles (润色)" },
+  { value: "wand-sparkles", label: "Wand (魔法)" },
+  { value: "bot", label: "Bot (智能体)" },
+  { value: "spell-check", label: "Spell Check (纠错)" },
+  { value: "list", label: "List (总结)" },
+  { value: "align-left", label: "Align Left (摘要)" },
+  { value: "minimize-2", label: "Minimize (精简)" },
+  { value: "maximize-2", label: "Maximize (扩写)" },
+  { value: "languages", label: "Languages (翻译)" },
+  { value: "code", label: "Code (代码)" },
+  { value: "terminal", label: "Terminal (终端)" },
+  { value: "file-text", label: "File Text (文档)" },
+  { value: "pen-line", label: "Pen (写作)" },
+  { value: "message-square", label: "Message (对话)" },
+  { value: "mail", label: "Mail (邮件)" },
+  { value: "lightbulb", label: "Lightbulb (灵感)" },
+  { value: "search", label: "Search (分析)" },
+  { value: "brain", label: "Brain (思考)" },
+  { value: "check", label: "Check (校对)" },
+  { value: "book-open", label: "Book (解释)" },
+  { value: "quote", label: "Quote (引用)" },
+  { value: "zap", label: "Zap (快捷)" },
+  { value: "rocket", label: "Rocket (效率)" },
+  { value: "star", label: "Star (收藏)" }
+];
+
+var TEMP_VALUES = ["0", "0.2", "0.3", "0.5", "0.7", "0.9", "1"];
+
+function isZh() {
+  var loc = String((mioclip.context && mioclip.context.locale) || "").toLowerCase();
+  if (!loc) return true;
+  return loc.indexOf("zh") === 0;
+}
+
+function tr(zh, en) {
+  return isZh() ? zh : en;
+}
+
+function isLocalUrl(baseUrl) {
+  return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(String(baseUrl || "").trim());
+}
+
+function resolveChatEndpoint(baseUrl) {
+  var b = String(baseUrl || "").trim().replace(/\/+$/, "");
+  if (!b) return "";
+  if (/\/chat\/completions$/i.test(b)) return b;
+  return b + "/chat/completions";
+}
+
+function renderPrompt(template, text) {
+  var tpl = String(template || "");
+  var input = String(text || "");
+  var hasToken = tpl.indexOf("{{text}}") >= 0 || tpl.indexOf("${选中的文字}") >= 0;
+  if (!hasToken) {
+    return tpl ? (tpl + "\n\n" + input) : input;
+  }
+  return tpl
+    .split("{{text}}").join(input)
+    .split("${选中的文字}").join(input);
+}
+
+function buildDefaultProviders() {
+  return [
+    {
+      id: "p_default",
+      name: "OpenAI",
+      baseUrl: "https://api.openai.com/v1",
+      model: "gpt-4o-mini",
+      temperature: 0.3
+    }
+  ];
+}
+
+function buildDefaultAgents() {
+  if (isZh()) {
+    return [
+      {
+        id: "ag_polish",
+        name: "润色",
+        icon: "sparkles",
+        enabled: true,
+        providerId: "",
+        model: "",
+        temperature: "",
+        outputMode: "",
+        systemPrompt: "",
+        prompt: "你是专业编辑。请润色以下文字，使其更清晰自然、表达专业，同时保留原意和原始语言。只返回润色后的结果：\n\n{{text}}"
+      },
+      {
+        id: "ag_grammar",
+        name: "语法纠错",
+        icon: "spell-check",
+        enabled: true,
+        providerId: "",
+        model: "",
+        temperature: "",
+        outputMode: "",
+        systemPrompt: "",
+        prompt: "请修正以下文字中的拼写、标点和语法错误，保持原有语气和语言。只返回修正后的文字：\n\n{{text}}"
+      },
+      {
+        id: "ag_summarize",
+        name: "总结要点",
+        icon: "list",
+        enabled: true,
+        providerId: "",
+        model: "",
+        temperature: "",
+        outputMode: "",
+        systemPrompt: "",
+        prompt: "请用简洁的要点列表总结以下文字的核心内容，使用相同语言，不超过 5 条：\n\n{{text}}"
+      },
+      {
+        id: "ag_shorten",
+        name: "精简",
+        icon: "minimize-2",
+        enabled: true,
+        providerId: "",
+        model: "",
+        temperature: "",
+        outputMode: "",
+        systemPrompt: "",
+        prompt: "请在不丢失关键信息的前提下大幅精简以下文字，使用相同语言。只返回精简后的结果：\n\n{{text}}"
+      },
+      {
+        id: "ag_expand",
+        name: "扩写",
+        icon: "maximize-2",
+        enabled: true,
+        providerId: "",
+        model: "",
+        temperature: "",
+        outputMode: "",
+        systemPrompt: "",
+        prompt: "请在保留原意和语言的前提下，适当补充细节和过渡使以下文字更充实流畅。只返回扩写后的结果：\n\n{{text}}"
+      },
+      {
+        id: "ag_translate",
+        name: "中英互译",
+        icon: "languages",
+        enabled: true,
+        providerId: "",
+        model: "",
+        temperature: "",
+        outputMode: "",
+        systemPrompt: "",
+        prompt: "中英互译以下文字（中文译英文，英文译中文），只返回译文，不要解释：\n\n{{text}}"
+      },
+      {
+        id: "ag_code",
+        name: "解释代码",
+        icon: "code",
+        enabled: true,
+        providerId: "",
+        model: "",
+        temperature: "",
+        outputMode: "preview",
+        systemPrompt: "",
+        prompt: "请用简洁清晰的中文逐段解释以下代码的作用、逻辑和关键细节：\n\n{{text}}"
+      }
+    ];
+  }
+  return [
+    {
+      id: "ag_polish",
+      name: "Polish",
+      icon: "sparkles",
+      enabled: true,
+      providerId: "",
+      model: "",
+      temperature: "",
+      outputMode: "",
+      systemPrompt: "",
+      prompt: "You are a professional editor. Polish the text below to be clearer, more natural, and well-written while preserving its original meaning and language. Output only the revised text:\n\n{{text}}"
+    },
+    {
+      id: "ag_grammar",
+      name: "Fix Grammar",
+      icon: "spell-check",
+      enabled: true,
+      providerId: "",
+      model: "",
+      temperature: "",
+      outputMode: "",
+      systemPrompt: "",
+      prompt: "Fix spelling, punctuation, and grammar errors in the text below while keeping its original tone and language. Output only the corrected text:\n\n{{text}}"
+    },
+    {
+      id: "ag_summarize",
+      name: "Summarize",
+      icon: "list",
+      enabled: true,
+      providerId: "",
+      model: "",
+      temperature: "",
+      outputMode: "",
+      systemPrompt: "",
+      prompt: "Summarize the key points of the text below as concise bullet points (at most 5) in the same language:\n\n{{text}}"
+    },
+    {
+      id: "ag_shorten",
+      name: "Shorten",
+      icon: "minimize-2",
+      enabled: true,
+      providerId: "",
+      model: "",
+      temperature: "",
+      outputMode: "",
+      systemPrompt: "",
+      prompt: "Rewrite the text below to be noticeably shorter and more concise without losing key information, in the same language. Output only the shortened text:\n\n{{text}}"
+    },
+    {
+      id: "ag_expand",
+      name: "Expand",
+      icon: "maximize-2",
+      enabled: true,
+      providerId: "",
+      model: "",
+      temperature: "",
+      outputMode: "",
+      systemPrompt: "",
+      prompt: "Expand and elaborate on the text below with clear details and smooth transitions while preserving the original intent and language. Output only the expanded text:\n\n{{text}}"
+    },
+    {
+      id: "ag_translate",
+      name: "Translate ZH/EN",
+      icon: "languages",
+      enabled: true,
+      providerId: "",
+      model: "",
+      temperature: "",
+      outputMode: "",
+      systemPrompt: "",
+      prompt: "Translate between Chinese and English (Chinese to English, English to Chinese). Output only the translation:\n\n{{text}}"
+    },
+    {
+      id: "ag_code",
+      name: "Explain Code",
+      icon: "code",
+      enabled: true,
+      providerId: "",
+      model: "",
+      temperature: "",
+      outputMode: "preview",
+      systemPrompt: "",
+      prompt: "Explain what the following code does, step by step, clearly and concisely:\n\n{{text}}"
+    }
+  ];
+}
+
+function getPrefsStore() {
+  if (mioclip.storage && mioclip.storage.sync && typeof mioclip.storage.sync.get === "function") {
+    return mioclip.storage.sync;
+  }
+  if (mioclip.storage && mioclip.storage.local && typeof mioclip.storage.local.get === "function") {
+    return mioclip.storage.local;
+  }
+  return null;
+}
+
+function clampTemp(val, fallback) {
+  var n = Number(val);
+  if (isNaN(n) || n < 0 || n > 2) return fallback;
+  return Math.round(n * 100) / 100;
+}
+
+function normalizeProvider(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  var id = String(raw.id || "").trim();
+  if (!id || !/^[a-zA-Z0-9_-]{1,36}$/.test(id)) return null;
+  return {
+    id: id,
+    name: String(raw.name || "").trim() || "OpenAI",
+    baseUrl: String(raw.baseUrl || "").trim() || "https://api.openai.com/v1",
+    model: String(raw.model || "").trim() || "gpt-4o-mini",
+    temperature: clampTemp(raw.temperature, 0.3)
+  };
+}
+
+function normalizeAgent(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  var id = String(raw.id || "").trim();
+  if (!id || !/^[a-zA-Z0-9_-]{1,36}$/.test(id)) return null;
+  var outMode = String(raw.outputMode || "").trim();
+  if (outMode !== "preview" && outMode !== "copy" && outMode !== "paste") outMode = "";
+  var tempStr = raw.temperature === undefined || raw.temperature === null ? "" : String(raw.temperature).trim();
+  if (tempStr !== "") {
+    var tn = Number(tempStr);
+    tempStr = (!isNaN(tn) && tn >= 0 && tn <= 2) ? String(Math.round(tn * 100) / 100) : "";
+  }
+  return {
+    id: id,
+    name: String(raw.name || "").trim() || "Agent",
+    icon: String(raw.icon || "").trim() || "sparkles",
+    enabled: typeof raw.enabled === "boolean" ? raw.enabled : true,
+    providerId: String(raw.providerId || "").trim(),
+    model: String(raw.model || "").trim(),
+    temperature: tempStr,
+    outputMode: outMode,
+    systemPrompt: String(raw.systemPrompt || "").trim(),
+    prompt: String(raw.prompt || "")
+  };
+}
+
+function loadPrefs() {
+  var store = getPrefsStore();
+  var stored = null;
+  try {
+    stored = store ? store.get(PREFS_KEY) : null;
+  } catch (_) {}
+  var src = stored && typeof stored === "object" ? stored : {};
+
+  var providers = [];
+  var pSeen = {};
+  if (Array.isArray(src.providers)) {
+    for (var i = 0; i < src.providers.length && providers.length < MAX_PROVIDERS; i++) {
+      var p = normalizeProvider(src.providers[i]);
+      if (p && !pSeen[p.id]) {
+        pSeen[p.id] = true;
+        providers.push(p);
+      }
+    }
+  }
+  if (providers.length === 0) {
+    providers = buildDefaultProviders();
+    pSeen[providers[0].id] = true;
+  }
+
+  var defaultProviderId = String(src.defaultProviderId || "").trim();
+  if (!pSeen[defaultProviderId]) defaultProviderId = providers[0].id;
+
+  var agents = [];
+  var aSeen = {};
+  if (Array.isArray(src.agents)) {
+    for (var j = 0; j < src.agents.length && agents.length < MAX_AGENTS; j++) {
+      var a = normalizeAgent(src.agents[j]);
+      if (a && !aSeen[a.id]) {
+        aSeen[a.id] = true;
+        if (a.providerId && !pSeen[a.providerId]) a.providerId = "";
+        agents.push(a);
+      }
+    }
+  } else {
+    agents = buildDefaultAgents();
+  }
+
+  var defaultOutputMode = String(src.defaultOutputMode || "preview");
+  if (defaultOutputMode !== "preview" && defaultOutputMode !== "copy" && defaultOutputMode !== "paste") {
+    defaultOutputMode = "preview";
+  }
+  var idleTimeoutMs = Number(src.idleTimeoutMs);
+  if (idleTimeoutMs !== 15000 && idleTimeoutMs !== 30000 && idleTimeoutMs !== 60000) {
+    idleTimeoutMs = 30000;
+  }
+
+  return {
+    collapseMenu: typeof src.collapseMenu === "boolean" ? src.collapseMenu : true,
+    defaultOutputMode: defaultOutputMode,
+    stream: typeof src.stream === "boolean" ? src.stream : true,
+    idleTimeoutMs: idleTimeoutMs,
+    defaultProviderId: defaultProviderId,
+    providers: providers,
+    agents: agents
+  };
+}
+
+function savePrefs(prefs) {
+  var store = getPrefsStore();
+  if (!store || typeof store.set !== "function") return;
+  try {
+    store.set(PREFS_KEY, prefs);
+  } catch (_) {}
+}
+
+function loadSecrets() {
+  var out = { keys: {} };
+  try {
+    if (mioclip.storage && mioclip.storage.secret && typeof mioclip.storage.secret.get === "function") {
+      var raw = mioclip.storage.secret.get(SECRETS_KEY);
+      if (raw && typeof raw === "object" && raw.keys && typeof raw.keys === "object") {
+        out.keys = raw.keys;
+      }
+    }
+  } catch (_) {}
+  return out;
+}
+
+function saveSecrets(secrets) {
+  try {
+    if (mioclip.storage && mioclip.storage.secret && typeof mioclip.storage.secret.set === "function") {
+      mioclip.storage.secret.set(SECRETS_KEY, { keys: secrets.keys || {} });
+    }
+  } catch (_) {}
+}
+
+function findProvider(prefs, id) {
+  if (!prefs || !Array.isArray(prefs.providers)) return null;
+  for (var i = 0; i < prefs.providers.length; i++) {
+    if (prefs.providers[i].id === id) return prefs.providers[i];
+  }
+  return null;
+}
+
+function findAgent(prefs, id) {
+  if (!prefs || !Array.isArray(prefs.agents)) return null;
+  for (var i = 0; i < prefs.agents.length; i++) {
+    if (prefs.agents[i].id === id) return prefs.agents[i];
+  }
+  return null;
+}
+
+function resolveProviderForAgent(prefs, agent) {
+  if (agent && agent.providerId) {
+    var bound = findProvider(prefs, agent.providerId);
+    if (bound) return bound;
+  }
+  var def = findProvider(prefs, prefs.defaultProviderId);
+  if (def) return def;
+  return prefs.providers && prefs.providers.length ? prefs.providers[0] : null;
+}
+
+function nextId(prefix, existingList) {
+  var used = {};
+  for (var i = 0; i < existingList.length; i++) {
+    used[existingList[i].id] = true;
+  }
+  var seq = 1;
+  while (used[prefix + seq]) seq++;
+  return prefix + seq;
+}
+
+// ---------------------------------------------------------------------------
+// Request Execution Engine (OpenAI-compatible + streaming SSE)
+// ---------------------------------------------------------------------------
+function extractErrorSnippet(resp) {
+  try {
+    var body = String((resp && resp.text()) || "").trim();
+    if (!body) return "";
+    try {
+      var parsed = JSON.parse(body);
+      var msg = parsed && parsed.error && (parsed.error.message || parsed.error);
+      if (typeof msg === "string" && msg.trim()) return msg.trim().slice(0, 140);
+    } catch (_) {}
+    return body.slice(0, 140);
+  } catch (_) {
+    return "";
+  }
+}
+
+async function runAgent(agentId, rawText) {
+  var text = String(rawText || "").trim();
+  if (!text) return;
+
+  var prefs = loadPrefs();
+  var agent = findAgent(prefs, agentId);
+  if (!agent) {
+    mioclip.showFailure(tr("未找到该智能体配置", "Agent not found"));
+    return;
+  }
+  var provider = resolveProviderForAgent(prefs, agent);
+  if (!provider) {
+    mioclip.showFailure(tr("请先在扩展设置中配置 AI 服务商", "Please configure an AI provider in Settings"));
+    return;
+  }
+  var endpoint = resolveChatEndpoint(provider.baseUrl);
+  if (!/^https?:\/\//i.test(endpoint)) {
+    mioclip.showFailure(tr("服务商 API 地址无效：" + provider.name, "Invalid API URL for provider: " + provider.name));
+    return;
+  }
+
+  var secrets = loadSecrets();
+  var apiKey = String((secrets.keys && secrets.keys[provider.id]) || "").trim();
+  if (!apiKey && !isLocalUrl(provider.baseUrl)) {
+    mioclip.showText(
+      tr(
+        "请先在「AI 改写与智能体」设置 → AI 服务商中填写「" + provider.name + "」的 API 密钥",
+        "Please configure the API key for \"" + provider.name + "\" in Settings → AI Providers"
+      ),
+      { preview: true }
+    );
+    return;
+  }
+
+  var model = agent.model || provider.model || "gpt-4o-mini";
+  var temperature = agent.temperature !== "" ? clampTemp(agent.temperature, provider.temperature) : provider.temperature;
+  var outputMode = agent.outputMode || prefs.defaultOutputMode || "preview";
+  var useStream = !!prefs.stream;
+  var userPrompt = renderPrompt(agent.prompt, text);
+
+  var messages = [];
+  if (agent.systemPrompt) {
+    messages.push({ role: "system", content: agent.systemPrompt });
+  }
+  messages.push({ role: "user", content: userPrompt });
+
+  var headers = { "Content-Type": "application/json" };
+  if (apiKey) headers.Authorization = "Bearer " + apiKey;
+
+  var bodyObj = {
+    model: model,
+    temperature: temperature,
+    stream: useStream,
+    messages: messages
+  };
+
+  var sseBuf = "";
+  var acc = "";
+  var parseSseLine = function (line) {
+    var t = String(line || "").trim();
+    if (t.indexOf("data:") !== 0) return;
+    var payload = t.slice(5).trim();
+    if (!payload || payload === "[DONE]") return;
+    try {
+      var json = JSON.parse(payload);
+      var delta =
+        json &&
+        json.choices &&
+        json.choices[0] &&
+        json.choices[0].delta &&
+        json.choices[0].delta.content;
+      if (delta) {
+        acc += delta;
+        if (outputMode === "preview") {
+          mioclip.showText(acc, { preview: true });
+        }
+      }
+    } catch (_) {}
+  };
+
+  var fetchOpts = {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify(bodyObj),
+    timeout: 60000
+  };
+  if (useStream) {
+    fetchOpts.idleTimeout = prefs.idleTimeoutMs || 30000;
+    fetchOpts.onChunk = function (chunk) {
+      sseBuf += String(chunk || "");
+      var lines = sseBuf.split(/\r?\n/);
+      sseBuf = lines.pop() || "";
+      for (var i = 0; i < lines.length; i++) {
+        parseSseLine(lines[i]);
+      }
+    };
+  }
+
+  var resp;
+  try {
+    resp = await mioclip.fetch(endpoint, fetchOpts);
+  } catch (err) {
+    var emsg = String((err && err.message) || err);
+    mioclip.showFailure(tr(provider.name + " 请求失败：" + emsg.slice(0, 120), provider.name + " request failed: " + emsg.slice(0, 120)));
+    return;
+  }
+
+  if (!resp.ok) {
+    var detail = extractErrorSnippet(resp);
+    mioclip.showFailure(
+      provider.name + " API (" + resp.status + ")" + (detail ? ": " + detail : "")
+    );
+    return;
+  }
+
+  if (useStream && sseBuf.trim()) {
+    parseSseLine(sseBuf);
+  }
+
+  var out = acc.trim();
+  if (!out) {
+    try {
+      var data = await resp.json();
+      out = String(
+        (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || ""
+      ).trim();
+    } catch (_) {}
+  }
+
+  if (!out) {
+    mioclip.showFailure(tr("未返回有效文本内容", "No text returned from API"));
+    return;
+  }
+
+  if (outputMode === "paste") {
+    mioclip.pasteText(out);
+  } else if (outputMode === "copy") {
+    mioclip.copyText(out);
+    mioclip.showSuccess(tr("已复制到剪贴板", "Copied to clipboard"));
+  } else {
+    mioclip.showText(out, { preview: true });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Settings UI
+// ---------------------------------------------------------------------------
+function getOutputModeOptions(includeInherit) {
+  var opts = [];
+  if (includeInherit) {
+    opts.push({ value: "", label: tr("跟随全局默认", "Follow Global Default") });
+  }
+  opts.push(
+    { value: "preview", label: tr("气泡预览（可点击粘贴）", "Preview Bubble") },
+    { value: "copy", label: tr("复制到剪贴板", "Copy to Clipboard") },
+    { value: "paste", label: tr("直接粘贴替换", "Paste & Replace") }
+  );
+  return opts;
+}
+
+function getTempOptions(includeInherit) {
+  var opts = [];
+  if (includeInherit) {
+    opts.push({ value: "", label: tr("跟随服务商默认", "Follow Provider Default") });
+  }
+  for (var i = 0; i < TEMP_VALUES.length; i++) {
+    opts.push({ value: TEMP_VALUES[i], label: TEMP_VALUES[i] });
+  }
+  return opts;
+}
+
+function buildProviderStatusBadge(provider, secrets) {
+  var key = String((secrets.keys && secrets.keys[provider.id]) || "").trim();
+  if (key) return { text: tr("✓ 已配密钥", "✓ Key set"), tone: "muted" };
+  if (isLocalUrl(provider.baseUrl)) return { text: tr("本地免密", "Local (no key)"), tone: "muted" };
+  return { text: tr("未填密钥", "No API key"), tone: "warning" };
+}
+
+function buildSettingsDoc(activeTab) {
+  var ui = mioclip.ui;
+  var prefs = loadPrefs();
+  var secrets = loadSecrets();
+  var tab = activeTab === "providers" || activeTab === "general" ? activeTab : "agents";
+
+  // Tab 1: Agents
+  var agentRows = [];
+  for (var i = 0; i < prefs.agents.length; i++) {
+    var ag = prefs.agents[i];
+    var boundProv = resolveProviderForAgent(prefs, ag);
+    var tagParts = [];
+    if (ag.providerId && boundProv) {
+      tagParts.push(boundProv.name);
+    } else if (boundProv) {
+      tagParts.push(tr("默认 · ", "Default · ") + boundProv.name);
+    }
+    if (ag.model) tagParts.push(ag.model);
+    if (ag.outputMode) {
+      tagParts.push(
+        ag.outputMode === "paste"
+          ? tr("粘贴", "Paste")
+          : (ag.outputMode === "copy" ? tr("复制", "Copy") : tr("预览", "Preview"))
+      );
+    }
+    agentRows.push(
+      ui.row([
+        ui.toggle("tg_ag_" + ag.id, !!ag.enabled, {
+          label: ag.name,
+          on: { toggle: { action: "toggle_agent", payload: ag.id } }
+        }),
+        ui.text(tagParts.join(" · "), { tone: "muted", size: "xs" }),
+        ui.spacer(),
+        ui.button({
+          id: "btn_edit_ag_" + ag.id,
+          icon: "settings",
+          tooltip: tr("编辑 " + ag.name, "Edit " + ag.name),
+          action: "open_agent_edit",
+          payload: ag.id
+        })
+      ], { id: ag.id, gap: "xs", align: "center" })
+    );
+  }
+
+  var agentsTabChildren = [
+    ui.text(
+      tr("拖动左侧手柄调整顺序；每个智能体可独立绑定不同 AI 服务商、模型和输出方式。", "Drag to reorder. Each agent can bind its own AI provider, model, and output mode."),
+      { tone: "muted", size: "xs" }
+    ),
+    agentRows.length
+      ? ui.col(agentRows, {
+          id: "agent_list",
+          gap: "xs",
+          reorderable: true,
+          on: { reorder: { action: "reorder_agents" } }
+        })
+      : ui.text(tr("暂无智能体，点击下方按钮添加。", "No agents yet. Click below to add one."), { tone: "muted", size: "sm" }),
+    ui.divider(),
+    ui.row([
+      ui.button({
+        id: "btn_add_agent",
+        label: tr("+ 添加智能体", "+ Add Agent"),
+        variant: "primary",
+        action: "open_add_agent"
+      }),
+      ui.spacer(),
+      ui.button({
+        label: tr("恢复默认智能体", "Reset Default Agents"),
+        variant: "secondary",
+        on: {
+          press: {
+            confirm: {
+              title: tr("恢复默认智能体？", "Reset default agents?"),
+              message: tr("将重置智能体列表（你配置的 AI 服务商与密钥会保留）。", "This resets the agent list while keeping your AI providers and API keys."),
+              confirmLabel: tr("恢复默认", "Reset"),
+              cancelLabel: tr("取消", "Cancel")
+            },
+            action: "reset_agents"
+          }
+        }
+      })
+    ], { gap: "xs", align: "center" })
+  ];
+
+  // Tab 2: Providers
+  var defaultProvOptions = [];
+  var provRows = [];
+  for (var p = 0; p < prefs.providers.length; p++) {
+    var pv = prefs.providers[p];
+    defaultProvOptions.push({ value: pv.id, label: pv.name + " (" + pv.model + ")" });
+    var badge = buildProviderStatusBadge(pv, secrets);
+    var isDef = pv.id === prefs.defaultProviderId;
+    provRows.push(
+      ui.row([
+        ui.col([
+          ui.row([
+            ui.text(pv.name, { size: "sm", weight: "medium" }),
+            isDef ? ui.text(tr("默认", "Default"), { size: "xs", tone: "accent" }) : ui.spacer(0)
+          ], { gap: "xs", align: "center" }),
+          ui.text(pv.model + " · " + badge.text, { size: "xs", tone: badge.tone })
+        ], { gap: "none", style: { flex: 1 } }),
+        ui.button({
+          id: "btn_edit_pv_" + pv.id,
+          icon: "settings",
+          tooltip: tr("配置 " + pv.name, "Configure " + pv.name),
+          action: "open_provider_edit",
+          payload: pv.id
+        })
+      ], { id: "pv_row_" + pv.id, gap: "xs", align: "center" })
+    );
+  }
+
+  var providersTabChildren = [
+    ui.row([
+      ui.text(tr("默认 AI 服务商", "Default AI Provider"), { size: "sm", weight: "medium" }),
+      ui.spacer(),
+      ui.select("cfg_default_provider", prefs.defaultProviderId, defaultProvOptions, {
+        on: { change: { action: "set_default_provider" } }
+      })
+    ], { gap: "sm", align: "center" }),
+    ui.divider(),
+    ui.col(provRows, { gap: "xs" }),
+    ui.divider(),
+    ui.row([
+      ui.button({
+        id: "btn_add_provider",
+        label: tr("+ 添加 AI 服务商", "+ Add AI Provider"),
+        variant: "primary",
+        action: "open_add_provider"
+      }),
+      ui.spacer(),
+      ui.text(tr("密钥本机加密存储，不同步", "Keys encrypted locally"), { tone: "muted", size: "xs" })
+    ], { gap: "xs", align: "center" })
+  ];
+
+  // Tab 3: General
+  var generalTabChildren = [
+    ui.toggle("cfg_collapse_menu", !!prefs.collapseMenu, {
+      label: tr("折叠为二级子菜单（关闭则平铺在工具条上）", "Collapse into submenu (off = show flat on bar)"),
+      on: { toggle: { action: "save_general" } }
+    }),
+    ui.row([
+      ui.text(tr("默认结果处理方式", "Default Result Action"), { size: "sm" }),
+      ui.spacer(),
+      ui.select("cfg_default_output", prefs.defaultOutputMode, getOutputModeOptions(false), {
+        on: { change: { action: "save_general" } }
+      })
+    ], { gap: "sm", align: "center" }),
+    ui.toggle("cfg_stream", !!prefs.stream, {
+      label: tr("启用流式输出（打字机效果，仅气泡预览时实时显示）", "Enable streaming output (live preview while typing)"),
+      on: { toggle: { action: "save_general" } }
+    }),
+    ui.row([
+      ui.text(tr("流式空闲超时（推理模型建议 ≥ 30s）", "Stream Idle Timeout"), { size: "sm" }),
+      ui.spacer(),
+      ui.select("cfg_idle_timeout", String(prefs.idleTimeoutMs), [
+        { value: "15000", label: "15 s" },
+        { value: "30000", label: "30 s" },
+        { value: "60000", label: "60 s" }
+      ], {
+        on: { change: { action: "save_general" } }
+      })
+    ], { gap: "sm", align: "center" }),
+    ui.divider(),
+    ui.text(
+      tr(
+        "提示：每个智能体的提示词支持 {{text}}（兼容 ${选中的文字}）引用选中文本；未写占位符时会自动追加在末尾。",
+        "Tip: Use {{text}} (or ${选中的文字}) in prompts to reference selected text. If omitted, it is appended automatically."
+      ),
+      { tone: "muted", size: "xs" }
+    )
+  ];
+
+  return {
+    title: tr("AI 改写与智能体 · 设置", "AI Rewrite & Agents · Settings"),
+    width: 520,
+    maxHeight: 580,
+    state: { view: "main", activeTab: tab },
+    blocks: [
+      ui.tabs("ai_tabs", tab, [
+        { id: "agents", label: tr("智能体 (" + prefs.agents.length + ")", "Agents (" + prefs.agents.length + ")"), children: agentsTabChildren },
+        { id: "providers", label: tr("AI 服务商 (" + prefs.providers.length + ")", "Providers (" + prefs.providers.length + ")"), children: providersTabChildren },
+        { id: "general", label: tr("通用", "General"), children: generalTabChildren }
+      ], {
+        on: { change: { action: "switch_tab" } }
+      })
+    ]
+  };
+}
+
+function buildAgentEditDoc(agentId) {
+  var ui = mioclip.ui;
+  var prefs = loadPrefs();
+  var existing = agentId ? findAgent(prefs, agentId) : null;
+  var cur = existing || {
+    id: "",
+    name: "",
+    icon: "sparkles",
+    enabled: true,
+    providerId: "",
+    model: "",
+    temperature: "",
+    outputMode: "",
+    systemPrompt: "",
+    prompt: ""
+  };
+
+  var provOptions = [
+    { value: "", label: tr("跟随默认服务商", "Follow Default Provider") }
+  ];
+  for (var i = 0; i < prefs.providers.length; i++) {
+    var pv = prefs.providers[i];
+    provOptions.push({ value: pv.id, label: pv.name + " (" + pv.model + ")" });
+  }
+
+  var iconOpts = ICON_OPTIONS.slice();
+  var hasCurIcon = false;
+  for (var k = 0; k < iconOpts.length; k++) {
+    if (iconOpts[k].value === cur.icon) { hasCurIcon = true; break; }
+  }
+  if (cur.icon && !hasCurIcon) {
+    iconOpts.unshift({ value: cur.icon, label: cur.icon });
+  }
+
+  var footer = [];
+  if (existing) {
+    footer.push(
+      ui.button({
+        id: "btn_delete_agent",
+        label: tr("删除", "Delete"),
+        variant: "destructive",
+        on: {
+          press: {
+            confirm: {
+              title: tr("删除智能体？", "Delete agent?"),
+              message: tr("将移除「" + cur.name + "」。", "Remove \"" + cur.name + "\"?"),
+              confirmLabel: tr("删除", "Delete"),
+              cancelLabel: tr("取消", "Cancel")
+            },
+            action: "delete_agent",
+            payload: cur.id
+          }
+        }
+      })
+    );
+  }
+  footer.push(
+    ui.spacer(),
+    ui.button({ label: tr("返回", "Back"), variant: "secondary", on: { press: { pop: true } } }),
+    ui.button({
+      id: "btn_save_agent",
+      label: tr("保存", "Save"),
+      variant: "primary",
+      action: "save_agent",
+      payload: existing ? cur.id : ""
+    })
+  );
+
+  return {
+    title: existing ? tr("编辑智能体：" + cur.name, "Edit Agent: " + cur.name) : tr("添加智能体", "Add Agent"),
+    width: 520,
+    maxHeight: 620,
+    state: { view: "agent_edit", agentId: existing ? cur.id : "" },
+    blocks: [
+      ui.row([
+        ui.col([
+          ui.text(tr("名称（按钮标题）", "Name"), { size: "xs", tone: "muted" }),
+          ui.input("ag_name", cur.name, { placeholder: tr("例如：学术润色 / SQL 生成", "e.g. Polish / Explain Code") })
+        ], { gap: "xs", style: { flex: 1 } }),
+        ui.col([
+          ui.text(tr("图标", "Icon"), { size: "xs", tone: "muted" }),
+          ui.combobox("ag_icon", cur.icon || "sparkles", iconOpts, { searchable: true, clearable: false })
+        ], { gap: "xs", style: { flex: 1 } })
+      ], { gap: "sm" }),
+      ui.row([
+        ui.col([
+          ui.text(tr("绑定 AI 服务商", "AI Provider"), { size: "xs", tone: "muted" }),
+          ui.select("ag_provider", cur.providerId || "", provOptions)
+        ], { gap: "xs", style: { flex: 1 } }),
+        ui.col([
+          ui.text(tr("覆盖模型（可选）", "Model Override (optional)"), { size: "xs", tone: "muted" }),
+          ui.input("ag_model", cur.model || "", { placeholder: tr("留空使用服务商默认", "Leave blank for provider default") })
+        ], { gap: "xs", style: { flex: 1 } })
+      ], { gap: "sm" }),
+      ui.row([
+        ui.col([
+          ui.text(tr("结果处理方式", "Result Action"), { size: "xs", tone: "muted" }),
+          ui.select("ag_output", cur.outputMode || "", getOutputModeOptions(true))
+        ], { gap: "xs", style: { flex: 1 } }),
+        ui.col([
+          ui.text(tr("温度覆盖", "Temperature"), { size: "xs", tone: "muted" }),
+          ui.select("ag_temp", cur.temperature || "", getTempOptions(true))
+        ], { gap: "xs", style: { flex: 1 } })
+      ], { gap: "sm" }),
+      ui.col([
+        ui.text(
+          tr("提示词（用 {{text}} 或 ${选中的文字} 引用选区；不写则自动追加末尾）", "Prompt (use {{text}} for selection; appended automatically if omitted)"),
+          { size: "xs", tone: "muted" }
+        ),
+        ui.input("ag_prompt", cur.prompt || "", {
+          multiline: true,
+          rows: 5,
+          placeholder: tr("例如：润色以下文字，只返回结果：\n\n{{text}}", "e.g. Polish the text below:\n\n{{text}}")
+        })
+      ], { gap: "xs" }),
+      ui.col([
+        ui.text(tr("System Prompt（可选）", "System Prompt (optional)"), { size: "xs", tone: "muted" }),
+        ui.input("ag_system", cur.systemPrompt || "", {
+          multiline: true,
+          rows: 2,
+          placeholder: tr("留空则不注入额外 system 指令（避免限制「解释代码」等任务）", "Optional system instruction")
+        })
+      ], { gap: "xs" }),
+      ui.divider(),
+      ui.row(footer, { gap: "xs", align: "center" })
+    ]
+  };
+}
+
+function buildProviderEditDoc(providerId, draft) {
+  var ui = mioclip.ui;
+  var prefs = loadPrefs();
+  var secrets = loadSecrets();
+  var existing = providerId ? findProvider(prefs, providerId) : null;
+  var cur = draft || (existing
+    ? {
+        name: existing.name,
+        baseUrl: existing.baseUrl,
+        model: existing.model,
+        temperature: String(existing.temperature),
+        apiKey: String((secrets.keys && secrets.keys[existing.id]) || "")
+      }
+    : {
+        name: "",
+        baseUrl: "",
+        model: "",
+        temperature: "0.3",
+        apiKey: ""
+      });
+
+  var presetOpts = [];
+  for (var i = 0; i < PROVIDER_PRESETS.length; i++) {
+    presetOpts.push({
+      value: PROVIDER_PRESETS[i].id,
+      label: tr(PROVIDER_PRESETS[i].labelZh, PROVIDER_PRESETS[i].labelEn)
+    });
+  }
+
+  var footer = [];
+  if (existing && prefs.providers.length > 1) {
+    footer.push(
+      ui.button({
+        id: "btn_delete_provider",
+        label: tr("删除", "Delete"),
+        variant: "destructive",
+        on: {
+          press: {
+            confirm: {
+              title: tr("删除 AI 服务商？", "Delete AI provider?"),
+              message: tr(
+                "将移除「" + existing.name + "」及其本机密钥。绑定到它的智能体会自动切回默认服务商。",
+                "Remove \"" + existing.name + "\" and its local key? Bound agents will fall back to default."
+              ),
+              confirmLabel: tr("删除", "Delete"),
+              cancelLabel: tr("取消", "Cancel")
+            },
+            action: "delete_provider",
+            payload: existing.id
+          }
+        }
+      })
+    );
+  }
+  footer.push(
+    ui.button({
+      id: "btn_test_provider",
+      label: tr("测试连接", "Test"),
+      variant: "secondary",
+      action: "test_provider",
+      payload: existing ? existing.id : ""
+    }),
+    ui.spacer(),
+    ui.button({ label: tr("返回", "Back"), variant: "secondary", on: { press: { pop: true } } }),
+    ui.button({
+      id: "btn_save_provider",
+      label: tr("保存", "Save"),
+      variant: "primary",
+      action: "save_provider",
+      payload: existing ? existing.id : ""
+    })
+  );
+
+  return {
+    title: existing ? tr("配置服务商：" + existing.name, "Configure Provider: " + existing.name) : tr("添加 AI 服务商", "Add AI Provider"),
+    width: 500,
+    maxHeight: 560,
+    state: { view: "provider_edit", providerId: existing ? existing.id : "" },
+    blocks: [
+      ui.col([
+        ui.text(tr("快速填充预设（可选）", "Quick Preset (optional)"), { size: "xs", tone: "muted" }),
+        ui.select("pv_preset", "", presetOpts, {
+          on: { change: { action: "apply_provider_preset" } }
+        })
+      ], { gap: "xs" }),
+      ui.row([
+        ui.col([
+          ui.text(tr("显示名称", "Name"), { size: "xs", tone: "muted" }),
+          ui.input("pv_name", cur.name, { placeholder: tr("例如：DeepSeek / 公司网关", "e.g. DeepSeek / Local Ollama") })
+        ], { gap: "xs", style: { flex: 1 } }),
+        ui.col([
+          ui.text(tr("默认温度", "Default Temp"), { size: "xs", tone: "muted" }),
+          ui.select("pv_temp", cur.temperature || "0.3", getTempOptions(false))
+        ], { gap: "xs", style: { width: 110 } })
+      ], { gap: "sm" }),
+      ui.col([
+        ui.text(tr("API Base URL（OpenAI 兼容）", "API Base URL (OpenAI-compatible)"), { size: "xs", tone: "muted" }),
+        ui.input("pv_url", cur.baseUrl, { placeholder: "https://api.deepseek.com/v1" })
+      ], { gap: "xs" }),
+      ui.col([
+        ui.text(tr("默认模型名称", "Default Model"), { size: "xs", tone: "muted" }),
+        ui.input("pv_model", cur.model, { placeholder: "deepseek-chat / gpt-4o-mini / qwen2.5:7b" })
+      ], { gap: "xs" }),
+      ui.col([
+        ui.text(tr("API Key（本机加密存储，本地服务可留空）", "API Key (encrypted locally; optional for local)"), { size: "xs", tone: "muted" }),
+        ui.input("pv_key", cur.apiKey, { inputType: "password", placeholder: "sk-..." })
+      ], { gap: "xs" }),
+      ui.divider(),
+      ui.row(footer, { gap: "xs", align: "center" })
+    ]
+  };
+}
+
+async function testProviderConnection(vals) {
+  var name = String(vals.pv_name || "Provider").trim() || "Provider";
+  var baseUrl = String(vals.pv_url || "").trim();
+  var model = String(vals.pv_model || "").trim();
+  var apiKey = String(vals.pv_key || "").trim();
+  var endpoint = resolveChatEndpoint(baseUrl);
+  if (!/^https?:\/\//i.test(endpoint)) {
+    mioclip.toast(tr("API 地址需以 http:// 或 https:// 开头", "API URL must start with http:// or https://"), "error");
+    return;
+  }
+  if (!model) {
+    mioclip.toast(tr("请先填写模型名称", "Please enter a model name"), "error");
+    return;
+  }
+  if (!apiKey && !isLocalUrl(baseUrl)) {
+    mioclip.toast(tr("请先填写 API Key（本地服务除外）", "Please enter an API Key"), "warning");
+    return;
+  }
+  mioclip.toast(tr("正在测试连接…", "Testing connection…"));
+  var headers = { "Content-Type": "application/json" };
+  if (apiKey) headers.Authorization = "Bearer " + apiKey;
+  var t0 = Date.now();
+  try {
+    var resp = await mioclip.fetch(endpoint, {
+      method: "POST",
+      headers: headers,
+      body: JSON.stringify({
+        model: model,
+        max_tokens: 8,
+        stream: false,
+        messages: [{ role: "user", content: "Hi" }]
+      }),
+      timeout: 20000
+    });
+    var elapsed = Date.now() - t0;
+    if (!resp.ok) {
+      var detail = extractErrorSnippet(resp);
+      mioclip.toast(
+        tr("连接失败 (HTTP " + resp.status + ")" + (detail ? ": " + detail : ""), "Failed (HTTP " + resp.status + ")" + (detail ? ": " + detail : "")),
+        "error"
+      );
+      return;
+    }
+    mioclip.toast(
+      tr(name + " 连接成功 (" + elapsed + " ms)", name + " connected (" + elapsed + " ms)"),
+      { tone: "success", durationMs: 2200 }
+    );
+  } catch (err) {
+    var msg = String((err && err.message) || err);
+    mioclip.toast(tr("连接异常：" + msg.slice(0, 120), "Connection error: " + msg.slice(0, 120)), "error");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Exports
+// ---------------------------------------------------------------------------
+function makeAgentAction(ag) {
+  return {
+    title: ag.name,
+    icon: ag.icon || "sparkles",
+    requirements: ["text"],
+    code: async function (input) {
+      await runAgent(ag.id, input && input.text);
+    }
+  };
+}
+
+exports.actions = function (input) {
+  var text = input && typeof input.text === "string" ? input.text.trim() : "";
+  if (!text) return [];
+  var prefs = loadPrefs();
+  var items = [];
+  for (var i = 0; i < prefs.agents.length; i++) {
+    var ag = prefs.agents[i];
+    if (!ag.enabled || !ag.prompt.trim()) continue;
+    items.push(makeAgentAction(ag));
+  }
+  if (!items.length) return [];
+  if (prefs.collapseMenu) {
+    return [
+      {
+        title: { en: "AI Rewrite", "zh-CN": "AI 改写" },
+        icon: "wand-sparkles",
+        requirements: ["text"],
+        submenu: items
+      }
+    ];
+  }
+  return items;
+};
+
+exports.settingsUI = function () {
+  return buildSettingsDoc("agents");
+};
+
+exports.onSettingsAction = async function (ev) {
+  var state = ev.state || {};
+  var vals = ev.values || {};
+  var prefs = loadPrefs();
+  var secrets = loadSecrets();
+
+  if (ev.action === "switch_tab") {
+    return;
+  }
+
+  if (ev.action === "toggle_agent") {
+    var tid = String(ev.payload || "");
+    var tAg = findAgent(prefs, tid);
+    if (tAg) {
+      tAg.enabled = typeof ev.value === "boolean" ? ev.value : !tAg.enabled;
+      savePrefs(prefs);
+      mioclip.toast(
+        tAg.name + (tAg.enabled ? tr(" 已启用", " enabled") : tr(" 已停用", " disabled")),
+        { tone: "success", durationMs: 1200 }
+      );
+    }
+    return;
+  }
+
+  if (ev.action === "reorder_agents") {
+    var nextOrder = ev.value && Array.isArray(ev.value.order) ? ev.value.order : null;
+    if (nextOrder && nextOrder.length) {
+      var map = {};
+      for (var i = 0; i < prefs.agents.length; i++) map[prefs.agents[i].id] = prefs.agents[i];
+      var ordered = [];
+      var used = {};
+      for (var j = 0; j < nextOrder.length; j++) {
+        var oid = String(nextOrder[j] || "");
+        if (map[oid] && !used[oid]) {
+          used[oid] = true;
+          ordered.push(map[oid]);
+        }
+      }
+      for (var k = 0; k < prefs.agents.length; k++) {
+        var rest = prefs.agents[k];
+        if (!used[rest.id]) ordered.push(rest);
+      }
+      prefs.agents = ordered;
+      savePrefs(prefs);
+      mioclip.toast(tr("顺序已更新", "Order updated"), { tone: "success", durationMs: 1200 });
+    }
+    return;
+  }
+
+  if (ev.action === "open_add_agent") {
+    if (prefs.agents.length >= MAX_AGENTS) {
+      mioclip.toast(tr("最多支持 " + MAX_AGENTS + " 个智能体", "Maximum " + MAX_AGENTS + " agents"), "error");
+      return;
+    }
+    mioclip.pushUI(buildAgentEditDoc(null));
+    return;
+  }
+
+  if (ev.action === "open_agent_edit") {
+    mioclip.pushUI(buildAgentEditDoc(String(ev.payload || "")));
+    return;
+  }
+
+  if (ev.action === "save_agent") {
+    var editAid = String(ev.payload || state.agentId || "").trim();
+    var aName = String(vals.ag_name || "").trim();
+    var aIcon = String(vals.ag_icon || "sparkles").trim() || "sparkles";
+    var aProv = String(vals.ag_provider || "").trim();
+    var aModel = String(vals.ag_model || "").trim();
+    var aOut = String(vals.ag_output || "").trim();
+    var aTemp = String(vals.ag_temp || "").trim();
+    var aPrompt = String(vals.ag_prompt || "");
+    var aSys = String(vals.ag_system || "").trim();
+
+    if (!aName) {
+      mioclip.toast(tr("请填写智能体名称", "Please enter an agent name"), "error");
+      return;
+    }
+    if (!aPrompt.trim()) {
+      mioclip.toast(tr("请填写提示词", "Please enter a prompt"), "error");
+      return;
+    }
+    if (aProv && !findProvider(prefs, aProv)) aProv = "";
+    if (aOut !== "preview" && aOut !== "copy" && aOut !== "paste") aOut = "";
+
+    var record = normalizeAgent({
+      id: editAid || nextId("ag_", prefs.agents),
+      name: aName,
+      icon: aIcon,
+      enabled: editAid ? !!(findAgent(prefs, editAid) || { enabled: true }).enabled : true,
+      providerId: aProv,
+      model: aModel,
+      temperature: aTemp,
+      outputMode: aOut,
+      systemPrompt: aSys,
+      prompt: aPrompt
+    });
+
+    if (editAid) {
+      var replaced = false;
+      for (var ai = 0; ai < prefs.agents.length; ai++) {
+        if (prefs.agents[ai].id === editAid) {
+          prefs.agents[ai] = record;
+          replaced = true;
+          break;
+        }
+      }
+      if (!replaced) prefs.agents.push(record);
+    } else {
+      prefs.agents.push(record);
+    }
+    savePrefs(prefs);
+    mioclip.toast(tr("智能体已保存", "Agent saved"), { tone: "success", durationMs: 1400 });
+    mioclip.popUI(buildSettingsDoc("agents"));
+    return;
+  }
+
+  if (ev.action === "delete_agent") {
+    var delAid = String(ev.payload || state.agentId || "").trim();
+    prefs.agents = prefs.agents.filter(function (x) { return x.id !== delAid; });
+    savePrefs(prefs);
+    mioclip.toast(tr("已删除智能体", "Agent deleted"), { tone: "success", durationMs: 1400 });
+    mioclip.popUI(buildSettingsDoc("agents"));
+    return;
+  }
+
+  if (ev.action === "reset_agents") {
+    prefs.agents = buildDefaultAgents();
+    savePrefs(prefs);
+    mioclip.showUI(buildSettingsDoc("agents"));
+    mioclip.toast(tr("已恢复默认智能体列表", "Default agents restored"), { tone: "success", durationMs: 1600 });
+    return;
+  }
+
+  if (ev.action === "set_default_provider") {
+    var nextDef = String(ev.value || vals.cfg_default_provider || "").trim();
+    if (findProvider(prefs, nextDef)) {
+      prefs.defaultProviderId = nextDef;
+      savePrefs(prefs);
+      mioclip.showUI(buildSettingsDoc("providers"));
+      mioclip.toast(tr("默认服务商已更新", "Default provider updated"), { tone: "success", durationMs: 1400 });
+    }
+    return;
+  }
+
+  if (ev.action === "open_add_provider") {
+    if (prefs.providers.length >= MAX_PROVIDERS) {
+      mioclip.toast(tr("最多支持 " + MAX_PROVIDERS + " 个服务商", "Maximum " + MAX_PROVIDERS + " providers"), "error");
+      return;
+    }
+    mioclip.pushUI(buildProviderEditDoc(null, null));
+    return;
+  }
+
+  if (ev.action === "open_provider_edit") {
+    mioclip.pushUI(buildProviderEditDoc(String(ev.payload || ""), null));
+    return;
+  }
+
+  if (ev.action === "apply_provider_preset") {
+    var presetId = String(ev.value || vals.pv_preset || "").trim();
+    if (!presetId) return;
+    var preset = null;
+    for (var pi = 0; pi < PROVIDER_PRESETS.length; pi++) {
+      if (PROVIDER_PRESETS[pi].id === presetId) { preset = PROVIDER_PRESETS[pi]; break; }
+    }
+    if (!preset) return;
+    var draft = {
+      name: preset.name,
+      baseUrl: preset.baseUrl,
+      model: preset.model,
+      temperature: String(vals.pv_temp || "0.3"),
+      apiKey: String(vals.pv_key || "")
+    };
+    mioclip.showUI(buildProviderEditDoc(state.providerId || null, draft));
+    return;
+  }
+
+  if (ev.action === "test_provider") {
+    await testProviderConnection(vals);
+    return;
+  }
+
+  if (ev.action === "save_provider") {
+    var editPid = String(ev.payload || state.providerId || "").trim();
+    var pName = String(vals.pv_name || "").trim();
+    var pUrl = String(vals.pv_url || "").trim();
+    var pModel = String(vals.pv_model || "").trim();
+    var pTemp = clampTemp(vals.pv_temp, 0.3);
+    var pKey = String(vals.pv_key || "").trim();
+
+    if (!pName) {
+      mioclip.toast(tr("请填写服务商名称", "Please enter a provider name"), "error");
+      return;
+    }
+    if (!/^https?:\/\//i.test(pUrl)) {
+      mioclip.toast(tr("API 地址需以 http:// 或 https:// 开头", "API URL must start with http:// or https://"), "error");
+      return;
+    }
+    if (!pModel) {
+      mioclip.toast(tr("请填写默认模型名称", "Please enter a model name"), "error");
+      return;
+    }
+
+    var targetPid = editPid || nextId("p_", prefs.providers);
+    var pRec = { id: targetPid, name: pName, baseUrl: pUrl, model: pModel, temperature: pTemp };
+    if (editPid) {
+      var pFound = false;
+      for (var pj = 0; pj < prefs.providers.length; pj++) {
+        if (prefs.providers[pj].id === editPid) {
+          prefs.providers[pj] = pRec;
+          pFound = true;
+          break;
+        }
+      }
+      if (!pFound) prefs.providers.push(pRec);
+    } else {
+      prefs.providers.push(pRec);
+    }
+
+    if (!secrets.keys || typeof secrets.keys !== "object") secrets.keys = {};
+    if (pKey) {
+      secrets.keys[targetPid] = pKey;
+    } else {
+      delete secrets.keys[targetPid];
+    }
+    savePrefs(prefs);
+    saveSecrets(secrets);
+    mioclip.toast(tr(pName + " 已保存", pName + " saved"), { tone: "success", durationMs: 1400 });
+    mioclip.popUI(buildSettingsDoc("providers"));
+    return;
+  }
+
+  if (ev.action === "delete_provider") {
+    if (prefs.providers.length <= 1) {
+      mioclip.toast(tr("至少需保留一个 AI 服务商", "At least one AI provider is required"), "error");
+      return;
+    }
+    var delPid = String(ev.payload || state.providerId || "").trim();
+    prefs.providers = prefs.providers.filter(function (x) { return x.id !== delPid; });
+    if (prefs.defaultProviderId === delPid) {
+      prefs.defaultProviderId = prefs.providers[0].id;
+    }
+    for (var ak = 0; ak < prefs.agents.length; ak++) {
+      if (prefs.agents[ak].providerId === delPid) prefs.agents[ak].providerId = "";
+    }
+    if (secrets.keys) delete secrets.keys[delPid];
+    savePrefs(prefs);
+    saveSecrets(secrets);
+    mioclip.toast(tr("已删除服务商", "Provider deleted"), { tone: "success", durationMs: 1400 });
+    mioclip.popUI(buildSettingsDoc("providers"));
+    return;
+  }
+
+  if (ev.action === "save_general") {
+    if (typeof vals.cfg_collapse_menu === "boolean") prefs.collapseMenu = vals.cfg_collapse_menu;
+    if (typeof vals.cfg_stream === "boolean") prefs.stream = vals.cfg_stream;
+    if (vals.cfg_default_output === "preview" || vals.cfg_default_output === "copy" || vals.cfg_default_output === "paste") {
+      prefs.defaultOutputMode = vals.cfg_default_output;
+    }
+    var nextIdle = Number(vals.cfg_idle_timeout);
+    if (nextIdle === 15000 || nextIdle === 30000 || nextIdle === 60000) {
+      prefs.idleTimeoutMs = nextIdle;
+    }
+    savePrefs(prefs);
+    mioclip.toast(tr("通用设置已保存", "General settings saved"), { tone: "success", durationMs: 1200 });
+  }
+};
+
+// Expose pure helpers for unit verification
+exports._renderPrompt = renderPrompt;
+exports._resolveChatEndpoint = resolveChatEndpoint;
+exports._resolveProviderForAgent = resolveProviderForAgent;
