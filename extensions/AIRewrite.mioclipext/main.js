@@ -152,6 +152,7 @@ function resolveProviderEndpoint(apiType, baseUrl, model, stream) {
   }
   if (t === "gemini") {
     if (/:(stream)?generateContent(\?|$)/i.test(b)) return b;
+    if (/^https?:\/\/generativelanguage\.googleapis\.com$/i.test(b)) b += "/v1beta";
     var cleanModel = String(model || "").trim().replace(/^models\//i, "");
     if (!cleanModel) return "";
     return (
@@ -175,6 +176,7 @@ function resolveModelsEndpoint(apiType, baseUrl) {
   if (!b) return "";
   if (t === "gemini") {
     b = b.replace(/\/models\/[^/?]+(?::[^/?]+)?(?:\?.*)?$/i, "").replace(/\/+$/, "");
+    if (/^https?:\/\/generativelanguage\.googleapis\.com$/i.test(b)) b += "/v1beta";
     if (/\/models$/i.test(b)) return b + "?pageSize=200";
     return b + "/models?pageSize=200";
   }
@@ -738,7 +740,8 @@ function extractErrorSnippet(resp) {
     if (!body) return "";
     try {
       var parsed = JSON.parse(body);
-      var msg = parsed && parsed.error && (parsed.error.message || parsed.error);
+      var obj = Array.isArray(parsed) ? parsed[0] : parsed;
+      var msg = obj && obj.error && (obj.error.message || obj.error);
       if (typeof msg === "string" && msg.trim()) return msg.trim().slice(0, 140);
     } catch (_) {}
     return body.slice(0, 140);
@@ -805,13 +808,19 @@ function buildProtocolRequest(apiType, opts) {
   var messages = [];
   if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
   messages.push({ role: "user", content: userPrompt });
+  var isChatReasoning = /^(o1|o3|o4|gpt-5)/i.test(model);
   body = {
     model: model,
-    temperature: temp,
     stream: stream,
     messages: messages
   };
-  if (isTest) body.max_tokens = 8;
+  if (!isChatReasoning) {
+    body.temperature = temp;
+  }
+  if (isTest) {
+    if (isChatReasoning) body.max_completion_tokens = 16;
+    else body.max_tokens = 8;
+  }
   return { headers: headers, body: body };
 }
 
@@ -828,41 +837,47 @@ function extractGeminiPartsText(parts) {
 }
 
 function extractSseDelta(apiType, json) {
-  if (!json || typeof json !== "object") return { delta: "", error: "" };
+  if (!json || typeof json !== "object") return { delta: "", doneText: "", error: "" };
   var t = normalizeApiType(apiType);
 
   if (t === "openai-responses") {
     if (json.type === "response.output_text.delta" && typeof json.delta === "string") {
-      return { delta: json.delta, error: "" };
+      return { delta: json.delta, doneText: "", error: "" };
+    }
+    if (json.type === "response.output_text.done" && typeof json.text === "string") {
+      return { delta: "", doneText: json.text, error: "" };
+    }
+    if (json.type === "response.completed" && json.response) {
+      return { delta: "", doneText: extractNonStreamText("openai-responses", json.response), error: "" };
     }
     if (json.type === "error") {
       var rErr = (json.error && json.error.message) || json.message || "Responses API error";
-      return { delta: "", error: String(rErr) };
+      return { delta: "", doneText: "", error: String(rErr) };
     }
     if (json.type === "response.failed") {
       var fErr = (json.response && json.response.error && json.response.error.message) || "Response failed";
-      return { delta: "", error: String(fErr) };
+      return { delta: "", doneText: "", error: String(fErr) };
     }
-    return { delta: "", error: "" };
+    return { delta: "", doneText: "", error: "" };
   }
 
   if (t === "anthropic") {
     if (json.type === "content_block_delta" && json.delta && json.delta.type === "text_delta" && typeof json.delta.text === "string") {
-      return { delta: json.delta.text, error: "" };
+      return { delta: json.delta.text, doneText: "", error: "" };
     }
     if (json.type === "error") {
       var aErr = (json.error && json.error.message) || "Anthropic API error";
-      return { delta: "", error: String(aErr) };
+      return { delta: "", doneText: "", error: String(aErr) };
     }
-    return { delta: "", error: "" };
+    return { delta: "", doneText: "", error: "" };
   }
 
   if (t === "gemini") {
     if (json.error && json.error.message) {
-      return { delta: "", error: String(json.error.message) };
+      return { delta: "", doneText: "", error: String(json.error.message) };
     }
     var parts = json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts;
-    return { delta: extractGeminiPartsText(parts), error: "" };
+    return { delta: extractGeminiPartsText(parts), doneText: "", error: "" };
   }
 
   // Default: openai-chat
@@ -871,7 +886,7 @@ function extractSseDelta(apiType, json) {
     json.choices[0] &&
     json.choices[0].delta &&
     json.choices[0].delta.content;
-  return { delta: typeof delta === "string" ? delta : "", error: "" };
+  return { delta: typeof delta === "string" ? delta : "", doneText: "", error: "" };
 }
 
 function extractNonStreamText(apiType, data) {
@@ -970,6 +985,7 @@ async function runAgent(agentId, rawText) {
 
   var sseBuf = "";
   var acc = "";
+  var fallbackDoneText = "";
   var streamErr = "";
   var parseSseLine = function (line) {
     var t = String(line || "").trim();
@@ -980,6 +996,7 @@ async function runAgent(agentId, rawText) {
       var json = JSON.parse(payload);
       var parsed = extractSseDelta(apiType, json);
       if (parsed.error && !streamErr) streamErr = parsed.error;
+      if (parsed.doneText && !fallbackDoneText) fallbackDoneText = parsed.doneText;
       if (parsed.delta) {
         acc += parsed.delta;
         if (outputMode === "preview") {
@@ -1028,7 +1045,7 @@ async function runAgent(agentId, rawText) {
     parseSseLine(sseBuf);
   }
 
-  var out = acc.trim();
+  var out = acc.trim() || fallbackDoneText.trim();
   if (!out && streamErr) {
     mioclip.showFailure(provider.name + " API: " + streamErr.slice(0, 140));
     return;
