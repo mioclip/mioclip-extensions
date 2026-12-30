@@ -13,5 +13,5 @@ entitlements:
   - network
 module: main.js
 description:
-  en: Custom AI agents in a collapsible submenu or flat bar, supporting multiple OpenAI-compatible AI providers (OpenAI / DeepSeek / MiniMax / Gemini / SiliconFlow / Ollama) with per-agent provider & model binding, encrypted local keys, and streaming output.
-  zh-CN: 可自定义多个 AI 智能体并支持折叠子菜单或平铺展示；支持配置多个 OpenAI 兼容 AI 服务商（OpenAI / DeepSeek / MiniMax / Gemini / 硅基流动 / 本地 Ollama），每个智能体可独立指定所用 AI 服务商、模型与输出方式，密钥本机加密存储，支持实时流式输出。
+  en: Custom AI agents in a collapsible submenu or flat bar, supporting multiple AI providers and protocols (OpenAI Chat Completions & Responses API, Anthropic Claude Messages, Google Gemini, DeepSeek, MiniMax, SiliconFlow, Ollama) with per-agent provider & model binding, encrypted local keys, and streaming output.
+  zh-CN: 可自定义多个 AI 智能体并支持折叠子菜单或平铺展示；支持配置多个 AI 服务商与协议（OpenAI Chat / Responses 双协议、Anthropic Claude、Google Gemini 原生、DeepSeek、MiniMax、硅基流动、本地 Ollama），每个智能体可独立绑定 AI 服务商、模型与输出方式，密钥本机加密存储，支持实时流式输出。

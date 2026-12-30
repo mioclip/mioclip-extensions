@@ -1,24 +1,33 @@
 "use strict";
 
 // MioClip AI Rewrite & Agents Extension (v2.0.0)
-// Supports multiple OpenAI-compatible AI providers (keys encrypted locally in mioclip.storage.secret)
-// and customizable AI agents with per-agent provider, model, temperature, and output mode binding.
+// Supports multiple AI providers & protocols (OpenAI Chat / Responses, Anthropic Messages, Gemini Native)
+// with keys encrypted locally in mioclip.storage.secret, plus customizable AI agents with per-agent binding.
 
 var PREFS_KEY = "ai_rewrite_prefs_v2";
 var SECRETS_KEY = "ai_rewrite_secrets_v2";
 var MAX_PROVIDERS = 16;
 var MAX_AGENTS = 32;
 
+var VALID_API_TYPES = {
+  "openai-chat": true,
+  "openai-responses": true,
+  "anthropic": true,
+  "gemini": true
+};
+
 var PROVIDER_PRESETS = [
-  { id: "", labelZh: "选择预设快速填充…", labelEn: "Apply a provider preset…", name: "", baseUrl: "", model: "" },
-  { id: "openai", labelZh: "OpenAI (gpt-4o-mini)", labelEn: "OpenAI (gpt-4o-mini)", name: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
-  { id: "deepseek", labelZh: "DeepSeek (deepseek-chat)", labelEn: "DeepSeek (deepseek-chat)", name: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
-  { id: "minimax", labelZh: "MiniMax (MiniMax-Text-01)", labelEn: "MiniMax (MiniMax-Text-01)", name: "MiniMax", baseUrl: "https://api.minimaxi.com/v1", model: "MiniMax-Text-01" },
-  { id: "gemini", labelZh: "Gemini 兼容 (gemini-2.5-flash)", labelEn: "Gemini OpenAI-Compat (gemini-2.5-flash)", name: "Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai", model: "gemini-2.5-flash" },
-  { id: "siliconflow", labelZh: "硅基流动 SiliconFlow (Qwen2.5-7B)", labelEn: "SiliconFlow (Qwen2.5-7B)", name: "SiliconFlow", baseUrl: "https://api.siliconflow.cn/v1", model: "Qwen/Qwen2.5-7B-Instruct" },
-  { id: "zhipu", labelZh: "智谱 GLM (glm-4-flash)", labelEn: "Zhipu GLM (glm-4-flash)", name: "Zhipu GLM", baseUrl: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash" },
-  { id: "ollama", labelZh: "本地 Ollama (qwen2.5:7b)", labelEn: "Local Ollama (qwen2.5:7b)", name: "Ollama", baseUrl: "http://127.0.0.1:11434/v1", model: "qwen2.5:7b" },
-  { id: "lmstudio", labelZh: "本地 LM Studio", labelEn: "Local LM Studio", name: "LM Studio", baseUrl: "http://127.0.0.1:1234/v1", model: "local-model" }
+  { id: "", labelZh: "选择预设快速填充…", labelEn: "Apply a provider preset…", apiType: "openai-chat", name: "", baseUrl: "", model: "" },
+  { id: "openai-chat", labelZh: "OpenAI · Chat Completions (gpt-4o-mini)", labelEn: "OpenAI · Chat Completions (gpt-4o-mini)", apiType: "openai-chat", name: "OpenAI Chat", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+  { id: "openai-responses", labelZh: "OpenAI · Responses API (gpt-4.1-mini)", labelEn: "OpenAI · Responses API (gpt-4.1-mini)", apiType: "openai-responses", name: "OpenAI Responses", baseUrl: "https://api.openai.com/v1", model: "gpt-4.1-mini" },
+  { id: "anthropic", labelZh: "Anthropic · Claude Messages (claude-sonnet-4-5)", labelEn: "Anthropic · Claude Messages (claude-sonnet-4-5)", apiType: "anthropic", name: "Claude", baseUrl: "https://api.anthropic.com/v1", model: "claude-sonnet-4-5" },
+  { id: "gemini", labelZh: "Google · Gemini 原生 (gemini-2.5-flash)", labelEn: "Google · Gemini Native (gemini-2.5-flash)", apiType: "gemini", name: "Gemini", baseUrl: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-2.5-flash" },
+  { id: "deepseek", labelZh: "DeepSeek (deepseek-chat)", labelEn: "DeepSeek (deepseek-chat)", apiType: "openai-chat", name: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+  { id: "minimax", labelZh: "MiniMax (MiniMax-Text-01)", labelEn: "MiniMax (MiniMax-Text-01)", apiType: "openai-chat", name: "MiniMax", baseUrl: "https://api.minimaxi.com/v1", model: "MiniMax-Text-01" },
+  { id: "siliconflow", labelZh: "硅基流动 SiliconFlow (Qwen2.5-7B)", labelEn: "SiliconFlow (Qwen2.5-7B)", apiType: "openai-chat", name: "SiliconFlow", baseUrl: "https://api.siliconflow.cn/v1", model: "Qwen/Qwen2.5-7B-Instruct" },
+  { id: "zhipu", labelZh: "智谱 GLM (glm-4-flash)", labelEn: "Zhipu GLM (glm-4-flash)", apiType: "openai-chat", name: "Zhipu GLM", baseUrl: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash" },
+  { id: "ollama", labelZh: "本地 Ollama (qwen2.5:7b)", labelEn: "Local Ollama (qwen2.5:7b)", apiType: "openai-chat", name: "Ollama", baseUrl: "http://127.0.0.1:11434/v1", model: "qwen2.5:7b" },
+  { id: "lmstudio", labelZh: "本地 LM Studio", labelEn: "Local LM Studio", apiType: "openai-chat", name: "LM Studio", baseUrl: "http://127.0.0.1:1234/v1", model: "local-model" }
 ];
 
 var ICON_OPTIONS = [
@@ -64,11 +73,58 @@ function isLocalUrl(baseUrl) {
   return /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::|\/|$)/i.test(String(baseUrl || "").trim());
 }
 
-function resolveChatEndpoint(baseUrl) {
+function normalizeApiType(raw) {
+  var t = String(raw || "").trim().toLowerCase();
+  return VALID_API_TYPES[t] ? t : "openai-chat";
+}
+
+function getApiTypeShortLabel(apiType) {
+  var t = normalizeApiType(apiType);
+  if (t === "openai-responses") return "Responses";
+  if (t === "anthropic") return "Claude";
+  if (t === "gemini") return "Gemini";
+  return "Chat";
+}
+
+function getApiTypeOptions() {
+  return [
+    { value: "openai-chat", label: tr("OpenAI Chat Completions（通用兼容）", "OpenAI Chat Completions (Compatible)") },
+    { value: "openai-responses", label: tr("OpenAI Responses API (/v1/responses)", "OpenAI Responses API (/v1/responses)") },
+    { value: "anthropic", label: tr("Anthropic Claude Messages (/v1/messages)", "Anthropic Claude Messages (/v1/messages)") },
+    { value: "gemini", label: tr("Google Gemini 原生 (generateContent)", "Google Gemini Native (generateContent)") }
+  ];
+}
+
+function resolveProviderEndpoint(apiType, baseUrl, model, stream) {
+  var t = normalizeApiType(apiType);
   var b = String(baseUrl || "").trim().replace(/\/+$/, "");
   if (!b) return "";
+  if (t === "openai-responses") {
+    if (/\/responses$/i.test(b)) return b;
+    return b + "/responses";
+  }
+  if (t === "anthropic") {
+    if (/\/messages$/i.test(b)) return b;
+    if (/\/v1$/i.test(b)) return b + "/messages";
+    return b + "/v1/messages";
+  }
+  if (t === "gemini") {
+    if (/:(stream)?generateContent(\?|$)/i.test(b)) return b;
+    var cleanModel = String(model || "").trim().replace(/^models\//i, "");
+    if (!cleanModel) return "";
+    return (
+      b +
+      "/models/" +
+      encodeURIComponent(cleanModel) +
+      (stream ? ":streamGenerateContent?alt=sse" : ":generateContent")
+    );
+  }
   if (/\/chat\/completions$/i.test(b)) return b;
   return b + "/chat/completions";
+}
+
+function resolveChatEndpoint(baseUrl) {
+  return resolveProviderEndpoint("openai-chat", baseUrl, "", false);
 }
 
 function renderPrompt(template, text) {
@@ -87,6 +143,7 @@ function buildDefaultProviders() {
   return [
     {
       id: "p_default",
+      apiType: "openai-chat",
       name: "OpenAI",
       baseUrl: "https://api.openai.com/v1",
       model: "gpt-4o-mini",
@@ -292,11 +349,25 @@ function normalizeProvider(raw) {
   if (!raw || typeof raw !== "object") return null;
   var id = String(raw.id || "").trim();
   if (!id || !/^[a-zA-Z0-9_-]{1,36}$/.test(id)) return null;
+  var apiType = normalizeApiType(raw.apiType);
+  var defaultUrl =
+    apiType === "anthropic"
+      ? "https://api.anthropic.com/v1"
+      : (apiType === "gemini"
+        ? "https://generativelanguage.googleapis.com/v1beta"
+        : "https://api.openai.com/v1");
+  var defaultModel =
+    apiType === "anthropic"
+      ? "claude-sonnet-4-5"
+      : (apiType === "gemini"
+        ? "gemini-2.5-flash"
+        : (apiType === "openai-responses" ? "gpt-4.1-mini" : "gpt-4o-mini"));
   return {
     id: id,
-    name: String(raw.name || "").trim() || "OpenAI",
-    baseUrl: String(raw.baseUrl || "").trim() || "https://api.openai.com/v1",
-    model: String(raw.model || "").trim() || "gpt-4o-mini",
+    apiType: apiType,
+    name: String(raw.name || "").trim() || getApiTypeShortLabel(apiType),
+    baseUrl: String(raw.baseUrl || "").trim() || defaultUrl,
+    model: String(raw.model || "").trim() || defaultModel,
     temperature: clampTemp(raw.temperature, 0.3)
   };
 }
@@ -454,7 +525,7 @@ function nextId(prefix, existingList) {
 }
 
 // ---------------------------------------------------------------------------
-// Request Execution Engine (OpenAI-compatible + streaming SSE)
+// Request Execution Engine (4 Native Protocols + Streaming SSE)
 // ---------------------------------------------------------------------------
 function extractErrorSnippet(resp) {
   try {
@@ -469,6 +540,178 @@ function extractErrorSnippet(resp) {
   } catch (_) {
     return "";
   }
+}
+
+function buildProtocolRequest(apiType, opts) {
+  var t = normalizeApiType(apiType);
+  var apiKey = String((opts && opts.apiKey) || "").trim();
+  var model = String((opts && opts.model) || "").trim();
+  var userPrompt = String((opts && opts.userPrompt) || "");
+  var systemPrompt = String((opts && opts.systemPrompt) || "").trim();
+  var stream = !!(opts && opts.stream);
+  var isTest = !!(opts && opts.isTest);
+  var temp = clampTemp(opts && opts.temperature, 0.3);
+
+  var headers = { "Content-Type": "application/json" };
+  var body;
+
+  if (t === "openai-responses") {
+    if (apiKey) headers.Authorization = "Bearer " + apiKey;
+    body = { model: model, input: userPrompt, stream: stream };
+    if (systemPrompt) body.instructions = systemPrompt;
+    if (isTest) {
+      body.max_output_tokens = 16;
+    } else if (!/^(o1|o3|o4|gpt-5)/i.test(model)) {
+      body.temperature = temp;
+    }
+    return { headers: headers, body: body };
+  }
+
+  if (t === "anthropic") {
+    if (apiKey) headers["x-api-key"] = apiKey;
+    headers["anthropic-version"] = "2023-06-01";
+    body = {
+      model: model,
+      max_tokens: isTest ? 16 : 4096,
+      stream: stream,
+      messages: [{ role: "user", content: userPrompt }]
+    };
+    if (systemPrompt) body.system = systemPrompt;
+    if (!isTest) {
+      body.temperature = Math.max(0, Math.min(1, temp));
+    }
+    return { headers: headers, body: body };
+  }
+
+  if (t === "gemini") {
+    if (apiKey) headers["x-goog-api-key"] = apiKey;
+    body = {
+      contents: [{ role: "user", parts: [{ text: userPrompt }] }],
+      generationConfig: isTest ? { maxOutputTokens: 16 } : { temperature: temp }
+    };
+    if (systemPrompt) {
+      body.systemInstruction = { parts: [{ text: systemPrompt }] };
+    }
+    return { headers: headers, body: body };
+  }
+
+  // Default: openai-chat
+  if (apiKey) headers.Authorization = "Bearer " + apiKey;
+  var messages = [];
+  if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
+  messages.push({ role: "user", content: userPrompt });
+  body = {
+    model: model,
+    temperature: temp,
+    stream: stream,
+    messages: messages
+  };
+  if (isTest) body.max_tokens = 8;
+  return { headers: headers, body: body };
+}
+
+function extractGeminiPartsText(parts) {
+  if (!Array.isArray(parts)) return "";
+  var out = "";
+  for (var i = 0; i < parts.length; i++) {
+    var pt = parts[i];
+    if (pt && !pt.thought && typeof pt.text === "string") {
+      out += pt.text;
+    }
+  }
+  return out;
+}
+
+function extractSseDelta(apiType, json) {
+  if (!json || typeof json !== "object") return { delta: "", error: "" };
+  var t = normalizeApiType(apiType);
+
+  if (t === "openai-responses") {
+    if (json.type === "response.output_text.delta" && typeof json.delta === "string") {
+      return { delta: json.delta, error: "" };
+    }
+    if (json.type === "error") {
+      var rErr = (json.error && json.error.message) || json.message || "Responses API error";
+      return { delta: "", error: String(rErr) };
+    }
+    if (json.type === "response.failed") {
+      var fErr = (json.response && json.response.error && json.response.error.message) || "Response failed";
+      return { delta: "", error: String(fErr) };
+    }
+    return { delta: "", error: "" };
+  }
+
+  if (t === "anthropic") {
+    if (json.type === "content_block_delta" && json.delta && json.delta.type === "text_delta" && typeof json.delta.text === "string") {
+      return { delta: json.delta.text, error: "" };
+    }
+    if (json.type === "error") {
+      var aErr = (json.error && json.error.message) || "Anthropic API error";
+      return { delta: "", error: String(aErr) };
+    }
+    return { delta: "", error: "" };
+  }
+
+  if (t === "gemini") {
+    if (json.error && json.error.message) {
+      return { delta: "", error: String(json.error.message) };
+    }
+    var parts = json.candidates && json.candidates[0] && json.candidates[0].content && json.candidates[0].content.parts;
+    return { delta: extractGeminiPartsText(parts), error: "" };
+  }
+
+  // Default: openai-chat
+  var delta =
+    json.choices &&
+    json.choices[0] &&
+    json.choices[0].delta &&
+    json.choices[0].delta.content;
+  return { delta: typeof delta === "string" ? delta : "", error: "" };
+}
+
+function extractNonStreamText(apiType, data) {
+  if (!data || typeof data !== "object") return "";
+  var t = normalizeApiType(apiType);
+
+  if (t === "openai-responses") {
+    if (typeof data.output_text === "string" && data.output_text) return data.output_text;
+    var rOut = "";
+    if (Array.isArray(data.output)) {
+      for (var i = 0; i < data.output.length; i++) {
+        var item = data.output[i];
+        if (!item || !Array.isArray(item.content)) continue;
+        for (var j = 0; j < item.content.length; j++) {
+          var blk = item.content[j];
+          if (blk && blk.type === "output_text" && typeof blk.text === "string") {
+            rOut += blk.text;
+          }
+        }
+      }
+    }
+    return rOut;
+  }
+
+  if (t === "anthropic") {
+    var aOut = "";
+    if (Array.isArray(data.content)) {
+      for (var k = 0; k < data.content.length; k++) {
+        var c = data.content[k];
+        if (c && c.type === "text" && typeof c.text === "string") {
+          aOut += c.text;
+        }
+      }
+    }
+    return aOut;
+  }
+
+  if (t === "gemini") {
+    var parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts;
+    return extractGeminiPartsText(parts);
+  }
+
+  return String(
+    (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || ""
+  );
 }
 
 async function runAgent(agentId, rawText) {
@@ -486,7 +729,12 @@ async function runAgent(agentId, rawText) {
     mioclip.showFailure(tr("请先在扩展设置中配置 AI 服务商", "Please configure an AI provider in Settings"));
     return;
   }
-  var endpoint = resolveChatEndpoint(provider.baseUrl);
+  var apiType = normalizeApiType(provider.apiType);
+  var model = agent.model || provider.model || "gpt-4o-mini";
+  var temperature = agent.temperature !== "" ? clampTemp(agent.temperature, provider.temperature) : provider.temperature;
+  var outputMode = agent.outputMode || prefs.defaultOutputMode || "preview";
+  var useStream = !!prefs.stream;
+  var endpoint = resolveProviderEndpoint(apiType, provider.baseUrl, model, useStream);
   if (!/^https?:\/\//i.test(endpoint)) {
     mioclip.showFailure(tr("服务商 API 地址无效：" + provider.name, "Invalid API URL for provider: " + provider.name));
     return;
@@ -505,30 +753,19 @@ async function runAgent(agentId, rawText) {
     return;
   }
 
-  var model = agent.model || provider.model || "gpt-4o-mini";
-  var temperature = agent.temperature !== "" ? clampTemp(agent.temperature, provider.temperature) : provider.temperature;
-  var outputMode = agent.outputMode || prefs.defaultOutputMode || "preview";
-  var useStream = !!prefs.stream;
-  var userPrompt = renderPrompt(agent.prompt, text);
-
-  var messages = [];
-  if (agent.systemPrompt) {
-    messages.push({ role: "system", content: agent.systemPrompt });
-  }
-  messages.push({ role: "user", content: userPrompt });
-
-  var headers = { "Content-Type": "application/json" };
-  if (apiKey) headers.Authorization = "Bearer " + apiKey;
-
-  var bodyObj = {
+  var reqSpec = buildProtocolRequest(apiType, {
+    apiKey: apiKey,
     model: model,
     temperature: temperature,
     stream: useStream,
-    messages: messages
-  };
+    userPrompt: renderPrompt(agent.prompt, text),
+    systemPrompt: agent.systemPrompt,
+    isTest: false
+  });
 
   var sseBuf = "";
   var acc = "";
+  var streamErr = "";
   var parseSseLine = function (line) {
     var t = String(line || "").trim();
     if (t.indexOf("data:") !== 0) return;
@@ -536,14 +773,10 @@ async function runAgent(agentId, rawText) {
     if (!payload || payload === "[DONE]") return;
     try {
       var json = JSON.parse(payload);
-      var delta =
-        json &&
-        json.choices &&
-        json.choices[0] &&
-        json.choices[0].delta &&
-        json.choices[0].delta.content;
-      if (delta) {
-        acc += delta;
+      var parsed = extractSseDelta(apiType, json);
+      if (parsed.error && !streamErr) streamErr = parsed.error;
+      if (parsed.delta) {
+        acc += parsed.delta;
         if (outputMode === "preview") {
           mioclip.showText(acc, { preview: true });
         }
@@ -553,8 +786,8 @@ async function runAgent(agentId, rawText) {
 
   var fetchOpts = {
     method: "POST",
-    headers: headers,
-    body: JSON.stringify(bodyObj),
+    headers: reqSpec.headers,
+    body: JSON.stringify(reqSpec.body),
     timeout: 60000
   };
   if (useStream) {
@@ -591,12 +824,14 @@ async function runAgent(agentId, rawText) {
   }
 
   var out = acc.trim();
+  if (!out && streamErr) {
+    mioclip.showFailure(provider.name + " API: " + streamErr.slice(0, 140));
+    return;
+  }
   if (!out) {
     try {
       var data = await resp.json();
-      out = String(
-        (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || ""
-      ).trim();
+      out = String(extractNonStreamText(apiType, data) || "").trim();
     } catch (_) {}
   }
 
@@ -738,7 +973,8 @@ function buildSettingsDoc(activeTab) {
   var provRows = [];
   for (var p = 0; p < prefs.providers.length; p++) {
     var pv = prefs.providers[p];
-    defaultProvOptions.push({ value: pv.id, label: pv.name + " (" + pv.model + ")" });
+    var pvProto = getApiTypeShortLabel(pv.apiType);
+    defaultProvOptions.push({ value: pv.id, label: pv.name + " [" + pvProto + "] (" + pv.model + ")" });
     var badge = buildProviderStatusBadge(pv, secrets);
     var isDef = pv.id === prefs.defaultProviderId;
     provRows.push(
@@ -746,6 +982,7 @@ function buildSettingsDoc(activeTab) {
         ui.col([
           ui.row([
             ui.text(pv.name, { size: "sm", weight: "medium" }),
+            ui.text(pvProto, { size: "xs", tone: "muted" }),
             isDef ? ui.text(tr("默认", "Default"), { size: "xs", tone: "accent" }) : ui.spacer(0)
           ], { gap: "xs", align: "center" }),
           ui.text(pv.model + " · " + badge.text, { size: "xs", tone: badge.tone })
@@ -861,7 +1098,7 @@ function buildAgentEditDoc(agentId) {
   ];
   for (var i = 0; i < prefs.providers.length; i++) {
     var pv = prefs.providers[i];
-    provOptions.push({ value: pv.id, label: pv.name + " (" + pv.model + ")" });
+    provOptions.push({ value: pv.id, label: pv.name + " [" + getApiTypeShortLabel(pv.apiType) + "] (" + pv.model + ")" });
   }
 
   var iconOpts = ICON_OPTIONS.slice();
@@ -975,6 +1212,7 @@ function buildProviderEditDoc(providerId, draft) {
   var existing = providerId ? findProvider(prefs, providerId) : null;
   var cur = draft || (existing
     ? {
+        apiType: normalizeApiType(existing.apiType),
         name: existing.name,
         baseUrl: existing.baseUrl,
         model: existing.model,
@@ -982,12 +1220,27 @@ function buildProviderEditDoc(providerId, draft) {
         apiKey: String((secrets.keys && secrets.keys[existing.id]) || "")
       }
     : {
+        apiType: "openai-chat",
         name: "",
         baseUrl: "",
         model: "",
         temperature: "0.3",
         apiKey: ""
       });
+
+  var curApiType = normalizeApiType(cur.apiType);
+  var urlPlaceholder =
+    curApiType === "anthropic"
+      ? "https://api.anthropic.com/v1"
+      : (curApiType === "gemini"
+        ? "https://generativelanguage.googleapis.com/v1beta"
+        : (curApiType === "openai-responses" ? "https://api.openai.com/v1" : "https://api.deepseek.com/v1"));
+  var modelPlaceholder =
+    curApiType === "anthropic"
+      ? "claude-sonnet-4-5 / claude-haiku-4-5"
+      : (curApiType === "gemini"
+        ? "gemini-2.5-flash / gemini-2.5-pro"
+        : (curApiType === "openai-responses" ? "gpt-4.1-mini / gpt-5-mini" : "deepseek-chat / gpt-4o-mini / qwen2.5:7b"));
 
   var presetOpts = [];
   for (var i = 0; i < PROVIDER_PRESETS.length; i++) {
@@ -1053,10 +1306,14 @@ function buildProviderEditDoc(providerId, draft) {
           on: { change: { action: "apply_provider_preset" } }
         })
       ], { gap: "xs" }),
+      ui.col([
+        ui.text(tr("接口协议", "API Protocol"), { size: "xs", tone: "muted" }),
+        ui.select("pv_api_type", curApiType, getApiTypeOptions())
+      ], { gap: "xs" }),
       ui.row([
         ui.col([
           ui.text(tr("显示名称", "Name"), { size: "xs", tone: "muted" }),
-          ui.input("pv_name", cur.name, { placeholder: tr("例如：DeepSeek / 公司网关", "e.g. DeepSeek / Local Ollama") })
+          ui.input("pv_name", cur.name, { placeholder: tr("例如：Claude / OpenAI Responses / DeepSeek", "e.g. Claude / OpenAI / DeepSeek") })
         ], { gap: "xs", style: { flex: 1 } }),
         ui.col([
           ui.text(tr("默认温度", "Default Temp"), { size: "xs", tone: "muted" }),
@@ -1064,12 +1321,12 @@ function buildProviderEditDoc(providerId, draft) {
         ], { gap: "xs", style: { width: 110 } })
       ], { gap: "sm" }),
       ui.col([
-        ui.text(tr("API Base URL（OpenAI 兼容）", "API Base URL (OpenAI-compatible)"), { size: "xs", tone: "muted" }),
-        ui.input("pv_url", cur.baseUrl, { placeholder: "https://api.deepseek.com/v1" })
+        ui.text(tr("API Base URL", "API Base URL"), { size: "xs", tone: "muted" }),
+        ui.input("pv_url", cur.baseUrl, { placeholder: urlPlaceholder })
       ], { gap: "xs" }),
       ui.col([
         ui.text(tr("默认模型名称", "Default Model"), { size: "xs", tone: "muted" }),
-        ui.input("pv_model", cur.model, { placeholder: "deepseek-chat / gpt-4o-mini / qwen2.5:7b" })
+        ui.input("pv_model", cur.model, { placeholder: modelPlaceholder })
       ], { gap: "xs" }),
       ui.col([
         ui.text(tr("API Key（本机加密存储，本地服务可留空）", "API Key (encrypted locally; optional for local)"), { size: "xs", tone: "muted" }),
@@ -1082,17 +1339,18 @@ function buildProviderEditDoc(providerId, draft) {
 }
 
 async function testProviderConnection(vals) {
-  var name = String(vals.pv_name || "Provider").trim() || "Provider";
+  var apiType = normalizeApiType(vals.pv_api_type);
+  var name = String(vals.pv_name || getApiTypeShortLabel(apiType)).trim() || "Provider";
   var baseUrl = String(vals.pv_url || "").trim();
   var model = String(vals.pv_model || "").trim();
   var apiKey = String(vals.pv_key || "").trim();
-  var endpoint = resolveChatEndpoint(baseUrl);
-  if (!/^https?:\/\//i.test(endpoint)) {
-    mioclip.toast(tr("API 地址需以 http:// 或 https:// 开头", "API URL must start with http:// or https://"), "error");
-    return;
-  }
   if (!model) {
     mioclip.toast(tr("请先填写模型名称", "Please enter a model name"), "error");
+    return;
+  }
+  var endpoint = resolveProviderEndpoint(apiType, baseUrl, model, false);
+  if (!/^https?:\/\//i.test(endpoint)) {
+    mioclip.toast(tr("API 地址需以 http:// 或 https:// 开头", "API URL must start with http:// or https://"), "error");
     return;
   }
   if (!apiKey && !isLocalUrl(baseUrl)) {
@@ -1100,19 +1358,21 @@ async function testProviderConnection(vals) {
     return;
   }
   mioclip.toast(tr("正在测试连接…", "Testing connection…"));
-  var headers = { "Content-Type": "application/json" };
-  if (apiKey) headers.Authorization = "Bearer " + apiKey;
+  var reqSpec = buildProtocolRequest(apiType, {
+    apiKey: apiKey,
+    model: model,
+    temperature: 0,
+    stream: false,
+    userPrompt: "Hi",
+    systemPrompt: "",
+    isTest: true
+  });
   var t0 = Date.now();
   try {
     var resp = await mioclip.fetch(endpoint, {
       method: "POST",
-      headers: headers,
-      body: JSON.stringify({
-        model: model,
-        max_tokens: 8,
-        stream: false,
-        messages: [{ role: "user", content: "Hi" }]
-      }),
+      headers: reqSpec.headers,
+      body: JSON.stringify(reqSpec.body),
       timeout: 20000
     });
     var elapsed = Date.now() - t0;
@@ -1344,6 +1604,7 @@ exports.onSettingsAction = async function (ev) {
     }
     if (!preset) return;
     var draft = {
+      apiType: normalizeApiType(preset.apiType),
       name: preset.name,
       baseUrl: preset.baseUrl,
       model: preset.model,
@@ -1361,6 +1622,7 @@ exports.onSettingsAction = async function (ev) {
 
   if (ev.action === "save_provider") {
     var editPid = String(ev.payload || state.providerId || "").trim();
+    var pApiType = normalizeApiType(vals.pv_api_type);
     var pName = String(vals.pv_name || "").trim();
     var pUrl = String(vals.pv_url || "").trim();
     var pModel = String(vals.pv_model || "").trim();
@@ -1381,7 +1643,7 @@ exports.onSettingsAction = async function (ev) {
     }
 
     var targetPid = editPid || nextId("p_", prefs.providers);
-    var pRec = { id: targetPid, name: pName, baseUrl: pUrl, model: pModel, temperature: pTemp };
+    var pRec = { id: targetPid, apiType: pApiType, name: pName, baseUrl: pUrl, model: pModel, temperature: pTemp };
     if (editPid) {
       var pFound = false;
       for (var pj = 0; pj < prefs.providers.length; pj++) {
@@ -1448,4 +1710,8 @@ exports.onSettingsAction = async function (ev) {
 // Expose pure helpers for unit verification
 exports._renderPrompt = renderPrompt;
 exports._resolveChatEndpoint = resolveChatEndpoint;
+exports._resolveProviderEndpoint = resolveProviderEndpoint;
+exports._buildProtocolRequest = buildProtocolRequest;
+exports._extractSseDelta = extractSseDelta;
+exports._extractNonStreamText = extractNonStreamText;
 exports._resolveProviderForAgent = resolveProviderForAgent;
