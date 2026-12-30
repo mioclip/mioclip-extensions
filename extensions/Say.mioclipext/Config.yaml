@@ -2,7 +2,7 @@ name:
   en: Read Aloud (Say)
   zh-CN: 语音朗读
 identifier: com.mioclip.extension.say
-version: "2.0.1"
+version: "2.0.2"
 mioclip version: "0.7.0"
 icon: volume2
 settingsUI: true
