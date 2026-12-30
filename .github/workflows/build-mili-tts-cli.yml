@@ -35,7 +35,7 @@ jobs:
           path: mili-tts-cli-windows-x64.zip
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
