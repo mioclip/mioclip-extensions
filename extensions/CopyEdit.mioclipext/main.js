@@ -891,28 +891,36 @@ function buildEntitySectionChildren(entities, activeEntityKind) {
   ];
 
   if (activeGrp) {
-    const drawerChips = [];
+    const drawerRows = [];
     const locMap =
       activeGrp.kind === "path"
         ? entities.pathLocs || {}
         : activeGrp.kind === "file"
           ? entities.fileLocs || {}
           : {};
-    let revealCount = 0;
+    const isMono = ["path", "file", "url", "ip"].includes(activeGrp.kind);
     for (let i = 0; i < activeGrp.items.length; i++) {
       const val = activeGrp.items[i];
-      const disp = val.length > 44 ? val.slice(0, 43) + "…" : val;
-      drawerChips.push({
-        type: "button",
-        id: `ent-${activeGrp.kind}-${i}`,
-        label: disp,
-        variant: "secondary",
-        tooltip: activeGrp.isUrl ? tr("点击复制链接", "Click to copy URL") : val,
-        on: { press: { action: "copyValue", payload: { value: val } } }
-      });
+      const rowChildren = [
+        {
+          type: "row",
+          id: `ent-${activeGrp.kind}-${i}`,
+          align: "center",
+          style: { flex: 1 },
+          on: { press: { action: "copyValue", payload: { value: val } } },
+          children: [
+            {
+              type: "text",
+              text: val,
+              mono: isMono,
+              style: { fontSize: 12, wrap: false }
+            }
+          ]
+        }
+      ];
       if (locMap[val]) {
         const info = locMap[val];
-        drawerChips.push({
+        rowChildren.push({
           type: "button",
           id: `ent-loc-${activeGrp.kind}-${i}`,
           label: info.label,
@@ -921,8 +929,16 @@ function buildEntitySectionChildren(entities, activeEntityKind) {
           on: { press: { action: "copyValue", payload: { value: info.full } } }
         });
       }
-      if (activeGrp.isUrl && i < 4) {
-        drawerChips.push({
+      rowChildren.push({
+        type: "button",
+        id: `ent-copy-${activeGrp.kind}-${i}`,
+        icon: "copy",
+        variant: "ghost",
+        tooltip: tr("复制", "Copy"),
+        on: { press: { action: "copyValue", payload: { value: val } } }
+      });
+      if (activeGrp.isUrl) {
+        rowChildren.push({
           type: "button",
           id: `ent-open-${i}`,
           icon: "external-link",
@@ -931,9 +947,8 @@ function buildEntitySectionChildren(entities, activeEntityKind) {
           on: { press: { action: "openUrl", payload: { value: val } } }
         });
       }
-      if (activeGrp.kind === "path" && isAbsLocalPath(val) && revealCount < 4) {
-        revealCount++;
-        drawerChips.push({
+      if (activeGrp.kind === "path" && isAbsLocalPath(val)) {
+        rowChildren.push({
           type: "button",
           id: `ent-reveal-${i}`,
           icon: "folder",
@@ -942,11 +957,24 @@ function buildEntitySectionChildren(entities, activeEntityKind) {
           on: { press: { action: "revealPath", payload: { value: val } } }
         });
       }
+      drawerRows.push({
+        type: "row",
+        id: `ent-row-${activeGrp.kind}-${i}`,
+        gap: "xs",
+        align: "center",
+        style: {
+          bg: { light: "#FFFFFFCC", dark: "#FFFFFF0D" },
+          hoverBg: { light: "#0000000A", dark: "#FFFFFF14" },
+          radius: 6,
+          padding: [3, 6, 3, 8]
+        },
+        children: rowChildren
+      });
     }
     out.push({
       type: "scroll",
       id: "entitiesScroll",
-      maxHeight: 120,
+      maxHeight: 148,
       gap: "xs",
       style: {
         radius: 8,
@@ -987,11 +1015,9 @@ function buildEntitySectionChildren(entities, activeEntityKind) {
           ]
         },
         {
-          type: "row",
+          type: "col",
           gap: "xs",
-          wrap: true,
-          align: "center",
-          children: drawerChips
+          children: drawerRows
         }
       ]
     });
