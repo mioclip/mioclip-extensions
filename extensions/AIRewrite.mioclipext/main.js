@@ -8,6 +8,7 @@ var PREFS_KEY = "ai_rewrite_prefs_v2";
 var SECRETS_KEY = "ai_rewrite_secrets_v2";
 var MAX_PROVIDERS = 16;
 var MAX_AGENTS = 32;
+var STREAM_IDLE_TIMEOUT_MS = 30000;
 
 var VALID_API_TYPES = {
   "openai-chat": true,
@@ -503,11 +504,6 @@ function loadPrefs() {
   if (defaultOutputMode !== "preview" && defaultOutputMode !== "copy" && defaultOutputMode !== "paste") {
     defaultOutputMode = "preview";
   }
-  var idleTimeoutMs = Number(src.idleTimeoutMs);
-  if (idleTimeoutMs !== 15000 && idleTimeoutMs !== 30000 && idleTimeoutMs !== 60000) {
-    idleTimeoutMs = 30000;
-  }
-
   var buttonStyle = String(src.buttonStyle || "icon");
   if (buttonStyle !== "icon" && buttonStyle !== "labeled" && buttonStyle !== "text") {
     buttonStyle = "icon";
@@ -517,7 +513,6 @@ function loadPrefs() {
     collapseMenu: typeof src.collapseMenu === "boolean" ? src.collapseMenu : true,
     buttonStyle: buttonStyle,
     defaultOutputMode: defaultOutputMode,
-    idleTimeoutMs: idleTimeoutMs,
     defaultProviderId: defaultProviderId,
     providers: providers,
     agents: agents
@@ -856,7 +851,7 @@ async function runAgent(agentId, rawText) {
     timeout: 60000
   };
   if (useStream) {
-    fetchOpts.idleTimeout = prefs.idleTimeoutMs || 30000;
+    fetchOpts.idleTimeout = STREAM_IDLE_TIMEOUT_MS;
     fetchOpts.onChunk = function (chunk) {
       sseBuf += String(chunk || "");
       var lines = sseBuf.split(/\r?\n/);
@@ -1121,17 +1116,6 @@ function buildSettingsDoc(activeTab) {
       ui.text(tr("默认结果处理方式", "Default Result Action"), { size: "sm" }),
       ui.spacer(),
       ui.select("cfg_default_output", prefs.defaultOutputMode, getOutputModeOptions(false), {
-        on: { change: { action: "save_general" } }
-      })
-    ], { gap: "sm", align: "center" }),
-    ui.row([
-      ui.text(tr("流式空闲超时（推理模型建议 ≥ 30s）", "Stream Idle Timeout"), { size: "sm" }),
-      ui.spacer(),
-      ui.select("cfg_idle_timeout", String(prefs.idleTimeoutMs), [
-        { value: "15000", label: "15 s" },
-        { value: "30000", label: "30 s" },
-        { value: "60000", label: "60 s" }
-      ], {
         on: { change: { action: "save_general" } }
       })
     ], { gap: "sm", align: "center" }),
@@ -1826,10 +1810,6 @@ exports.onSettingsAction = async function (ev) {
     }
     if (vals.cfg_default_output === "preview" || vals.cfg_default_output === "copy" || vals.cfg_default_output === "paste") {
       prefs.defaultOutputMode = vals.cfg_default_output;
-    }
-    var nextIdle = Number(vals.cfg_idle_timeout);
-    if (nextIdle === 15000 || nextIdle === 30000 || nextIdle === 60000) {
-      prefs.idleTimeoutMs = nextIdle;
     }
     savePrefs(prefs);
     mioclip.toast(tr("通用设置已保存", "General settings saved"), { tone: "success", durationMs: 1200 });
