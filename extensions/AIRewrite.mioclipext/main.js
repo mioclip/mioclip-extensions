@@ -1291,7 +1291,7 @@ function buildSettingsDoc(activeTab) {
   };
 }
 
-function buildAgentEditDoc(agentId, draft) {
+function buildAgentEditDoc(agentId, draft, manualModel) {
   var ui = mioclip.ui;
   var prefs = loadPrefs();
   var existing = agentId ? findAgent(prefs, agentId) : null;
@@ -1319,9 +1319,43 @@ function buildAgentEditDoc(agentId, draft) {
 
   var effectiveProvId = cur.providerId || prefs.defaultProviderId;
   var cachedModels = getCachedModelsForProvider(effectiveProvId);
+  var useAgCombobox = cachedModels.length > 0 && !manualModel;
   var agentModelPickerOpts = cachedModels.length
     ? [{ value: "", label: tr("使用服务商默认模型", "Use Provider Default") }].concat(cachedModels)
     : [];
+  if (useAgCombobox && cur.model) {
+    var hasAgModel = false;
+    for (var am = 0; am < agentModelPickerOpts.length; am++) {
+      if (agentModelPickerOpts[am].value === cur.model) { hasAgModel = true; break; }
+    }
+    if (!hasAgModel) agentModelPickerOpts.splice(1, 0, { value: cur.model, label: cur.model });
+  }
+  var agModelRowChildren = [
+    useAgCombobox
+      ? ui.combobox("ag_model", cur.model || "", agentModelPickerOpts, {
+          searchable: true,
+          clearable: true,
+          placeholder: tr("搜索模型（留空跟随默认）", "Search models (blank = default)"),
+          style: { flex: 1 }
+        })
+      : ui.input("ag_model", cur.model || "", {
+          placeholder: tr("留空使用服务商默认", "Leave blank for provider default"),
+          style: { flex: 1 }
+        })
+  ];
+  if (cachedModels.length > 0) {
+    agModelRowChildren.push(
+      ui.button({
+        id: "btn_ag_manual_model",
+        icon: useAgCombobox ? "edit" : "list-ordered",
+        tooltip: useAgCombobox
+          ? tr("切换为手动输入模型名", "Switch to manual input")
+          : tr("从已获取的 " + cachedModels.length + " 个模型中选择", "Pick from cached models"),
+        variant: "secondary",
+        action: "toggle_agent_manual_model"
+      })
+    );
+  }
 
   var curIconNorm = normalizeIconSpec(cur.icon);
   var presetIconVal = isPresetIcon(curIconNorm) ? curIconNorm : "iconify:lucide:sparkles";
@@ -1371,7 +1405,7 @@ function buildAgentEditDoc(agentId, draft) {
     title: existing ? tr("编辑智能体：" + cur.name, "Edit Agent: " + cur.name) : tr("添加智能体", "Add Agent"),
     width: 520,
     maxHeight: 620,
-    state: { view: "agent_edit", agentId: existing ? cur.id : "" },
+    state: { view: "agent_edit", agentId: existing ? cur.id : "", manualModel: !!manualModel },
     blocks: [
       ui.row([
         ui.col([
@@ -1405,23 +1439,9 @@ function buildAgentEditDoc(agentId, draft) {
         ], { gap: "xs", style: { flex: 1 } }),
         ui.col([
           ui.text(tr("覆盖模型（可选）", "Model Override (optional)"), { size: "xs", tone: "muted" }),
-          ui.input("ag_model", cur.model || "", { placeholder: tr("留空使用服务商默认", "Leave blank for provider default") })
+          ui.row(agModelRowChildren, { gap: "xs", align: "center" })
         ], { gap: "xs", style: { flex: 1 } })
       ], { gap: "sm" }),
-      agentModelPickerOpts.length
-        ? ui.col([
-            ui.text(
-              tr("从该服务商已获取的 " + cachedModels.length + " 个模型中快速选择", "Pick from " + cachedModels.length + " cached models"),
-              { size: "xs", tone: "muted" }
-            ),
-            ui.combobox("ag_model_pick", cur.model || "", agentModelPickerOpts, {
-              searchable: true,
-              clearable: true,
-              placeholder: tr("搜索模型名称…", "Search models…"),
-              on: { change: { action: "pick_agent_model" } }
-            })
-          ], { gap: "xs" })
-        : ui.spacer(0),
       ui.row([
         ui.col([
           ui.text(tr("结果处理方式", "Result Action"), { size: "xs", tone: "muted" }),
@@ -1457,7 +1477,7 @@ function buildAgentEditDoc(agentId, draft) {
   };
 }
 
-function buildProviderEditDoc(providerId, draft, fetchedModels) {
+function buildProviderEditDoc(providerId, draft, fetchedModels, manualModel) {
   var ui = mioclip.ui;
   var prefs = loadPrefs();
   var secrets = loadSecrets();
@@ -1485,6 +1505,7 @@ function buildProviderEditDoc(providerId, draft, fetchedModels) {
   var modelOptions = normalizeModelOptionList(
     Array.isArray(fetchedModels) ? fetchedModels : (existing ? getCachedModelsForProvider(existing.id) : [])
   );
+  var usePvCombobox = modelOptions.length > 0 && !manualModel;
   var modelOptionsWithCur = modelOptions.slice();
   if (cur.model && modelOptions.length) {
     var hasCurModel = false;
@@ -1560,14 +1581,49 @@ function buildProviderEditDoc(providerId, draft, fetchedModels) {
     })
   );
 
+  var pvModelRowChildren = [
+    usePvCombobox
+      ? ui.combobox("pv_model", cur.model || "", modelOptionsWithCur, {
+          searchable: true,
+          clearable: false,
+          placeholder: tr("搜索已获取的模型（共 " + modelOptions.length + " 个）…", "Search " + modelOptions.length + " models…"),
+          style: { flex: 1 }
+        })
+      : ui.input("pv_model", cur.model, { placeholder: modelPlaceholder, style: { flex: 1 } })
+  ];
+  if (modelOptions.length > 0) {
+    pvModelRowChildren.push(
+      ui.button({
+        id: "btn_pv_manual_model",
+        icon: usePvCombobox ? "edit" : "list-ordered",
+        tooltip: usePvCombobox
+          ? tr("切换为手动输入模型名", "Switch to manual input")
+          : tr("从已获取的 " + modelOptions.length + " 个模型中选择", "Pick from fetched models"),
+        variant: "secondary",
+        action: "toggle_provider_manual_model"
+      })
+    );
+  }
+  pvModelRowChildren.push(
+    ui.button({
+      id: "btn_fetch_models",
+      label: tr("获取模型", "Fetch Models"),
+      icon: "search",
+      variant: "secondary",
+      action: "fetch_provider_models",
+      payload: existing ? existing.id : ""
+    })
+  );
+
   return {
     title: existing ? tr("配置服务商：" + existing.name, "Configure Provider: " + existing.name) : tr("添加 AI 服务商", "Add AI Provider"),
     width: 500,
-    maxHeight: 620,
+    maxHeight: 580,
     state: {
       view: "provider_edit",
       providerId: existing ? existing.id : "",
-      fetchedModels: modelOptions
+      fetchedModels: modelOptions,
+      manualModel: !!manualModel
     },
     blocks: [
       ui.col([
@@ -1596,25 +1652,7 @@ function buildProviderEditDoc(providerId, draft, fetchedModels) {
       ], { gap: "xs" }),
       ui.col([
         ui.text(tr("默认模型名称", "Default Model"), { size: "xs", tone: "muted" }),
-        ui.row([
-          ui.input("pv_model", cur.model, { placeholder: modelPlaceholder, style: { flex: 1 } }),
-          ui.button({
-            id: "btn_fetch_models",
-            label: tr("获取模型", "Fetch Models"),
-            icon: "search",
-            variant: "secondary",
-            action: "fetch_provider_models",
-            payload: existing ? existing.id : ""
-          })
-        ], { gap: "xs", align: "center" }),
-        modelOptions.length
-          ? ui.combobox("pv_model_pick", cur.model || "", modelOptionsWithCur, {
-              searchable: true,
-              clearable: false,
-              placeholder: tr("搜索已获取的模型（共 " + modelOptions.length + " 个）…", "Search " + modelOptions.length + " fetched models…"),
-              on: { change: { action: "pick_provider_model" } }
-            })
-          : ui.spacer(0)
+        ui.row(pvModelRowChildren, { gap: "xs", align: "center" })
       ], { gap: "xs" }),
       ui.col([
         ui.text(tr("API Key（本机加密存储，本地服务可留空）", "API Key (encrypted locally; optional for local)"), { size: "xs", tone: "muted" }),
@@ -1676,8 +1714,8 @@ async function fetchProviderModelsAction(vals, state, editPid) {
       stream: typeof vals.pv_stream === "boolean" ? vals.pv_stream : true,
       apiKey: apiKey
     };
-    mioclip.showUI(buildProviderEditDoc(editPid || null, draft, models));
-    mioclip.toast(tr("已获取 " + models.length + " 个模型，可在下方搜索选择", "Fetched " + models.length + " model(s)"), { tone: "success", durationMs: 2000 });
+    mioclip.showUI(buildProviderEditDoc(editPid || null, draft, models, false));
+    mioclip.toast(tr("已获取 " + models.length + " 个模型，点击下拉框可搜索选择", "Fetched " + models.length + " model(s)"), { tone: "success", durationMs: 2000 });
   } catch (err) {
     var msg = String((err && err.message) || err);
     mioclip.toast(tr("获取异常：" + msg.slice(0, 120), "Fetch error: " + msg.slice(0, 120)), "error");
@@ -1873,15 +1911,24 @@ exports.onSettingsAction = async function (ev) {
       systemPrompt: String(vals.ag_system || ""),
       prompt: String(vals.ag_prompt || "")
     };
-    mioclip.showUI(buildAgentEditDoc(state.agentId || null, agDraft));
+    mioclip.showUI(buildAgentEditDoc(state.agentId || null, agDraft, false));
     return;
   }
 
-  if (ev.action === "pick_agent_model") {
-    var pickedAgModel = String(ev.value != null ? ev.value : (vals.ag_model_pick || "")).trim();
-    try {
-      mioclip.patchUI("ag_model", { value: pickedAgModel });
-    } catch (_) {}
+  if (ev.action === "toggle_agent_manual_model") {
+    var agToggleDraft = {
+      id: state.agentId || "",
+      name: String(vals.ag_name || ""),
+      icon: normalizeIconSpec(String(vals.ag_icon_custom || "").trim() || String(vals.ag_icon_preset || "iconify:lucide:sparkles")),
+      displayMode: String(vals.ag_display_mode || ""),
+      providerId: String(vals.ag_provider || ""),
+      model: String(vals.ag_model || ""),
+      temperature: String(vals.ag_temp || ""),
+      outputMode: String(vals.ag_output || ""),
+      systemPrompt: String(vals.ag_system || ""),
+      prompt: String(vals.ag_prompt || "")
+    };
+    mioclip.showUI(buildAgentEditDoc(state.agentId || null, agToggleDraft, !state.manualModel));
     return;
   }
 
@@ -2012,13 +2059,17 @@ exports.onSettingsAction = async function (ev) {
     return;
   }
 
-  if (ev.action === "pick_provider_model") {
-    var pickedPvModel = String(ev.value != null ? ev.value : (vals.pv_model_pick || "")).trim();
-    if (pickedPvModel) {
-      try {
-        mioclip.patchUI("pv_model", { value: pickedPvModel });
-      } catch (_) {}
-    }
+  if (ev.action === "toggle_provider_manual_model") {
+    var pvToggleDraft = {
+      apiType: normalizeApiType(vals.pv_api_type),
+      name: String(vals.pv_name || ""),
+      baseUrl: String(vals.pv_url || ""),
+      model: String(vals.pv_model || ""),
+      temperature: String(vals.pv_temp || "0.3"),
+      stream: typeof vals.pv_stream === "boolean" ? vals.pv_stream : true,
+      apiKey: String(vals.pv_key || "")
+    };
+    mioclip.showUI(buildProviderEditDoc(state.providerId || null, pvToggleDraft, state.fetchedModels, !state.manualModel));
     return;
   }
 
