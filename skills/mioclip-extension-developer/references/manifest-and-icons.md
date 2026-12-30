@@ -50,7 +50,7 @@ MyExtension.mioclipext/
 | `entitlements` | `list<string>` | No | Required capabilities (e.g. `[clipboard]` when subscribing to `clipboard.change`, `[network]` for HTTP/WS) |
 | `events` | `list<string>` | No | Background event subscriptions (`[clipboard.change]`, `[timer.minute]`, `[extension.installed]`; exports `onStart`/`onEvent`/`onStop`) |
 | `provides` | `list<string>` | No | Standardized cross-extension capabilities (lowercase dot-notation, e.g. `[ocr.image]`, `[translate.text]`, `[text.edit]`, `[ai.ask]`, `[tts.speak]`, `[image.upload]`). Each declared name maps 1:1 to `exports.services[name]` in JS modules (or auto-maps `payload.text` for classic YAML `actions:` extensions). Safely ignored by MioClip v0.6.0. |
-| `commands` | `list<Command>` | No | Zero-selection **Tools Bar** commands: `{ id, title?, mode?: "panel" \| "silent", icon? }` (exporting `populateCommand` enables dynamic submenus automatically; no YAML `dynamic submenu` key) |
+| `commands` | `list<Command>` | No | Zero-selection **Tools Bar** commands: `{ id, title?, mode?: "panel" \| "silent", icon?, defaultEnabled?: boolean }` (`defaultEnabled: false` keeps the command disabled by default until user opt-in; exporting `populateCommand` enables dynamic submenus automatically; no YAML `dynamic submenu` key) |
 | `settings ui` | `boolean` | No | Set `true` to render custom Settings UI via `exports.settingsUI` / `exports.onSettingsAction` |
 | `position mode` | `string` | No | Default popup position mode: `"cursor"` / `"remember"` / `"perScreen"` |
 | `lock position mode` | `boolean` | No | Locks `position mode` against user override |

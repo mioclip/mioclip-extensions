@@ -163,6 +163,7 @@ commands:
     title: { en: "Quick Launcher", zh-CN: "快捷启动" }
     mode: panel   # panel (default) | silent
     icon: rocket
+    # defaultEnabled: false  # optional (default true; starts disabled until user enables it)
 ```
 
 - **No `dynamic submenu` YAML key exists** — exporting `populateCommand` enables dynamic submenus automatically.

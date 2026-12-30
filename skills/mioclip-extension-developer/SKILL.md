@@ -61,6 +61,7 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
   - KV stores are `mioclip.storage`, `mioclip.storage.sync`, `mioclip.storage.secret` (all have `get(k?)`, `set`, `remove`, `clear`, `keys`).
   - Event VM hooks are `onStart` / `onEvent` / `onStop` (NOT `onLoad`/`onUnload`).
   - Dynamic Tools Bar submenus activate automatically when exporting `populateCommand` (NO `dynamic submenu` key in YAML; `showTitle: true` normalizes to `labeled:`).
+  - Tools Bar commands accept optional `defaultEnabled: false` (defaults to `true`; when `false`, the command stays hidden until the user enables it in Settings).
   - No `scanInstalledApps` API exists in `mioclip-exec`.
 - **Icons**: Supports `labeled:<icon>` (Icon + Title pill on Action/Tools Bar), `appicon:<path>` (cross-platform native app icon on bars & UI cards; disabled in Extensions list), `iconify:<prefix>:<name>` (cached in `local/icon-cache/`), 125 built-in Lucide names, inline `<svg>` (`<= 4 KiB`, `<= 128` primitives, prefer `currentColor`), PopClip modifiers (`preserve-color`, `svg:`, `file:<rel>.svg`, `square`/`circle`/`monospaced`), and `text:<label>`.
 - **Cross-platform shortcuts (`key combo` & `mioclip.pressKey`)**: Always use `primary` or `mod` (e.g. `primary a`, `pressKey("primary v")`) instead of hardcoded `ctrl` for standard editing/app shortcuts so macOS sends `⌘ Command` while Windows/Linux send `Ctrl`.

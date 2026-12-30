@@ -755,6 +755,11 @@ exports.actions = function () {
 
 exports.commands = {
   "speak-clipboard": async function () {
+    if (mioclip.audio.isPlaying()) {
+      mioclip.audio.stop();
+      mioclip.toast(tr("已停止朗读", "Playback stopped"));
+      return;
+    }
     var text = String(mioclip.readClipboard() || "").trim();
     if (!text) {
       mioclip.toast(tr("剪贴板中没有文本", "Clipboard is empty"), "warning");
@@ -762,10 +767,6 @@ exports.commands = {
     }
     var res = await speakTextWithPrefs(text);
     if (!res.ok) mioclip.toast(res.error || tr("朗读失败", "Speech failed"), "error");
-  },
-  "stop-speaking": function () {
-    mioclip.audio.stop();
-    mioclip.toast(tr("已停止朗读", "Playback stopped"));
   }
 };
 
