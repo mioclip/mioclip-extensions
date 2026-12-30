@@ -2,7 +2,7 @@ name:
   en: Clipboard History
   zh-CN: 剪贴板历史
 identifier: com.mioclip.extension.clipboard-history
-version: "1.2.0"
+version: "1.2.1"
 mioclip version: "0.8.0"
 icon: clipboard
 positionMode: cursor
@@ -20,30 +20,6 @@ entitlements:
   - clipboard
 events:
   - clipboard.change
-options:
-  - identifier: maxItems
-    label:
-      en: Max unpinned items
-      zh-CN: 最多保留非收藏条数
-    type: multiple
-    values:
-      - "50"
-      - "100"
-      - "200"
-      - "500"
-    default value: "100"
-  - identifier: saveImages
-    label:
-      en: Save copied images
-      zh-CN: 保存复制的图片
-    type: boolean
-    default value: true
-  - identifier: ignoredApps
-    label:
-      en: Ignored apps (comma-separated)
-      zh-CN: 忽略记录的应用（逗号分隔）
-    type: string
-    default value: "1password,bitwarden,keepass,keepassxc"
 module: main.js
 description:
   en: Local persistent clipboard history with pinyin search, right-click context menu, category filters, Mod+1..9 quick paste, preview/edit/alias, image QR/barcode scanning, smart extract & word split, ZIP backup, and sensitive app filtering.

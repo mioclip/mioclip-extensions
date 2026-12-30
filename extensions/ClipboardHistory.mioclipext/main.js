@@ -122,28 +122,88 @@ function altKeyLabel() {
 }
 
 const CLIP_PREFS_KEY = "clipboard_prefs_v1";
+const LEGACY_CLIP_OPTION_KEYS = ["maxItems", "saveImages", "ignoredApps"];
+
+function parseLegacyBool(v) {
+  if (typeof v === "boolean") return v;
+  if (typeof v === "string") {
+    const s = v.trim().toLowerCase();
+    if (s === "true" || s === "1") return true;
+    if (s === "false" || s === "0") return false;
+  }
+  return undefined;
+}
+
+function readLegacyClipOptions() {
+  if (
+    typeof mioclip !== "undefined" &&
+    mioclip.legacyOptions &&
+    typeof mioclip.legacyOptions.getAll === "function"
+  ) {
+    try {
+      const all = mioclip.legacyOptions.getAll();
+      if (all && typeof all === "object") return all;
+    } catch (_) {}
+  }
+  return {};
+}
+
+function clearLegacyClipOptions() {
+  if (
+    typeof mioclip !== "undefined" &&
+    mioclip.legacyOptions &&
+    typeof mioclip.legacyOptions.clear === "function"
+  ) {
+    try {
+      mioclip.legacyOptions.clear(LEGACY_CLIP_OPTION_KEYS);
+    } catch (_) {}
+  }
+}
 
 function loadClipPrefs(options) {
   const raw =
     mioclip.storage && mioclip.storage.sync && typeof mioclip.storage.sync.get === "function"
       ? mioclip.storage.sync.get(CLIP_PREFS_KEY)
       : null;
-  const optMax = Number(options && options.maxItems);
+  const legacy = readLegacyClipOptions();
+  const hasLegacyMax =
+    Object.prototype.hasOwnProperty.call(legacy, "maxItems") && legacy.maxItems != null && legacy.maxItems !== "";
+  const hasLegacySave =
+    Object.prototype.hasOwnProperty.call(legacy, "saveImages") && parseLegacyBool(legacy.saveImages) !== undefined;
+  const hasLegacyIgnored =
+    Object.prototype.hasOwnProperty.call(legacy, "ignoredApps") && typeof legacy.ignoredApps === "string";
+  const hasAnyLegacy = hasLegacyMax || hasLegacySave || hasLegacyIgnored;
+
+  const optMax = hasLegacyMax ? Number(legacy.maxItems) : Number(options && options.maxItems);
   const rawMax = raw && Number.isFinite(Number(raw.maxItems)) ? Number(raw.maxItems) : optMax;
   const maxItems =
     Number.isFinite(rawMax) && rawMax > 0 ? Math.min(Math.max(Math.round(rawMax), 10), 1000) : 100;
-  const saveImages =
-    raw && typeof raw.saveImages === "boolean"
-      ? raw.saveImages
-      : !options || options.saveImages !== false;
+
+  let saveImages;
+  if (raw && typeof raw.saveImages === "boolean") {
+    saveImages = raw.saveImages;
+  } else if (hasLegacySave) {
+    saveImages = parseLegacyBool(legacy.saveImages);
+  } else {
+    saveImages = !options || options.saveImages !== false;
+  }
+
   const ignoredApps =
     raw && typeof raw.ignoredApps === "string"
       ? raw.ignoredApps
-      : options && typeof options.ignoredApps === "string"
-        ? options.ignoredApps
-        : "1password,bitwarden,keepass,keepassxc";
+      : hasLegacyIgnored
+        ? legacy.ignoredApps
+        : options && typeof options.ignoredApps === "string"
+          ? options.ignoredApps
+          : "1password,bitwarden,keepass,keepassxc";
+
   const ocrExtId = raw && typeof raw.ocrExtId === "string" ? raw.ocrExtId.trim() : "";
-  return { maxItems, saveImages, ignoredApps, ocrExtId };
+  const prefs = { maxItems, saveImages, ignoredApps, ocrExtId };
+
+  if (!raw && hasAnyLegacy) {
+    saveClipPrefs(prefs);
+  }
+  return prefs;
 }
 
 function saveClipPrefs(prefs) {
@@ -156,6 +216,7 @@ function saveClipPrefs(prefs) {
     ignoredApps: String(prefs.ignoredApps || ""),
     ocrExtId: String(prefs.ocrExtId || "").trim()
   });
+  clearLegacyClipOptions();
 }
 
 function listOcrExtensions() {
