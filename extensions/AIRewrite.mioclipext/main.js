@@ -6,8 +6,10 @@
 
 var PREFS_KEY = "ai_rewrite_prefs_v2";
 var SECRETS_KEY = "ai_rewrite_secrets_v2";
+var MODELS_CACHE_KEY = "ai_rewrite_models_cache_v2";
 var MAX_PROVIDERS = 16;
 var MAX_AGENTS = 32;
+var MAX_CACHED_MODELS = 200;
 var STREAM_IDLE_TIMEOUT_MS = 30000;
 
 var VALID_API_TYPES = {
@@ -165,6 +167,86 @@ function resolveProviderEndpoint(apiType, baseUrl, model, stream) {
 
 function resolveChatEndpoint(baseUrl) {
   return resolveProviderEndpoint("openai-chat", baseUrl, "", false);
+}
+
+function resolveModelsEndpoint(apiType, baseUrl) {
+  var t = normalizeApiType(apiType);
+  var b = String(baseUrl || "").trim().replace(/\/+$/, "");
+  if (!b) return "";
+  if (t === "gemini") {
+    b = b.replace(/\/models\/[^/?]+(?::[^/?]+)?(?:\?.*)?$/i, "").replace(/\/+$/, "");
+    if (/\/models$/i.test(b)) return b + "?pageSize=200";
+    return b + "/models?pageSize=200";
+  }
+  if (t === "anthropic") {
+    b = b.replace(/\/messages$/i, "").replace(/\/+$/, "");
+    if (/\/models$/i.test(b)) return b;
+    if (/\/v1$/i.test(b)) return b + "/models";
+    return b + "/v1/models";
+  }
+  b = b.replace(/\/(chat\/completions|responses)$/i, "").replace(/\/+$/, "");
+  if (/\/models$/i.test(b)) return b;
+  return b + "/models";
+}
+
+function buildModelsHeaders(apiType, apiKey) {
+  var t = normalizeApiType(apiType);
+  var key = String(apiKey || "").trim();
+  var headers = {};
+  if (t === "anthropic") {
+    if (key) headers["x-api-key"] = key;
+    headers["anthropic-version"] = "2023-06-01";
+  } else if (t === "gemini") {
+    if (key) headers["x-goog-api-key"] = key;
+  } else {
+    if (key) headers.Authorization = "Bearer " + key;
+  }
+  return headers;
+}
+
+function parseModelsResponse(apiType, data) {
+  var t = normalizeApiType(apiType);
+  var rawList = [];
+  if (t === "gemini") {
+    rawList = data && Array.isArray(data.models) ? data.models : [];
+  } else if (t === "anthropic") {
+    rawList = data && Array.isArray(data.data) ? data.data : (data && Array.isArray(data.models) ? data.models : []);
+  } else {
+    if (Array.isArray(data)) rawList = data;
+    else if (data && Array.isArray(data.data)) rawList = data.data;
+    else if (data && Array.isArray(data.models)) rawList = data.models;
+  }
+  var seen = {};
+  var out = [];
+  for (var i = 0; i < rawList.length; i++) {
+    var m = rawList[i];
+    var id = "";
+    var label = "";
+    if (t === "gemini") {
+      if (!m || typeof m !== "object") continue;
+      if (Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.indexOf("generateContent") < 0) {
+        continue;
+      }
+      id = String(m.name || "").trim().replace(/^models\//i, "");
+      var dName = String(m.displayName || "").trim();
+      label = dName && dName !== id ? (id + " · " + dName) : id;
+    } else if (t === "anthropic") {
+      if (!m || typeof m !== "object") continue;
+      id = String(m.id || "").trim();
+      var aName = String(m.display_name || "").trim();
+      label = aName && aName !== id ? (id + " · " + aName) : id;
+    } else {
+      id = typeof m === "string" ? m.trim() : String((m && m.id) || "").trim();
+      label = id;
+    }
+    if (!id || seen[id]) continue;
+    seen[id] = true;
+    out.push({ value: id, label: label });
+  }
+  out.sort(function (a, b) {
+    return a.value.localeCompare(b.value);
+  });
+  return out.slice(0, MAX_CACHED_MODELS);
 }
 
 function renderPrompt(template, text) {
@@ -546,6 +628,69 @@ function saveSecrets(secrets) {
       mioclip.storage.secret.set(SECRETS_KEY, { keys: secrets.keys || {} });
     }
   } catch (_) {}
+}
+
+function getLocalStore() {
+  if (mioclip.storage && mioclip.storage.local && typeof mioclip.storage.local.get === "function") {
+    return mioclip.storage.local;
+  }
+  return getPrefsStore();
+}
+
+function loadModelsCache() {
+  var store = getLocalStore();
+  try {
+    var raw = store ? store.get(MODELS_CACHE_KEY) : null;
+    if (raw && typeof raw === "object" && !Array.isArray(raw)) return raw;
+  } catch (_) {}
+  return {};
+}
+
+function saveModelsCache(cache) {
+  var store = getLocalStore();
+  if (!store || typeof store.set !== "function") return;
+  try {
+    store.set(MODELS_CACHE_KEY, cache || {});
+  } catch (_) {}
+}
+
+function normalizeModelOptionList(list) {
+  if (!Array.isArray(list)) return [];
+  var out = [];
+  var seen = {};
+  for (var i = 0; i < list.length && out.length < MAX_CACHED_MODELS; i++) {
+    var item = list[i];
+    var val = typeof item === "string" ? item.trim() : String((item && item.value) || "").trim();
+    if (!val || seen[val]) continue;
+    seen[val] = true;
+    var lbl = (item && typeof item === "object" && item.label) ? String(item.label) : val;
+    out.push({ value: val, label: lbl });
+  }
+  return out;
+}
+
+function getCachedModelsForProvider(providerId) {
+  if (!providerId) return [];
+  var cache = loadModelsCache();
+  return normalizeModelOptionList(cache[providerId]);
+}
+
+function setCachedModelsForProvider(providerId, list) {
+  if (!providerId) return;
+  var cache = loadModelsCache();
+  var clean = normalizeModelOptionList(list);
+  if (clean.length) cache[providerId] = clean;
+  else delete cache[providerId];
+  saveModelsCache(cache);
+}
+
+function deleteCachedModelsForProvider(providerId) {
+  if (!providerId) return;
+  var cache = loadModelsCache();
+  if (Object.prototype.hasOwnProperty.call(cache, providerId)) {
+    delete cache[providerId];
+    saveModelsCache(cache);
+  }
 }
 
 function findProvider(prefs, id) {
@@ -1146,11 +1291,11 @@ function buildSettingsDoc(activeTab) {
   };
 }
 
-function buildAgentEditDoc(agentId) {
+function buildAgentEditDoc(agentId, draft) {
   var ui = mioclip.ui;
   var prefs = loadPrefs();
   var existing = agentId ? findAgent(prefs, agentId) : null;
-  var cur = existing || {
+  var cur = draft || existing || {
     id: "",
     name: "",
     icon: "iconify:lucide:sparkles",
@@ -1171,6 +1316,12 @@ function buildAgentEditDoc(agentId) {
     var pv = prefs.providers[i];
     provOptions.push({ value: pv.id, label: pv.name + " [" + getApiTypeShortLabel(pv.apiType) + "] (" + pv.model + ")" });
   }
+
+  var effectiveProvId = cur.providerId || prefs.defaultProviderId;
+  var cachedModels = getCachedModelsForProvider(effectiveProvId);
+  var agentModelPickerOpts = cachedModels.length
+    ? [{ value: "", label: tr("使用服务商默认模型", "Use Provider Default") }].concat(cachedModels)
+    : [];
 
   var curIconNorm = normalizeIconSpec(cur.icon);
   var presetIconVal = isPresetIcon(curIconNorm) ? curIconNorm : "iconify:lucide:sparkles";
@@ -1248,13 +1399,29 @@ function buildAgentEditDoc(agentId) {
       ui.row([
         ui.col([
           ui.text(tr("绑定 AI 服务商", "AI Provider"), { size: "xs", tone: "muted" }),
-          ui.select("ag_provider", cur.providerId || "", provOptions)
+          ui.select("ag_provider", cur.providerId || "", provOptions, {
+            on: { change: { action: "change_agent_provider" } }
+          })
         ], { gap: "xs", style: { flex: 1 } }),
         ui.col([
           ui.text(tr("覆盖模型（可选）", "Model Override (optional)"), { size: "xs", tone: "muted" }),
           ui.input("ag_model", cur.model || "", { placeholder: tr("留空使用服务商默认", "Leave blank for provider default") })
         ], { gap: "xs", style: { flex: 1 } })
       ], { gap: "sm" }),
+      agentModelPickerOpts.length
+        ? ui.col([
+            ui.text(
+              tr("从该服务商已获取的 " + cachedModels.length + " 个模型中快速选择", "Pick from " + cachedModels.length + " cached models"),
+              { size: "xs", tone: "muted" }
+            ),
+            ui.combobox("ag_model_pick", cur.model || "", agentModelPickerOpts, {
+              searchable: true,
+              clearable: true,
+              placeholder: tr("搜索模型名称…", "Search models…"),
+              on: { change: { action: "pick_agent_model" } }
+            })
+          ], { gap: "xs" })
+        : ui.spacer(0),
       ui.row([
         ui.col([
           ui.text(tr("结果处理方式", "Result Action"), { size: "xs", tone: "muted" }),
@@ -1290,7 +1457,7 @@ function buildAgentEditDoc(agentId) {
   };
 }
 
-function buildProviderEditDoc(providerId, draft) {
+function buildProviderEditDoc(providerId, draft, fetchedModels) {
   var ui = mioclip.ui;
   var prefs = loadPrefs();
   var secrets = loadSecrets();
@@ -1314,6 +1481,18 @@ function buildProviderEditDoc(providerId, draft) {
         stream: true,
         apiKey: ""
       });
+
+  var modelOptions = normalizeModelOptionList(
+    Array.isArray(fetchedModels) ? fetchedModels : (existing ? getCachedModelsForProvider(existing.id) : [])
+  );
+  var modelOptionsWithCur = modelOptions.slice();
+  if (cur.model && modelOptions.length) {
+    var hasCurModel = false;
+    for (var mc = 0; mc < modelOptions.length; mc++) {
+      if (modelOptions[mc].value === cur.model) { hasCurModel = true; break; }
+    }
+    if (!hasCurModel) modelOptionsWithCur.unshift({ value: cur.model, label: cur.model });
+  }
 
   var curApiType = normalizeApiType(cur.apiType);
   var urlPlaceholder =
@@ -1384,8 +1563,12 @@ function buildProviderEditDoc(providerId, draft) {
   return {
     title: existing ? tr("配置服务商：" + existing.name, "Configure Provider: " + existing.name) : tr("添加 AI 服务商", "Add AI Provider"),
     width: 500,
-    maxHeight: 560,
-    state: { view: "provider_edit", providerId: existing ? existing.id : "" },
+    maxHeight: 620,
+    state: {
+      view: "provider_edit",
+      providerId: existing ? existing.id : "",
+      fetchedModels: modelOptions
+    },
     blocks: [
       ui.col([
         ui.text(tr("快速填充预设（可选）", "Quick Preset (optional)"), { size: "xs", tone: "muted" }),
@@ -1413,7 +1596,25 @@ function buildProviderEditDoc(providerId, draft) {
       ], { gap: "xs" }),
       ui.col([
         ui.text(tr("默认模型名称", "Default Model"), { size: "xs", tone: "muted" }),
-        ui.input("pv_model", cur.model, { placeholder: modelPlaceholder })
+        ui.row([
+          ui.input("pv_model", cur.model, { placeholder: modelPlaceholder, style: { flex: 1 } }),
+          ui.button({
+            id: "btn_fetch_models",
+            label: tr("获取模型", "Fetch Models"),
+            icon: "search",
+            variant: "secondary",
+            action: "fetch_provider_models",
+            payload: existing ? existing.id : ""
+          })
+        ], { gap: "xs", align: "center" }),
+        modelOptions.length
+          ? ui.combobox("pv_model_pick", cur.model || "", modelOptionsWithCur, {
+              searchable: true,
+              clearable: false,
+              placeholder: tr("搜索已获取的模型（共 " + modelOptions.length + " 个）…", "Search " + modelOptions.length + " fetched models…"),
+              on: { change: { action: "pick_provider_model" } }
+            })
+          : ui.spacer(0)
       ], { gap: "xs" }),
       ui.col([
         ui.text(tr("API Key（本机加密存储，本地服务可留空）", "API Key (encrypted locally; optional for local)"), { size: "xs", tone: "muted" }),
@@ -1426,6 +1627,61 @@ function buildProviderEditDoc(providerId, draft) {
       ui.row(footer, { gap: "xs", align: "center" })
     ]
   };
+}
+
+async function fetchProviderModelsAction(vals, state, editPid) {
+  var apiType = normalizeApiType(vals.pv_api_type);
+  var baseUrl = String(vals.pv_url || "").trim();
+  var apiKey = String(vals.pv_key || "").trim();
+  var endpoint = resolveModelsEndpoint(apiType, baseUrl);
+  if (!/^https?:\/\//i.test(endpoint)) {
+    mioclip.toast(tr("API 地址需以 http:// 或 https:// 开头", "API URL must start with http:// or https://"), "error");
+    return;
+  }
+  if (!apiKey && !isLocalUrl(baseUrl)) {
+    mioclip.toast(tr("请先填写 API Key（本地服务除外）", "Please enter an API Key"), "warning");
+    return;
+  }
+  mioclip.toast(tr("正在获取模型列表…", "Fetching models…"));
+  try {
+    var resp = await mioclip.fetch(endpoint, {
+      method: "GET",
+      headers: buildModelsHeaders(apiType, apiKey),
+      timeout: 20000
+    });
+    if (!resp.ok) {
+      var detail = extractErrorSnippet(resp);
+      mioclip.toast(
+        tr("获取失败 (HTTP " + resp.status + ")" + (detail ? ": " + detail : ""), "Failed (HTTP " + resp.status + ")" + (detail ? ": " + detail : "")),
+        "error"
+      );
+      return;
+    }
+    var data = await resp.json();
+    var models = parseModelsResponse(apiType, data);
+    if (!models.length) {
+      mioclip.toast(tr("接口返回成功，但未解析到可用模型", "No models found in response"), "warning");
+      return;
+    }
+    if (editPid) {
+      setCachedModelsForProvider(editPid, models);
+    }
+    var curModel = String(vals.pv_model || "").trim() || models[0].value;
+    var draft = {
+      apiType: apiType,
+      name: String(vals.pv_name || ""),
+      baseUrl: baseUrl,
+      model: curModel,
+      temperature: String(vals.pv_temp || "0.3"),
+      stream: typeof vals.pv_stream === "boolean" ? vals.pv_stream : true,
+      apiKey: apiKey
+    };
+    mioclip.showUI(buildProviderEditDoc(editPid || null, draft, models));
+    mioclip.toast(tr("已获取 " + models.length + " 个模型，可在下方搜索选择", "Fetched " + models.length + " model(s)"), { tone: "success", durationMs: 2000 });
+  } catch (err) {
+    var msg = String((err && err.message) || err);
+    mioclip.toast(tr("获取异常：" + msg.slice(0, 120), "Fetch error: " + msg.slice(0, 120)), "error");
+  }
 }
 
 async function testProviderConnection(vals) {
@@ -1599,7 +1855,33 @@ exports.onSettingsAction = async function (ev) {
   }
 
   if (ev.action === "open_agent_edit") {
-    mioclip.pushUI(buildAgentEditDoc(String(ev.payload || "")));
+    mioclip.pushUI(buildAgentEditDoc(String(ev.payload || ""), null));
+    return;
+  }
+
+  if (ev.action === "change_agent_provider") {
+    var nextProvId = String(ev.value != null ? ev.value : (vals.ag_provider || "")).trim();
+    var agDraft = {
+      id: state.agentId || "",
+      name: String(vals.ag_name || ""),
+      icon: normalizeIconSpec(String(vals.ag_icon_custom || "").trim() || String(vals.ag_icon_preset || "iconify:lucide:sparkles")),
+      displayMode: String(vals.ag_display_mode || ""),
+      providerId: nextProvId,
+      model: String(vals.ag_model || ""),
+      temperature: String(vals.ag_temp || ""),
+      outputMode: String(vals.ag_output || ""),
+      systemPrompt: String(vals.ag_system || ""),
+      prompt: String(vals.ag_prompt || "")
+    };
+    mioclip.showUI(buildAgentEditDoc(state.agentId || null, agDraft));
+    return;
+  }
+
+  if (ev.action === "pick_agent_model") {
+    var pickedAgModel = String(ev.value != null ? ev.value : (vals.ag_model_pick || "")).trim();
+    try {
+      mioclip.patchUI("ag_model", { value: pickedAgModel });
+    } catch (_) {}
     return;
   }
 
@@ -1725,6 +2007,21 @@ exports.onSettingsAction = async function (ev) {
     return;
   }
 
+  if (ev.action === "fetch_provider_models") {
+    await fetchProviderModelsAction(vals, state, String(ev.payload || state.providerId || "").trim());
+    return;
+  }
+
+  if (ev.action === "pick_provider_model") {
+    var pickedPvModel = String(ev.value != null ? ev.value : (vals.pv_model_pick || "")).trim();
+    if (pickedPvModel) {
+      try {
+        mioclip.patchUI("pv_model", { value: pickedPvModel });
+      } catch (_) {}
+    }
+    return;
+  }
+
   if (ev.action === "test_provider") {
     await testProviderConnection(vals);
     return;
@@ -1777,6 +2074,9 @@ exports.onSettingsAction = async function (ev) {
     }
     savePrefs(prefs);
     saveSecrets(secrets);
+    if (Array.isArray(state.fetchedModels) && state.fetchedModels.length) {
+      setCachedModelsForProvider(targetPid, state.fetchedModels);
+    }
     mioclip.toast(tr(pName + " 已保存", pName + " saved"), { tone: "success", durationMs: 1400 });
     mioclip.popUI(buildSettingsDoc("providers"));
     return;
@@ -1796,6 +2096,7 @@ exports.onSettingsAction = async function (ev) {
       if (prefs.agents[ak].providerId === delPid) prefs.agents[ak].providerId = "";
     }
     if (secrets.keys) delete secrets.keys[delPid];
+    deleteCachedModelsForProvider(delPid);
     savePrefs(prefs);
     saveSecrets(secrets);
     mioclip.toast(tr("已删除服务商", "Provider deleted"), { tone: "success", durationMs: 1400 });
@@ -1820,6 +2121,8 @@ exports.onSettingsAction = async function (ev) {
 exports._renderPrompt = renderPrompt;
 exports._resolveChatEndpoint = resolveChatEndpoint;
 exports._resolveProviderEndpoint = resolveProviderEndpoint;
+exports._resolveModelsEndpoint = resolveModelsEndpoint;
+exports._parseModelsResponse = parseModelsResponse;
 exports._buildProtocolRequest = buildProtocolRequest;
 exports._extractSseDelta = extractSseDelta;
 exports._extractNonStreamText = extractNonStreamText;
