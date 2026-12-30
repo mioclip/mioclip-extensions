@@ -143,7 +143,7 @@ function buildBase() {
   }
   set(size - 8, 8, true); // dark module
   for (const r0 of align) for (const c0 of align) {
-    if (res[r0][c0]) continue;
+    if ((r0 < 9 && c0 < 9) || (r0 < 9 && c0 >= size - 8) || (r0 >= size - 8 && c0 < 9)) continue;
     for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
       set(r0 + dr, c0 + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
     }
@@ -214,7 +214,7 @@ function applyMask(base, maskIdx) {
   }
   const fb = formatBits(maskIdx);
   for (let i = 0; i < 15; i++) {
-    const bit = (fb >> i) & 1;
+    const bit = (fb >> (14 - i)) & 1;
     // Top-left copy
     if (i < 6) m[8][i] = bit;
     else if (i < 8) m[8][i + 1] = bit;
