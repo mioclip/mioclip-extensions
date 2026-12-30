@@ -32,30 +32,41 @@ var PROVIDER_PRESETS = [
 
 var ICON_OPTIONS = [
   { value: "sparkles", label: "Sparkles (润色)" },
-  { value: "wand-sparkles", label: "Wand (魔法)" },
-  { value: "bot", label: "Bot (智能体)" },
-  { value: "spell-check", label: "Spell Check (纠错)" },
-  { value: "list", label: "List (总结)" },
-  { value: "align-left", label: "Align Left (摘要)" },
-  { value: "minimize-2", label: "Minimize (精简)" },
-  { value: "maximize-2", label: "Maximize (扩写)" },
+  { value: "wand", label: "Wand (魔法)" },
+  { value: "check-square", label: "Check Square (纠错)" },
+  { value: "align-left", label: "Align Left (总结)" },
+  { value: "list-ordered", label: "List Ordered (要点)" },
+  { value: "scissors", label: "Scissors (精简)" },
+  { value: "file-text", label: "File Text (扩写/文档)" },
+  { value: "pencil", label: "Pencil (写作)" },
+  { value: "edit", label: "Edit (编辑)" },
+  { value: "eraser", label: "Eraser (清除)" },
   { value: "languages", label: "Languages (翻译)" },
   { value: "code", label: "Code (代码)" },
   { value: "terminal", label: "Terminal (终端)" },
-  { value: "file-text", label: "File Text (文档)" },
-  { value: "pen-line", label: "Pen (写作)" },
+  { value: "braces", label: "Braces (JSON/代码)" },
+  { value: "cpu", label: "CPU (AI/智能体)" },
+  { value: "lightbulb", label: "Lightbulb (灵感)" },
   { value: "message-square", label: "Message (对话)" },
   { value: "mail", label: "Mail (邮件)" },
-  { value: "lightbulb", label: "Lightbulb (灵感)" },
-  { value: "search", label: "Search (分析)" },
-  { value: "brain", label: "Brain (思考)" },
-  { value: "check", label: "Check (校对)" },
   { value: "book-open", label: "Book (解释)" },
+  { value: "search", label: "Search (分析)" },
   { value: "quote", label: "Quote (引用)" },
   { value: "zap", label: "Zap (快捷)" },
   { value: "rocket", label: "Rocket (效率)" },
   { value: "star", label: "Star (收藏)" }
 ];
+
+var LEGACY_ICON_MAP = {
+  "spell-check": "check-square",
+  "list": "align-left",
+  "minimize-2": "scissors",
+  "maximize-2": "file-text",
+  "wand-sparkles": "wand",
+  "bot": "cpu",
+  "pen-line": "pencil",
+  "brain": "lightbulb"
+};
 
 var TEMP_VALUES = ["0", "0.2", "0.3", "0.5", "0.7", "0.9", "1"];
 
@@ -170,7 +181,7 @@ function buildDefaultAgents() {
       {
         id: "ag_grammar",
         name: "语法纠错",
-        icon: "spell-check",
+        icon: "check-square",
         enabled: true,
         providerId: "",
         model: "",
@@ -182,7 +193,7 @@ function buildDefaultAgents() {
       {
         id: "ag_summarize",
         name: "总结要点",
-        icon: "list",
+        icon: "align-left",
         enabled: true,
         providerId: "",
         model: "",
@@ -194,7 +205,7 @@ function buildDefaultAgents() {
       {
         id: "ag_shorten",
         name: "精简",
-        icon: "minimize-2",
+        icon: "scissors",
         enabled: true,
         providerId: "",
         model: "",
@@ -206,7 +217,7 @@ function buildDefaultAgents() {
       {
         id: "ag_expand",
         name: "扩写",
-        icon: "maximize-2",
+        icon: "file-text",
         enabled: true,
         providerId: "",
         model: "",
@@ -219,7 +230,7 @@ function buildDefaultAgents() {
         id: "ag_translate",
         name: "中英互译",
         icon: "languages",
-        enabled: true,
+        enabled: false,
         providerId: "",
         model: "",
         temperature: "",
@@ -231,7 +242,7 @@ function buildDefaultAgents() {
         id: "ag_code",
         name: "解释代码",
         icon: "code",
-        enabled: true,
+        enabled: false,
         providerId: "",
         model: "",
         temperature: "",
@@ -257,7 +268,7 @@ function buildDefaultAgents() {
     {
       id: "ag_grammar",
       name: "Fix Grammar",
-      icon: "spell-check",
+      icon: "check-square",
       enabled: true,
       providerId: "",
       model: "",
@@ -269,7 +280,7 @@ function buildDefaultAgents() {
     {
       id: "ag_summarize",
       name: "Summarize",
-      icon: "list",
+      icon: "align-left",
       enabled: true,
       providerId: "",
       model: "",
@@ -281,7 +292,7 @@ function buildDefaultAgents() {
     {
       id: "ag_shorten",
       name: "Shorten",
-      icon: "minimize-2",
+      icon: "scissors",
       enabled: true,
       providerId: "",
       model: "",
@@ -293,7 +304,7 @@ function buildDefaultAgents() {
     {
       id: "ag_expand",
       name: "Expand",
-      icon: "maximize-2",
+      icon: "file-text",
       enabled: true,
       providerId: "",
       model: "",
@@ -306,7 +317,7 @@ function buildDefaultAgents() {
       id: "ag_translate",
       name: "Translate ZH/EN",
       icon: "languages",
-      enabled: true,
+      enabled: false,
       providerId: "",
       model: "",
       temperature: "",
@@ -318,7 +329,7 @@ function buildDefaultAgents() {
       id: "ag_code",
       name: "Explain Code",
       icon: "code",
-      enabled: true,
+      enabled: false,
       providerId: "",
       model: "",
       temperature: "",
@@ -383,10 +394,12 @@ function normalizeAgent(raw) {
     var tn = Number(tempStr);
     tempStr = (!isNaN(tn) && tn >= 0 && tn <= 2) ? String(Math.round(tn * 100) / 100) : "";
   }
+  var rawIcon = String(raw.icon || "").trim() || "sparkles";
+  if (LEGACY_ICON_MAP[rawIcon]) rawIcon = LEGACY_ICON_MAP[rawIcon];
   return {
     id: id,
     name: String(raw.name || "").trim() || "Agent",
-    icon: String(raw.icon || "").trim() || "sparkles",
+    icon: rawIcon,
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : true,
     providerId: String(raw.providerId || "").trim(),
     model: String(raw.model || "").trim(),
@@ -448,8 +461,14 @@ function loadPrefs() {
     idleTimeoutMs = 30000;
   }
 
+  var buttonStyle = String(src.buttonStyle || "icon");
+  if (buttonStyle !== "icon" && buttonStyle !== "labeled" && buttonStyle !== "text") {
+    buttonStyle = "icon";
+  }
+
   return {
     collapseMenu: typeof src.collapseMenu === "boolean" ? src.collapseMenu : true,
+    buttonStyle: buttonStyle,
     defaultOutputMode: defaultOutputMode,
     stream: typeof src.stream === "boolean" ? src.stream : true,
     idleTimeoutMs: idleTimeoutMs,
@@ -1028,6 +1047,17 @@ function buildSettingsDoc(activeTab) {
       on: { toggle: { action: "save_general" } }
     }),
     ui.row([
+      ui.text(tr("按钮显示样式", "Button Display Style"), { size: "sm" }),
+      ui.spacer(),
+      ui.select("cfg_button_style", prefs.buttonStyle || "icon", [
+        { value: "icon", label: tr("仅图标", "Icon Only") },
+        { value: "labeled", label: tr("图标 + 文字", "Icon + Label") },
+        { value: "text", label: tr("仅文字", "Text Only") }
+      ], {
+        on: { change: { action: "save_general" } }
+      })
+    ], { gap: "sm", align: "center" }),
+    ui.row([
       ui.text(tr("默认结果处理方式", "Default Result Action"), { size: "sm" }),
       ui.spacer(),
       ui.select("cfg_default_output", prefs.defaultOutputMode, getOutputModeOptions(false), {
@@ -1397,10 +1427,18 @@ async function testProviderConnection(vals) {
 // ---------------------------------------------------------------------------
 // Exports
 // ---------------------------------------------------------------------------
-function makeAgentAction(ag) {
+function formatActionIcon(iconName, buttonStyle) {
+  var base = String(iconName || "sparkles").trim() || "sparkles";
+  if (LEGACY_ICON_MAP[base]) base = LEGACY_ICON_MAP[base];
+  if (buttonStyle === "text") return "text";
+  if (buttonStyle === "labeled") return "labeled:" + base;
+  return base;
+}
+
+function makeAgentAction(ag, buttonStyle) {
   return {
     title: ag.name,
-    icon: ag.icon || "sparkles",
+    icon: formatActionIcon(ag.icon, buttonStyle),
     requirements: ["text"],
     code: async function (input) {
       await runAgent(ag.id, input && input.text);
@@ -1416,14 +1454,14 @@ exports.actions = function (input) {
   for (var i = 0; i < prefs.agents.length; i++) {
     var ag = prefs.agents[i];
     if (!ag.enabled || !ag.prompt.trim()) continue;
-    items.push(makeAgentAction(ag));
+    items.push(makeAgentAction(ag, prefs.buttonStyle));
   }
   if (!items.length) return [];
   if (prefs.collapseMenu) {
     return [
       {
         title: { en: "AI Rewrite", "zh-CN": "AI 改写" },
-        icon: "wand-sparkles",
+        icon: "wand",
         requirements: ["text"],
         submenu: items
       }
@@ -1695,6 +1733,9 @@ exports.onSettingsAction = async function (ev) {
   if (ev.action === "save_general") {
     if (typeof vals.cfg_collapse_menu === "boolean") prefs.collapseMenu = vals.cfg_collapse_menu;
     if (typeof vals.cfg_stream === "boolean") prefs.stream = vals.cfg_stream;
+    if (vals.cfg_button_style === "icon" || vals.cfg_button_style === "labeled" || vals.cfg_button_style === "text") {
+      prefs.buttonStyle = vals.cfg_button_style;
+    }
     if (vals.cfg_default_output === "preview" || vals.cfg_default_output === "copy" || vals.cfg_default_output === "paste") {
       prefs.defaultOutputMode = vals.cfg_default_output;
     }
