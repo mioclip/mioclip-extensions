@@ -889,7 +889,7 @@ async function downloadMiliCliArchive(task, taskIdx, totalTasks) {
   try { mioclip.fs.remove(zipPath); } catch (_) {}
   if (!isWindowsOs() && typeof mioclip.run === "function") {
     try {
-      mioclip.run("/bin/chmod", ["+x", getMiliCliPath()], { hideWindow: true, timeout: 5000 });
+      mioclip.run("chmod", ["+x", getMiliCliPath()], { hideWindow: true, timeout: 5000 });
     } catch (_) {}
   }
   if (!isMiliCliInstalled()) {
