@@ -20,5 +20,5 @@ commands:
     defaultEnabled: false
 module: main.js
 description:
-  en: High-quality text-to-speech defaulting to free Microsoft Edge neural voices (no API key required), with OpenAI-compatible TTS and offline system voice fallback.
-  zh-CN: 高质量语音朗读扩展，默认免费使用微软 Edge 在线神经语音（免 Key、支持晓晓/云希/Jenny/七海等），同时支持 OpenAI 兼容接口（含硅基流动 CosyVoice）与系统离线语音兜底。
+  en: High-quality text-to-speech supporting free Microsoft Edge neural voices, Mili-TTS offline Mandarin neural voices, OpenAI-compatible TTS, and offline system voice fallback.
+  zh-CN: 高质量语音朗读扩展，默认免费使用微软 Edge 在线神经语音（免 Key、支持晓晓/云希/Jenny/七海等），内置 Mili-TTS 离线中文神经语音（免费免网），同时支持 OpenAI 兼容接口（含硅基流动 CosyVoice）与系统离线语音兜底。

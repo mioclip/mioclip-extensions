@@ -1345,16 +1345,29 @@ exports.onSettingsAction = async function (ev) {
     return;
   }
   if (ev.action === "testVoice") {
-    var sample = isZh()
-      ? "你好，欢迎使用 MioClip 神经语音朗读。"
-      : "Hello, welcome to MioClip neural voice synthesis.";
+    if (next.engine === "mili" && !isMiliReady(next.miliVoice)) {
+      mioclip.showUI(buildSettingsDoc(next));
+      mioclip.toast(
+        tr(
+          "Mili-TTS 运行时或当前音色尚未下载，请先点击下方按钮下载",
+          "Mili-TTS runtime or selected voice not downloaded yet. Click Download below."
+        ),
+        "warning"
+      );
+      return;
+    }
+    var sample = next.engine === "mili"
+      ? "你好，欢迎使用 MioClip 离线中文神经语音朗读。"
+      : (isZh()
+        ? "你好，欢迎使用 MioClip 神经语音朗读。"
+        : "Hello, welcome to MioClip neural voice synthesis.");
     mioclip.toast(tr("正在合成试听…", "Synthesizing sample..."));
     var res = await speakTextWithPrefs(sample);
     if (!res.ok) {
       mioclip.toast(res.error || tr("试听失败", "Test failed"), "error");
-      if (next.engine === "mili") {
-        mioclip.showUI(buildSettingsDoc(next));
-      }
+    }
+    if (next.engine === "mili" && (!res.ok || res.fallbackReason)) {
+      mioclip.showUI(buildSettingsDoc(next));
     }
   }
 };

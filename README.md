@@ -112,7 +112,7 @@
 | **ScreenOCR** | `com.mioclip.extension.screen-ocr` | 跨平台多引擎截图 OCR 与翻译（v0.7.0+，声明 `ocr.image`） | Win RapidOCR / macOS Vision / 百度 / 腾讯 / 视觉大模型 / 本地 HTTP |
 | **CopyEdit** | `com.mioclip.extension.copy-edit` | 大爆炸拆词与智能编辑工作台（v0.7.0+，声明 `text.edit`） | 5 种拆词粒度, 点击即删 / 重组, 单点直复制 |
 | **ClipboardHistory** | `com.mioclip.extension.clipboard-history` | 本地持久化剪贴板历史（v1.1.0 / v0.7.0+） | 分类筛选, Mod+1~9 秒贴, 拆词提取, 图片 OCR, ZIP 备份 |
-| **Say** | `com.mioclip.extension.say` | 高质量语音朗读扩展（v2.0.1 / v0.7.0+，声明 `tts.speak`） | 默认免费 Edge 神经语音, OpenAI 兼容 TTS, 系统离线兜底 |
+| **Say** | `com.mioclip.extension.say` | 高质量语音朗读扩展（v2.0.1 / v0.7.0+，声明 `tts.speak`） | 默认免费 Edge 神经语音, Mili-TTS 离线中文神经语音, OpenAI 兼容 TTS, 系统离线兜底 |
 | **PreviewImage** | `com.mioclip.extension.preview-image` | 图片 / SVG / Base64 原生气泡预览与一键复制（v0.4.0+） | 本地图片, 内联 SVG, Base64 data:image |
 | **PanguSpacing** | `com.mioclip.extension.pangu-spacing` | 盘古之白（中英文与数字自动加空格，保护链接与代码） | 选项: 标点规范化 |
 | **MakeLink** | `com.mioclip.extension.make-link` | 结合剪贴板 URL 一键生成 Markdown / HTML 链接 | 选项: Markdown / HTML |
