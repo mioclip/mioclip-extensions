@@ -40,7 +40,7 @@ jobs:
           path: mioclip-ocr-cli-windows-x64.zip
 
   build-macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
