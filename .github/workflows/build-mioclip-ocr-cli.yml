@@ -40,20 +40,22 @@ jobs:
           path: mioclip-ocr-cli-windows-x64.zip
 
   build-macos:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: tools/mioclip-ocr-cli
       - name: Build arm64 release binary
         working-directory: tools/mioclip-ocr-cli
         run: |
-          cargo build --release --locked
-          codesign --force --sign - target/release/mioclip-ocr-cli
-          chmod +x target/release/mioclip-ocr-cli
-          for dylib in target/release/libonnxruntime*.dylib; do
+          cargo build --release --locked --target aarch64-apple-darwin
+          codesign --force --sign - target/aarch64-apple-darwin/release/mioclip-ocr-cli
+          chmod +x target/aarch64-apple-darwin/release/mioclip-ocr-cli
+          for dylib in target/aarch64-apple-darwin/release/libonnxruntime*.dylib; do
             if [ -f "$dylib" ]; then
               codesign --force --sign - "$dylib"
             fi
@@ -61,8 +63,8 @@ jobs:
       - name: Package zip
         run: |
           mkdir -p stage-mac
-          cp tools/mioclip-ocr-cli/target/release/mioclip-ocr-cli stage-mac/
-          cp -P tools/mioclip-ocr-cli/target/release/libonnxruntime*.dylib stage-mac/ 2>/dev/null || true
+          cp tools/mioclip-ocr-cli/target/aarch64-apple-darwin/release/mioclip-ocr-cli stage-mac/
+          cp -P tools/mioclip-ocr-cli/target/aarch64-apple-darwin/release/libonnxruntime*.dylib stage-mac/ 2>/dev/null || true
           (cd stage-mac && zip -ry ../mioclip-ocr-cli-macos-arm64.zip .)
       - uses: actions/upload-artifact@v4
         with:
