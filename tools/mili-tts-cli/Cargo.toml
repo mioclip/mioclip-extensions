@@ -1,0 +1,17 @@
+[package]
+name = "mili-tts-cli"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Standalone pure-Rust Mandarin TTS CLI wrapping kevinzhow/mili-tts and chibi-tts"
+
+[dependencies]
+zh_frontend = { git = "https://github.com/kevinzhow/mili-tts.git", features = ["neural-yomi"] }
+chibi-core = { git = "https://github.com/kevinzhow/chibi_tts_flutter.git", rev = "025bf301ebbef8c6393328d8d6e7eb2060763461" }
+chibi-tts = { git = "https://github.com/kevinzhow/chibi_tts_flutter.git", rev = "025bf301ebbef8c6393328d8d6e7eb2060763461" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
