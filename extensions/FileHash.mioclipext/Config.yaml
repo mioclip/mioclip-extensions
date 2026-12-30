@@ -1,0 +1,46 @@
+name:
+  zh-CN: 文件哈希校验
+  en: File Hash Checker
+identifier: com.mioclip.extension.file-hash
+version: "1.0.0"
+mioclip version: "0.8.0"
+icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M10.5 11 9.5 19"/><path d="M14.5 11 13.5 19"/></svg>'
+positionMode: cursor
+commands:
+  - id: open
+    title:
+      zh-CN: 文件哈希校验
+      en: File Hash Checker
+    mode: panel
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8"/><path d="M8 17h8"/><path d="M10.5 11 9.5 19"/><path d="M14.5 11 13.5 19"/></svg>'
+options:
+  - identifier: defaultAlgoPreset
+    label:
+      zh-CN: 默认哈希算法
+      en: Default Hash Algorithms
+    type: multiple
+    values:
+      - common
+      - sha256
+      - md5
+      - sha1
+      - sha512
+      - all
+    value labels:
+      - SHA-256 + MD5
+      - SHA-256
+      - MD5
+      - SHA-1
+      - SHA-512
+      - SHA-256 + MD5 + SHA-1 + SHA-512
+    default value: common
+  - identifier: uppercase
+    label:
+      zh-CN: 默认输出大写十六进制
+      en: Output uppercase hex by default
+    type: boolean
+    default value: false
+module: main.js
+description:
+  zh-CN: 拖入文件或整个文件夹流式计算哈希值（MD5 / SHA-1 / SHA-256 / SHA-512，固定 256 KiB 内存单遍多算法、单文件最大 8 GiB），支持粘贴预期哈希自动比对（兼容 sha256sum 格式）与重复文件检测。
+  en: Drag and drop files or folders to compute streaming single-pass hashes (MD5 / SHA-1 / SHA-256 / SHA-512, constant 256 KiB RAM, up to 8 GiB per file), with automatic expected-hash verification (supports sha256sum format) and duplicate detection.
