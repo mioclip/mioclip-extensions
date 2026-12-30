@@ -51,7 +51,17 @@ jobs:
           workspaces: tools/mioclip-ocr-cli
       - name: Build arm64 release binary
         working-directory: tools/mioclip-ocr-cli
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "13.4"
         run: |
+          CLANG_RT="$(clang -print-resource-dir)/lib/darwin/libclang_rt.osx.a"
+          if [ ! -f "$CLANG_RT" ]; then
+            CLANG_RT="$(find "$(xcode-select -p)" -name 'libclang_rt.osx.a' 2>/dev/null | head -n 1)"
+          fi
+          echo "Using CLANG_RT=$CLANG_RT"
+          test -f "$CLANG_RT"
+          lipo -info "$CLANG_RT"
+          export RUSTFLAGS="-C link-arg=${CLANG_RT}"
           cargo build --release --locked --target aarch64-apple-darwin
           codesign --force --sign - target/aarch64-apple-darwin/release/mioclip-ocr-cli
           chmod +x target/aarch64-apple-darwin/release/mioclip-ocr-cli
