@@ -672,7 +672,7 @@ function getMiliCliPath() {
 function getMiliCliAssetName() {
   var p = String((mioclip.context && mioclip.context.platform) || "").toLowerCase();
   if (p.indexOf("mac") >= 0 || p.indexOf("darwin") >= 0) {
-    return "mili-tts-cli-macos-universal.zip";
+    return "mili-tts-cli-macos-arm64.zip";
   }
   if (p.indexOf("linux") >= 0) {
     return "mili-tts-cli-linux-x64.zip";

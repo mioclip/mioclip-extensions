@@ -40,26 +40,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin,x86_64-apple-darwin
+          targets: aarch64-apple-darwin
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: tools/mili-tts-cli
-      - name: Build universal release binary
+      - name: Build arm64 release binary
         working-directory: tools/mili-tts-cli
         run: |
           cargo build --release --locked --target aarch64-apple-darwin
-          cargo build --release --locked --target x86_64-apple-darwin
-          lipo -create \
-            target/aarch64-apple-darwin/release/mili-tts-cli \
-            target/x86_64-apple-darwin/release/mili-tts-cli \
-            -output mili-tts-cli
-          chmod +x mili-tts-cli
+          codesign --force --sign - target/aarch64-apple-darwin/release/mili-tts-cli
+          chmod +x target/aarch64-apple-darwin/release/mili-tts-cli
       - name: Package zip
-        run: zip -j mili-tts-cli-macos-universal.zip tools/mili-tts-cli/mili-tts-cli
+        run: zip -j mili-tts-cli-macos-arm64.zip tools/mili-tts-cli/target/aarch64-apple-darwin/release/mili-tts-cli
       - uses: actions/upload-artifact@v4
         with:
-          name: mili-tts-cli-macos-universal
-          path: mili-tts-cli-macos-universal.zip
+          name: mili-tts-cli-macos-arm64
+          path: mili-tts-cli-macos-arm64.zip
 
   build-linux:
     runs-on: ubuntu-latest
