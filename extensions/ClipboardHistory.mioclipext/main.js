@@ -575,6 +575,14 @@ function readFullText(item) {
   return item.preview || "";
 }
 
+function handoffToActionBar(text, winPinned) {
+  const clean = String(text || "");
+  if (!clean.trim()) return;
+  if (typeof mioclip.sleep === "function") mioclip.sleep(80);
+  if (typeof mioclip.triggerActions === "function") mioclip.triggerActions(clean);
+  if (!winPinned && typeof mioclip.closeUI === "function") mioclip.closeUI();
+}
+
 function cleanupUnreferencedFiles(removed, kept) {
   const livePaths = new Set();
   for (let i = 0; i < kept.length; i++) {
@@ -3022,8 +3030,7 @@ const CLIP_ACTIONS = {
     const values = ev.values && typeof ev.values === "object" ? ev.values : {};
     const txt = String(values.ocrOutput != null ? values.ocrOutput : state.ocrText || "").trim();
     if (!txt) return;
-    mioclip.triggerActions(txt);
-    if (!winPinned) mioclip.closeUI();
+    handoffToActionBar(txt, winPinned);
   },
   ocrToExtract({ ev, state, tab, category, query, selectedIdx }) {
     const values = ev.values && typeof ev.values === "object" ? ev.values : {};
@@ -3128,8 +3135,7 @@ const CLIP_ACTIONS = {
     const values = ev.values && typeof ev.values === "object" ? ev.values : {};
     const txt = String(values.scanOutput != null ? values.scanOutput : state.scanText || "").trim();
     if (!txt) return;
-    mioclip.triggerActions(txt);
-    if (!winPinned) mioclip.closeUI();
+    handoffToActionBar(txt, winPinned);
   },
   scanCopyPaste({ ev, state, winPinned }) {
     const values = ev.values && typeof ev.values === "object" ? ev.values : {};
@@ -3171,9 +3177,11 @@ const CLIP_ACTIONS = {
       if (visible.length > 0) it = visible[Math.min(Math.max(0, selectedIdx), visible.length - 1)];
     }
     if (it && it.kind === "text") {
-      mioclip.triggerActions(readFullText(it));
-      if (!winPinned) mioclip.closeUI();
+      handoffToActionBar(readFullText(it), winPinned);
     }
+  },
+  triggerActionsSelected(ctx) {
+    CLIP_ACTIONS.triggerActions(ctx);
   },
   openDetail({ items, tab, category, query, selectedIdx, state, payloadId }) {
     const it = items.find((x) => x.id === payloadId);
@@ -3953,7 +3961,7 @@ const CLIP_ACTIONS = {
   extOpenActions({ state, ev }) {
     const text = extReadEditorText(ev).trim();
     if (!text) return;
-    if (typeof mioclip.triggerActions === "function") mioclip.triggerActions(text);
+    handoffToActionBar(text, true);
   },
   extOutput({ state, ev, winPinned }) {
     const text = extReadEditorText(ev);

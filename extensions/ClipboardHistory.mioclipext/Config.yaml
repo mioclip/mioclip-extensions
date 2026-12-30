@@ -2,7 +2,7 @@ name:
   en: Clipboard History
   zh-CN: 剪贴板历史
 identifier: com.mioclip.extension.clipboard-history
-version: "1.2.1"
+version: "1.2.2"
 mioclip version: "0.8.0"
 icon: clipboard
 positionMode: cursor
