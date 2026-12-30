@@ -1,14 +1,18 @@
 "use strict";
 
-// MioClip AI Rewrite & Agents Extension (v2.0.0)
+// MioClip AI Rewrite & Agents Extension (v2.1.0)
 // Supports multiple AI providers & protocols (OpenAI Chat / Responses, Anthropic Messages, Gemini Native)
-// with keys encrypted locally in mioclip.storage.secret, plus customizable AI agents with per-agent binding.
+// with keys encrypted locally in mioclip.storage.secret, plus customizable AI agents, submenu categories,
+// and top-level bar promotion.
 
 var PREFS_KEY = "ai_rewrite_prefs_v2";
 var SECRETS_KEY = "ai_rewrite_secrets_v2";
 var MODELS_CACHE_KEY = "ai_rewrite_models_cache_v2";
 var MAX_PROVIDERS = 16;
 var MAX_AGENTS = 32;
+var MAX_GROUPS = 16;
+var GROUP_ALL = "__all__";
+var GROUP_UNGROUPED = "__ungrouped__";
 var MAX_CACHED_MODELS = 200;
 var STREAM_IDLE_TIMEOUT_MS = 30000;
 
@@ -57,7 +61,12 @@ var ICON_OPTIONS = [
   { value: "iconify:lucide:quote", label: "Quote (引用)" },
   { value: "iconify:lucide:zap", label: "Zap (快捷)" },
   { value: "iconify:lucide:rocket", label: "Rocket (效率)" },
-  { value: "iconify:lucide:star", label: "Star (收藏)" }
+  { value: "iconify:lucide:star", label: "Star (收藏)" },
+  { value: "iconify:lucide:folder", label: "Folder (分类文件夹)" },
+  { value: "iconify:lucide:folder-open", label: "Folder Open (展开分类)" },
+  { value: "iconify:lucide:briefcase", label: "Briefcase (工作)" },
+  { value: "iconify:lucide:globe", label: "Globe (语言/翻译)" },
+  { value: "iconify:lucide:graduation-cap", label: "Graduation Cap (学习/学术)" }
 ];
 
 var LEGACY_ICON_MAP = {
@@ -102,7 +111,7 @@ function isPresetIcon(spec) {
 var TEMP_VALUES = ["0", "0.2", "0.3", "0.5", "0.7", "0.9", "1"];
 
 function isZh() {
-  var loc = String((mioclip.context && mioclip.context.locale) || "").toLowerCase();
+  var loc = String((mioclip.context && (mioclip.context.locale || mioclip.context.language)) || "").toLowerCase();
   if (!loc) return true;
   return loc.indexOf("zh") === 0;
 }
@@ -285,6 +294,8 @@ function buildDefaultAgents() {
         name: "润色",
         icon: "iconify:lucide:sparkles",
         displayMode: "",
+        groupId: "",
+        pinToTop: false,
         enabled: true,
         providerId: "",
         model: "",
@@ -298,6 +309,8 @@ function buildDefaultAgents() {
         name: "语法纠错",
         icon: "iconify:lucide:spell-check",
         displayMode: "",
+        groupId: "",
+        pinToTop: false,
         enabled: true,
         providerId: "",
         model: "",
@@ -311,6 +324,8 @@ function buildDefaultAgents() {
         name: "总结要点",
         icon: "iconify:lucide:list-tree",
         displayMode: "",
+        groupId: "",
+        pinToTop: false,
         enabled: true,
         providerId: "",
         model: "",
@@ -324,6 +339,8 @@ function buildDefaultAgents() {
         name: "精简",
         icon: "iconify:lucide:minimize-2",
         displayMode: "",
+        groupId: "",
+        pinToTop: false,
         enabled: true,
         providerId: "",
         model: "",
@@ -337,6 +354,8 @@ function buildDefaultAgents() {
         name: "扩写",
         icon: "iconify:lucide:maximize-2",
         displayMode: "",
+        groupId: "",
+        pinToTop: false,
         enabled: true,
         providerId: "",
         model: "",
@@ -350,6 +369,8 @@ function buildDefaultAgents() {
         name: "中英互译",
         icon: "iconify:lucide:languages",
         displayMode: "",
+        groupId: "",
+        pinToTop: false,
         enabled: false,
         providerId: "",
         model: "",
@@ -363,6 +384,8 @@ function buildDefaultAgents() {
         name: "解释代码",
         icon: "iconify:lucide:code-2",
         displayMode: "",
+        groupId: "",
+        pinToTop: false,
         enabled: false,
         providerId: "",
         model: "",
@@ -379,6 +402,8 @@ function buildDefaultAgents() {
       name: "Polish",
       icon: "iconify:lucide:sparkles",
       displayMode: "",
+      groupId: "",
+      pinToTop: false,
       enabled: true,
       providerId: "",
       model: "",
@@ -392,6 +417,8 @@ function buildDefaultAgents() {
       name: "Fix Grammar",
       icon: "iconify:lucide:spell-check",
       displayMode: "",
+      groupId: "",
+      pinToTop: false,
       enabled: true,
       providerId: "",
       model: "",
@@ -405,6 +432,8 @@ function buildDefaultAgents() {
       name: "Summarize",
       icon: "iconify:lucide:list-tree",
       displayMode: "",
+      groupId: "",
+      pinToTop: false,
       enabled: true,
       providerId: "",
       model: "",
@@ -418,6 +447,8 @@ function buildDefaultAgents() {
       name: "Shorten",
       icon: "iconify:lucide:minimize-2",
       displayMode: "",
+      groupId: "",
+      pinToTop: false,
       enabled: true,
       providerId: "",
       model: "",
@@ -431,6 +462,8 @@ function buildDefaultAgents() {
       name: "Expand",
       icon: "iconify:lucide:maximize-2",
       displayMode: "",
+      groupId: "",
+      pinToTop: false,
       enabled: true,
       providerId: "",
       model: "",
@@ -444,6 +477,8 @@ function buildDefaultAgents() {
       name: "Translate ZH/EN",
       icon: "iconify:lucide:languages",
       displayMode: "",
+      groupId: "",
+      pinToTop: false,
       enabled: false,
       providerId: "",
       model: "",
@@ -457,6 +492,8 @@ function buildDefaultAgents() {
       name: "Explain Code",
       icon: "iconify:lucide:code-2",
       displayMode: "",
+      groupId: "",
+      pinToTop: false,
       enabled: false,
       providerId: "",
       model: "",
@@ -472,8 +509,8 @@ function getPrefsStore() {
   if (mioclip.storage && mioclip.storage.sync && typeof mioclip.storage.sync.get === "function") {
     return mioclip.storage.sync;
   }
-  if (mioclip.storage && mioclip.storage.local && typeof mioclip.storage.local.get === "function") {
-    return mioclip.storage.local;
+  if (mioclip.storage && typeof mioclip.storage.get === "function") {
+    return mioclip.storage;
   }
   return null;
 }
@@ -512,6 +549,23 @@ function normalizeProvider(raw) {
   };
 }
 
+function normalizeGroup(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  var id = String(raw.id || "").trim();
+  if (!id || !/^[a-zA-Z0-9_-]{1,36}$/.test(id)) return null;
+  var displayMode = String(raw.displayMode || "labeled").trim();
+  if (displayMode !== "icon" && displayMode !== "labeled" && displayMode !== "text") {
+    displayMode = "labeled";
+  }
+  return {
+    id: id,
+    name: String(raw.name || "").trim() || "Group",
+    icon: normalizeIconSpec(raw.icon || "iconify:lucide:folder"),
+    displayMode: displayMode,
+    pinToTop: !!raw.pinToTop
+  };
+}
+
 function normalizeAgent(raw) {
   if (!raw || typeof raw !== "object") return null;
   var id = String(raw.id || "").trim();
@@ -532,6 +586,8 @@ function normalizeAgent(raw) {
     name: String(raw.name || "").trim() || "Agent",
     icon: normalizeIconSpec(raw.icon),
     displayMode: displayMode,
+    groupId: String(raw.groupId || "").trim(),
+    pinToTop: !!raw.pinToTop,
     enabled: typeof raw.enabled === "boolean" ? raw.enabled : true,
     providerId: String(raw.providerId || "").trim(),
     model: String(raw.model || "").trim(),
@@ -569,6 +625,18 @@ function loadPrefs() {
   var defaultProviderId = String(src.defaultProviderId || "").trim();
   if (!pSeen[defaultProviderId]) defaultProviderId = providers[0].id;
 
+  var groups = [];
+  var gSeen = {};
+  if (Array.isArray(src.groups)) {
+    for (var g = 0; g < src.groups.length && groups.length < MAX_GROUPS; g++) {
+      var grp = normalizeGroup(src.groups[g]);
+      if (grp && !gSeen[grp.id]) {
+        gSeen[grp.id] = true;
+        groups.push(grp);
+      }
+    }
+  }
+
   var agents = [];
   var aSeen = {};
   if (Array.isArray(src.agents)) {
@@ -577,6 +645,7 @@ function loadPrefs() {
       if (a && !aSeen[a.id]) {
         aSeen[a.id] = true;
         if (a.providerId && !pSeen[a.providerId]) a.providerId = "";
+        if (a.groupId && !gSeen[a.groupId]) a.groupId = "";
         agents.push(a);
       }
     }
@@ -599,6 +668,7 @@ function loadPrefs() {
     defaultOutputMode: defaultOutputMode,
     defaultProviderId: defaultProviderId,
     providers: providers,
+    groups: groups,
     agents: agents
   };
 }
@@ -633,8 +703,8 @@ function saveSecrets(secrets) {
 }
 
 function getLocalStore() {
-  if (mioclip.storage && mioclip.storage.local && typeof mioclip.storage.local.get === "function") {
-    return mioclip.storage.local;
+  if (mioclip.storage && typeof mioclip.storage.get === "function") {
+    return mioclip.storage;
   }
   return getPrefsStore();
 }
@@ -709,6 +779,21 @@ function findAgent(prefs, id) {
     if (prefs.agents[i].id === id) return prefs.agents[i];
   }
   return null;
+}
+
+function findGroup(prefs, id) {
+  if (!prefs || !Array.isArray(prefs.groups)) return null;
+  for (var i = 0; i < prefs.groups.length; i++) {
+    if (prefs.groups[i].id === id) return prefs.groups[i];
+  }
+  return null;
+}
+
+function resolveGroupFilter(prefs, filterId) {
+  var f = String(filterId || "").trim();
+  if (f === GROUP_ALL || f === GROUP_UNGROUPED) return f;
+  if (f && findGroup(prefs, f)) return f;
+  return GROUP_ALL;
 }
 
 function resolveProviderForAgent(prefs, agent) {
@@ -1106,18 +1191,70 @@ function buildProviderStatusBadge(provider, secrets) {
   return { text: tr("未填密钥", "No API key"), tone: "warning" };
 }
 
-function buildSettingsDoc(activeTab) {
+function buildSettingsDoc(activeTab, activeGroupFilter) {
   var ui = mioclip.ui;
   var prefs = loadPrefs();
   var secrets = loadSecrets();
   var tab = activeTab === "providers" || activeTab === "general" ? activeTab : "agents";
+  var activeGroup = resolveGroupFilter(prefs, activeGroupFilter);
+
+  var groupCountMap = {};
+  var ungroupedCount = 0;
+  for (var gi = 0; gi < prefs.groups.length; gi++) {
+    groupCountMap[prefs.groups[gi].id] = 0;
+  }
+  for (var ci = 0; ci < prefs.agents.length; ci++) {
+    var cg = prefs.agents[ci].groupId;
+    if (cg && Object.prototype.hasOwnProperty.call(groupCountMap, cg)) {
+      groupCountMap[cg]++;
+    } else {
+      ungroupedCount++;
+    }
+  }
+
+  var filterButtons = [];
+  if (prefs.groups.length > 0) {
+    filterButtons.push(
+      ui.button({
+        id: "ag_filter_all",
+        label: tr("全部 (" + prefs.agents.length + ")", "All (" + prefs.agents.length + ")"),
+        variant: activeGroup === GROUP_ALL ? "primary" : "ghost",
+        action: "select_group_filter",
+        payload: GROUP_ALL
+      }),
+      ui.button({
+        id: "ag_filter_ungrouped",
+        label: tr("未分组 (" + ungroupedCount + ")", "Ungrouped (" + ungroupedCount + ")"),
+        variant: activeGroup === GROUP_UNGROUPED ? "primary" : "ghost",
+        action: "select_group_filter",
+        payload: GROUP_UNGROUPED
+      })
+    );
+    for (var fi = 0; fi < prefs.groups.length; fi++) {
+      var fGrp = prefs.groups[fi];
+      filterButtons.push(
+        ui.button({
+          id: "ag_filter_" + fGrp.id,
+          label: fGrp.name + " (" + (groupCountMap[fGrp.id] || 0) + ")",
+          variant: activeGroup === fGrp.id ? "primary" : "ghost",
+          action: "select_group_filter",
+          payload: fGrp.id
+        })
+      );
+    }
+  }
 
   // Tab 1: Agents
   var agentRows = [];
   for (var i = 0; i < prefs.agents.length; i++) {
     var ag = prefs.agents[i];
+    if (activeGroup === GROUP_UNGROUPED && ag.groupId) continue;
+    if (activeGroup !== GROUP_ALL && activeGroup !== GROUP_UNGROUPED && ag.groupId !== activeGroup) continue;
     var boundProv = resolveProviderForAgent(prefs, ag);
+    var agGroup = ag.groupId ? findGroup(prefs, ag.groupId) : null;
     var tagParts = [];
+    if (agGroup) tagParts.push(agGroup.name);
+    if (ag.pinToTop) tagParts.push(tr("一级", "Top"));
     if (ag.providerId && boundProv) {
       tagParts.push(boundProv.name);
     } else if (boundProv) {
@@ -1152,6 +1289,16 @@ function buildSettingsDoc(activeTab) {
       ui.text(tagParts.join(" · "), { tone: "muted", size: "xs" }),
       ui.spacer(),
       ui.button({
+        id: "btn_pin_ag_" + ag.id,
+        icon: "pin",
+        variant: ag.pinToTop ? "primary" : "ghost",
+        tooltip: ag.pinToTop
+          ? tr("取消提到一级菜单", "Unpin from top bar")
+          : tr("提到一级菜单", "Promote to top bar"),
+        action: "toggle_agent_pin",
+        payload: ag.id
+      }),
+      ui.button({
         id: "btn_edit_ag_" + ag.id,
         icon: "settings",
         tooltip: tr("编辑 " + ag.name, "Edit " + ag.name),
@@ -1166,17 +1313,35 @@ function buildSettingsDoc(activeTab) {
 
   var agentsTabChildren = [
     ui.text(
-      tr("拖动左侧手柄调整顺序；每个智能体可独立绑定不同 AI 服务商、模型和输出方式。", "Drag to reorder. Each agent can bind its own AI provider, model, and output mode."),
+      activeGroup === GROUP_ALL
+        ? tr(
+            "拖动左侧手柄调整顺序；可按分类整理子菜单，或点击图钉将常用项提到一级菜单。",
+            "Drag to reorder. Organize agents into submenu categories or pin favorites to the top bar."
+          )
+        : tr(
+            "当前正在按分类筛选（切回「全部」可拖拽调整全局顺序）。",
+            "Filtered by category (switch to All to drag-reorder)."
+          ),
       { tone: "muted", size: "xs" }
-    ),
+    )
+  ];
+  if (filterButtons.length > 0) {
+    agentsTabChildren.push(ui.row(filterButtons, { gap: "xs", wrap: true, align: "center" }));
+  }
+  agentsTabChildren.push(
     agentRows.length
       ? ui.col(agentRows, {
           id: "agent_list",
           gap: "xs",
-          reorderable: true,
-          on: { reorder: { action: "reorder_agents" } }
+          reorderable: activeGroup === GROUP_ALL,
+          on: activeGroup === GROUP_ALL ? { reorder: { action: "reorder_agents" } } : undefined
         })
-      : ui.text(tr("暂无智能体，点击下方按钮添加。", "No agents yet. Click below to add one."), { tone: "muted", size: "sm" }),
+      : ui.text(
+          activeGroup === GROUP_ALL
+            ? tr("暂无智能体，点击下方按钮添加。", "No agents yet. Click below to add one.")
+            : tr("当前分类下暂无智能体。", "No agents in this category."),
+          { tone: "muted", size: "sm" }
+        ),
     ui.divider(),
     ui.row([
       ui.button({
@@ -1184,6 +1349,13 @@ function buildSettingsDoc(activeTab) {
         label: tr("+ 添加智能体", "+ Add Agent"),
         variant: "primary",
         action: "open_add_agent"
+      }),
+      ui.button({
+        id: "btn_manage_groups",
+        icon: "folder",
+        label: tr("管理分类 (" + prefs.groups.length + ")", "Categories (" + prefs.groups.length + ")"),
+        variant: "secondary",
+        action: "open_groups_manage"
       }),
       ui.spacer(),
       ui.button({
@@ -1193,7 +1365,10 @@ function buildSettingsDoc(activeTab) {
           press: {
             confirm: {
               title: tr("恢复默认智能体？", "Reset default agents?"),
-              message: tr("将重置智能体列表（你配置的 AI 服务商与密钥会保留）。", "This resets the agent list while keeping your AI providers and API keys."),
+              message: tr(
+                "将重置智能体列表（分类、AI 服务商与密钥会保留）。",
+                "This resets the agent list while keeping your categories, AI providers, and API keys."
+              ),
               confirmLabel: tr("恢复默认", "Reset"),
               cancelLabel: tr("取消", "Cancel")
             },
@@ -1202,7 +1377,7 @@ function buildSettingsDoc(activeTab) {
         }
       })
     ], { gap: "xs", align: "center" })
-  ];
+  );
 
   // Tab 2: Providers
   var defaultProvOptions = [];
@@ -1295,7 +1470,7 @@ function buildSettingsDoc(activeTab) {
     title: tr("AI 改写与智能体 · 设置", "AI Rewrite & Agents · Settings"),
     width: 520,
     maxHeight: 580,
-    state: { view: "main", activeTab: tab },
+    state: { view: "main", activeTab: tab, activeGroup: activeGroup },
     blocks: [
       ui.tabs("ai_tabs", tab, [
         { id: "agents", label: tr("智能体 (" + prefs.agents.length + ")", "Agents (" + prefs.agents.length + ")"), children: agentsTabChildren },
@@ -1308,15 +1483,18 @@ function buildSettingsDoc(activeTab) {
   };
 }
 
-function buildAgentEditDoc(agentId, draft, manualModel) {
+function buildAgentEditDoc(agentId, draft, manualModel, defaultGroupId, returnGroup) {
   var ui = mioclip.ui;
   var prefs = loadPrefs();
   var existing = agentId ? findAgent(prefs, agentId) : null;
+  var initialGroupId = (!agentId && !draft && defaultGroupId && findGroup(prefs, defaultGroupId)) ? defaultGroupId : "";
   var cur = draft || existing || {
     id: "",
     name: "",
     icon: "iconify:lucide:sparkles",
     displayMode: "",
+    groupId: initialGroupId,
+    pinToTop: false,
     enabled: true,
     providerId: "",
     model: "",
@@ -1325,6 +1503,14 @@ function buildAgentEditDoc(agentId, draft, manualModel) {
     systemPrompt: "",
     prompt: ""
   };
+  var resolvedReturnGroup = resolveGroupFilter(prefs, returnGroup);
+
+  var groupOptions = [
+    { value: "", label: tr("未分组（AI 改写根菜单）", "Ungrouped (AI Rewrite root)") }
+  ];
+  for (var gi = 0; gi < prefs.groups.length; gi++) {
+    groupOptions.push({ value: prefs.groups[gi].id, label: prefs.groups[gi].name });
+  }
 
   var provOptions = [
     { value: "", label: tr("跟随默认服务商", "Follow Default Provider") }
@@ -1422,7 +1608,7 @@ function buildAgentEditDoc(agentId, draft, manualModel) {
     title: existing ? tr("编辑智能体：" + cur.name, "Edit Agent: " + cur.name) : tr("添加智能体", "Add Agent"),
     width: 520,
     maxHeight: 620,
-    state: { view: "agent_edit", agentId: existing ? cur.id : "", manualModel: !!manualModel },
+    state: { view: "agent_edit", agentId: existing ? cur.id : "", manualModel: !!manualModel, returnGroup: resolvedReturnGroup },
     blocks: [
       ui.row([
         ui.col([
@@ -1432,6 +1618,18 @@ function buildAgentEditDoc(agentId, draft, manualModel) {
         ui.col([
           ui.text(tr("显示样式（单独控制）", "Display Style"), { size: "xs", tone: "muted" }),
           ui.select("ag_display_mode", cur.displayMode || "", displayModeOpts)
+        ], { gap: "xs", style: { flex: 1 } })
+      ], { gap: "sm" }),
+      ui.row([
+        ui.col([
+          ui.text(tr("所属分类（子菜单）", "Category (Submenu)"), { size: "xs", tone: "muted" }),
+          ui.select("ag_group", cur.groupId || "", groupOptions)
+        ], { gap: "xs", style: { flex: 1 } }),
+        ui.col([
+          ui.text(tr("菜单层级", "Menu Level"), { size: "xs", tone: "muted" }),
+          ui.toggle("ag_pin_top", !!cur.pinToTop, {
+            label: tr("提到一级菜单", "Promote to top-level bar")
+          })
         ], { gap: "xs", style: { flex: 1 } })
       ], { gap: "sm" }),
       ui.row([
@@ -1488,6 +1686,217 @@ function buildAgentEditDoc(agentId, draft, manualModel) {
           placeholder: tr("留空则不注入额外 system 指令（避免限制「解释代码」等任务）", "Optional system instruction")
         })
       ], { gap: "xs" }),
+      ui.divider(),
+      ui.row(footer, { gap: "xs", align: "center" })
+    ]
+  };
+}
+
+function buildGroupsManageDoc(returnGroup) {
+  var ui = mioclip.ui;
+  var prefs = loadPrefs();
+  var resolvedReturn = resolveGroupFilter(prefs, returnGroup);
+  var counts = {};
+  for (var i = 0; i < prefs.agents.length; i++) {
+    var gid = prefs.agents[i].groupId;
+    if (gid) counts[gid] = (counts[gid] || 0) + 1;
+  }
+
+  var rows = [];
+  for (var g = 0; g < prefs.groups.length; g++) {
+    var grp = prefs.groups[g];
+    var tags = [tr((counts[grp.id] || 0) + " 个智能体", (counts[grp.id] || 0) + " agent(s)")];
+    if (grp.pinToTop) tags.push(tr("一级", "Top"));
+    rows.push(
+      ui.row([
+        ui.icon((grp.icon || "iconify:lucide:folder").replace(/^labeled:/i, ""), { size: 16, tone: "muted" }),
+        ui.col([
+          ui.text(grp.name, { size: "sm", weight: "medium" }),
+          ui.text(tags.join(" · "), { size: "xs", tone: "muted" })
+        ], { gap: "none", style: { flex: 1 } }),
+        ui.button({
+          id: "btn_pin_grp_" + grp.id,
+          icon: "pin",
+          variant: grp.pinToTop ? "primary" : "ghost",
+          tooltip: grp.pinToTop
+            ? tr("取消提到一级菜单", "Unpin from top bar")
+            : tr("提到一级菜单（独立子菜单）", "Promote category to top bar"),
+          action: "toggle_group_pin",
+          payload: grp.id
+        }),
+        ui.button({
+          id: "btn_edit_grp_" + grp.id,
+          icon: "settings",
+          tooltip: tr("编辑 " + grp.name, "Edit " + grp.name),
+          action: "open_group_edit",
+          payload: grp.id
+        })
+      ], { id: grp.id, gap: "xs", align: "center" })
+    );
+  }
+
+  return {
+    title: tr("管理分类", "Manage Categories"),
+    width: 480,
+    maxHeight: 540,
+    state: { view: "groups_manage", returnGroup: resolvedReturn },
+    blocks: [
+      ui.text(
+        tr(
+          "折叠模式下分类显示为「AI 改写 → 分类 → 智能体」子菜单；点击图钉可将整个分类直接提到一级菜单。",
+          "Categories appear as nested submenus under AI Rewrite; pin a category to promote it to the top bar."
+        ),
+        { tone: "muted", size: "xs" }
+      ),
+      rows.length
+        ? ui.col(rows, {
+            id: "group_list",
+            gap: "xs",
+            reorderable: true,
+            on: { reorder: { action: "reorder_groups" } }
+          })
+        : ui.text(tr("暂无分类，点击下方按钮新建。", "No categories yet. Click below to create one."), { tone: "muted", size: "sm" }),
+      ui.divider(),
+      ui.row([
+        ui.button({
+          id: "btn_add_group",
+          label: tr("+ 新建分类", "+ New Category"),
+          variant: "primary",
+          action: "open_add_group"
+        }),
+        ui.spacer(),
+        ui.button({
+          label: tr("返回", "Back"),
+          variant: "secondary",
+          action: "close_groups_manage"
+        })
+      ], { gap: "xs", align: "center" })
+    ]
+  };
+}
+
+function buildGroupEditDoc(groupId, returnGroup) {
+  var ui = mioclip.ui;
+  var prefs = loadPrefs();
+  var existing = groupId ? findGroup(prefs, groupId) : null;
+  var cur = existing || {
+    id: "",
+    name: "",
+    icon: "iconify:lucide:folder",
+    displayMode: "labeled",
+    pinToTop: false
+  };
+  var resolvedReturn = resolveGroupFilter(prefs, returnGroup);
+  var curIconNorm = normalizeIconSpec(cur.icon || "iconify:lucide:folder");
+  var presetIconVal = isPresetIcon(curIconNorm) ? curIconNorm : "iconify:lucide:folder";
+  var customIconVal = isPresetIcon(curIconNorm) ? "" : curIconNorm;
+  var displayOpts = [
+    { value: "labeled", label: tr("图标 + 文字（推荐）", "Icon + Label (recommended)") },
+    { value: "icon", label: tr("仅图标", "Icon Only") },
+    { value: "text", label: tr("仅文字", "Text Only") }
+  ];
+
+  var footer = [];
+  if (existing) {
+    footer.push(
+      ui.button({
+        id: "btn_delete_group",
+        label: tr("删除", "Delete"),
+        variant: "destructive",
+        on: {
+          press: {
+            confirm: {
+              title: tr("删除分类？", "Delete category?"),
+              message: tr(
+                "删除「" + existing.name + "」后，其中的智能体会回到「未分组」，不会丢失配置。",
+                "Deleting \"" + existing.name + "\" moves its agents back to Ungrouped."
+              ),
+              confirmLabel: tr("删除", "Delete"),
+              cancelLabel: tr("取消", "Cancel")
+            },
+            action: "delete_group",
+            payload: existing.id
+          }
+        }
+      })
+    );
+  }
+  footer.push(
+    ui.spacer(),
+    ui.button({ label: tr("返回", "Back"), variant: "secondary", on: { press: { pop: true } } }),
+    ui.button({
+      id: "btn_save_group",
+      label: tr("保存", "Save"),
+      variant: "primary",
+      action: "save_group",
+      payload: existing ? existing.id : ""
+    })
+  );
+
+  var memberRows = [];
+  for (var ai = 0; ai < prefs.agents.length; ai++) {
+    var ag = prefs.agents[ai];
+    var isInThis = !!(existing && ag.groupId === existing.id);
+    var otherGrp = (!isInThis && ag.groupId) ? findGroup(prefs, ag.groupId) : null;
+    var statusParts = [];
+    if (otherGrp) {
+      statusParts.push(tr("当前：" + otherGrp.name, "In: " + otherGrp.name));
+    } else if (!isInThis) {
+      statusParts.push(tr("未分组", "Ungrouped"));
+    }
+    if (!ag.enabled) {
+      statusParts.push(tr("已停用", "Disabled"));
+    }
+    var mChildren = [
+      ui.toggle("grp_ag_" + ag.id, isInThis, { label: ag.name })
+    ];
+    if (ag.icon && !/^text(:|$)/i.test(ag.icon)) {
+      mChildren.push(ui.icon(ag.icon.replace(/^labeled:/i, ""), { size: 14, tone: "muted" }));
+    }
+    mChildren.push(ui.spacer());
+    if (statusParts.length) {
+      mChildren.push(ui.text(statusParts.join(" · "), { size: "xs", tone: "muted" }));
+    }
+    memberRows.push(ui.row(mChildren, { id: "grp_member_" + ag.id, gap: "xs", align: "center" }));
+  }
+
+  return {
+    title: existing ? tr("编辑分类：" + existing.name, "Edit Category: " + existing.name) : tr("新建分类", "New Category"),
+    width: 480,
+    maxHeight: 600,
+    state: { view: "group_edit", groupId: existing ? existing.id : "", returnGroup: resolvedReturn },
+    blocks: [
+      ui.row([
+        ui.col([
+          ui.text(tr("分类名称", "Category Name"), { size: "xs", tone: "muted" }),
+          ui.input("grp_name", cur.name, { placeholder: tr("例如：写作 / 翻译 / 代码", "e.g. Writing / Translate / Code") })
+        ], { gap: "xs", style: { flex: 1 } }),
+        ui.col([
+          ui.text(tr("显示样式", "Display Style"), { size: "xs", tone: "muted" }),
+          ui.select("grp_display_mode", cur.displayMode || "labeled", displayOpts)
+        ], { gap: "xs", style: { flex: 1 } })
+      ], { gap: "sm" }),
+      ui.row([
+        ui.col([
+          ui.text(tr("预设图标（在线 Iconify）", "Preset Icon (Iconify)"), { size: "xs", tone: "muted" }),
+          ui.row([
+            ui.icon(curIconNorm.replace(/^labeled:/i, ""), { size: 16, tone: "muted" }),
+            ui.combobox("grp_icon_preset", presetIconVal, ICON_OPTIONS, { searchable: true, clearable: false, style: { flex: 1 } })
+          ], { gap: "xs", align: "center" })
+        ], { gap: "xs", style: { flex: 1 } }),
+        ui.col([
+          ui.text(tr("自定义 Iconify 或短字（优先）", "Custom Iconify / text: (optional)"), { size: "xs", tone: "muted" }),
+          ui.input("grp_icon_custom", customIconVal, { placeholder: "lucide:folder / text:写" })
+        ], { gap: "xs", style: { flex: 1 } })
+      ], { gap: "sm" }),
+      ui.toggle("grp_pin_top", !!cur.pinToTop, {
+        label: tr("提到一级菜单（作为独立一级子菜单显示）", "Promote to top-level bar as a standalone submenu")
+      }),
+      ui.divider(),
+      ui.text(tr("包含的智能体（勾选直接加入该分类）", "Agents in Category (toggle to include)"), { size: "xs", tone: "muted" }),
+      memberRows.length
+        ? ui.col(memberRows, { gap: "xs" })
+        : ui.text(tr("暂无智能体", "No agents yet"), { size: "xs", tone: "muted" }),
       ui.divider(),
       ui.row(footer, { gap: "xs", align: "center" })
     ]
@@ -1823,28 +2232,85 @@ function makeAgentAction(ag, globalButtonStyle) {
   };
 }
 
+function buildMenuActions(prefs) {
+  var enabledAgents = [];
+  for (var i = 0; i < prefs.agents.length; i++) {
+    var ag = prefs.agents[i];
+    if (ag && ag.enabled && ag.prompt && ag.prompt.trim()) {
+      enabledAgents.push(ag);
+    }
+  }
+  if (!enabledAgents.length) return [];
+
+  var groupMap = {};
+  var groupedMap = {};
+  for (var g = 0; g < prefs.groups.length; g++) {
+    var grp = prefs.groups[g];
+    groupMap[grp.id] = grp;
+    groupedMap[grp.id] = [];
+  }
+
+  var topPinnedAgents = [];
+  var ungroupedActions = [];
+  for (var j = 0; j < enabledAgents.length; j++) {
+    var cur = enabledAgents[j];
+    var act = makeAgentAction(cur, prefs.buttonStyle);
+    if (cur.pinToTop) {
+      topPinnedAgents.push(act);
+    } else if (!cur.groupId || !groupMap[cur.groupId]) {
+      ungroupedActions.push(act);
+    } else {
+      groupedMap[cur.groupId].push(act);
+    }
+  }
+
+  var topPinnedGroups = [];
+  var nestedGroups = [];
+  for (var k = 0; k < prefs.groups.length; k++) {
+    var curGrp = prefs.groups[k];
+    var children = groupedMap[curGrp.id];
+    if (!children || !children.length) continue;
+    var grpMenu = {
+      title: curGrp.name,
+      icon: formatActionIcon(curGrp.icon || "iconify:lucide:folder", curGrp.displayMode || "labeled"),
+      requirements: ["text"],
+      submenu: children
+    };
+    if (curGrp.pinToTop || !prefs.collapseMenu) {
+      topPinnedGroups.push(grpMenu);
+    } else {
+      nestedGroups.push(grpMenu);
+    }
+  }
+
+  if (prefs.collapseMenu) {
+    var out = [].concat(topPinnedAgents, topPinnedGroups);
+    var aiChildren = ungroupedActions.slice();
+    if (aiChildren.length > 0 && nestedGroups.length > 0) {
+      aiChildren.push({ separator: true });
+    }
+    for (var n = 0; n < nestedGroups.length; n++) {
+      aiChildren.push(nestedGroups[n]);
+    }
+    if (aiChildren.length > 0) {
+      out.push({
+        title: { en: "AI Rewrite", "zh-CN": "AI 改写" },
+        icon: "iconify:lucide:wand-sparkles",
+        requirements: ["text"],
+        submenu: aiChildren
+      });
+    }
+    return out;
+  }
+
+  return [].concat(topPinnedAgents, ungroupedActions, topPinnedGroups);
+}
+
 exports.actions = function (input) {
   var text = input && typeof input.text === "string" ? input.text.trim() : "";
   if (!text) return [];
   var prefs = loadPrefs();
-  var items = [];
-  for (var i = 0; i < prefs.agents.length; i++) {
-    var ag = prefs.agents[i];
-    if (!ag.enabled || !ag.prompt.trim()) continue;
-    items.push(makeAgentAction(ag, prefs.buttonStyle));
-  }
-  if (!items.length) return [];
-  if (prefs.collapseMenu) {
-    return [
-      {
-        title: { en: "AI Rewrite", "zh-CN": "AI 改写" },
-        icon: "iconify:lucide:wand-sparkles",
-        requirements: ["text"],
-        submenu: items
-      }
-    ];
-  }
-  return items;
+  return buildMenuActions(prefs);
 };
 
 exports.settingsUI = function () {
@@ -1858,6 +2324,153 @@ exports.onSettingsAction = async function (ev) {
   var secrets = loadSecrets();
 
   if (ev.action === "switch_tab") {
+    return;
+  }
+
+  if (ev.action === "select_group_filter") {
+    var nextFilter = resolveGroupFilter(prefs, ev.payload);
+    mioclip.showUI(buildSettingsDoc("agents", nextFilter));
+    return;
+  }
+
+  if (ev.action === "toggle_agent_pin") {
+    var pinAid = String(ev.payload || "");
+    var pinAg = findAgent(prefs, pinAid);
+    if (pinAg) {
+      pinAg.pinToTop = !pinAg.pinToTop;
+      savePrefs(prefs);
+      mioclip.showUI(buildSettingsDoc("agents", state.activeGroup || GROUP_ALL));
+      mioclip.toast(
+        pinAg.name + (pinAg.pinToTop ? tr(" 已提到一级菜单", " pinned to top bar") : tr(" 已移回子菜单", " moved back to submenu")),
+        { tone: "success", durationMs: 1200 }
+      );
+    }
+    return;
+  }
+
+  if (ev.action === "open_groups_manage") {
+    mioclip.pushUI(buildGroupsManageDoc(state.activeGroup || GROUP_ALL));
+    return;
+  }
+
+  if (ev.action === "close_groups_manage") {
+    mioclip.popUI(buildSettingsDoc("agents", resolveGroupFilter(prefs, state.returnGroup)));
+    return;
+  }
+
+  if (ev.action === "reorder_groups") {
+    var nextGrpOrder = ev.value && Array.isArray(ev.value.order) ? ev.value.order : null;
+    if (nextGrpOrder && nextGrpOrder.length) {
+      var gMap = {};
+      for (var gm = 0; gm < prefs.groups.length; gm++) gMap[prefs.groups[gm].id] = prefs.groups[gm];
+      var gOrdered = [];
+      var gUsed = {};
+      for (var go = 0; go < nextGrpOrder.length; go++) {
+        var goid = String(nextGrpOrder[go] || "");
+        if (gMap[goid] && !gUsed[goid]) {
+          gUsed[goid] = true;
+          gOrdered.push(gMap[goid]);
+        }
+      }
+      for (var gr = 0; gr < prefs.groups.length; gr++) {
+        var gRest = prefs.groups[gr];
+        if (!gUsed[gRest.id]) gOrdered.push(gRest);
+      }
+      prefs.groups = gOrdered;
+      savePrefs(prefs);
+      mioclip.toast(tr("分类顺序已更新", "Category order updated"), { tone: "success", durationMs: 1200 });
+    }
+    return;
+  }
+
+  if (ev.action === "toggle_group_pin") {
+    var pinGid = String(ev.payload || "");
+    var pinGrp = findGroup(prefs, pinGid);
+    if (pinGrp) {
+      pinGrp.pinToTop = !pinGrp.pinToTop;
+      savePrefs(prefs);
+      mioclip.showUI(buildGroupsManageDoc(state.returnGroup || GROUP_ALL));
+      mioclip.toast(
+        pinGrp.name + (pinGrp.pinToTop ? tr(" 已提到一级菜单", " pinned to top bar") : tr(" 已移回子菜单", " moved back to submenu")),
+        { tone: "success", durationMs: 1200 }
+      );
+    }
+    return;
+  }
+
+  if (ev.action === "open_add_group") {
+    if (prefs.groups.length >= MAX_GROUPS) {
+      mioclip.toast(tr("最多支持 " + MAX_GROUPS + " 个分类", "Maximum " + MAX_GROUPS + " categories"), "error");
+      return;
+    }
+    mioclip.pushUI(buildGroupEditDoc(null, state.returnGroup || GROUP_ALL));
+    return;
+  }
+
+  if (ev.action === "open_group_edit") {
+    mioclip.pushUI(buildGroupEditDoc(String(ev.payload || ""), state.returnGroup || GROUP_ALL));
+    return;
+  }
+
+  if (ev.action === "save_group") {
+    var editGid = String(ev.payload || state.groupId || "").trim();
+    var gName = String(vals.grp_name || "").trim();
+    var gIconCustom = String(vals.grp_icon_custom || "").trim();
+    var gIconPreset = String(vals.grp_icon_preset || "iconify:lucide:folder").trim();
+    var gIcon = normalizeIconSpec(gIconCustom || gIconPreset);
+    var gDisplay = String(vals.grp_display_mode || "labeled").trim();
+    if (gDisplay !== "icon" && gDisplay !== "labeled" && gDisplay !== "text") gDisplay = "labeled";
+    var gPinTop = !!vals.grp_pin_top;
+    if (!gName) {
+      mioclip.toast(tr("请填写分类名称", "Please enter a category name"), "error");
+      return;
+    }
+    var gRec = normalizeGroup({
+      id: editGid || nextId("grp_", prefs.groups),
+      name: gName,
+      icon: gIcon,
+      displayMode: gDisplay,
+      pinToTop: gPinTop
+    });
+    if (editGid) {
+      var gFound = false;
+      for (var gj = 0; gj < prefs.groups.length; gj++) {
+        if (prefs.groups[gj].id === editGid) {
+          prefs.groups[gj] = gRec;
+          gFound = true;
+          break;
+        }
+      }
+      if (!gFound) prefs.groups.push(gRec);
+    } else {
+      prefs.groups.push(gRec);
+    }
+    for (var ga = 0; ga < prefs.agents.length; ga++) {
+      var memberKey = "grp_ag_" + prefs.agents[ga].id;
+      if (Object.prototype.hasOwnProperty.call(vals, memberKey)) {
+        if (vals[memberKey]) {
+          prefs.agents[ga].groupId = gRec.id;
+        } else if (prefs.agents[ga].groupId === gRec.id) {
+          prefs.agents[ga].groupId = "";
+        }
+      }
+    }
+    savePrefs(prefs);
+    mioclip.toast(tr("分类已保存", "Category saved"), { tone: "success", durationMs: 1400 });
+    mioclip.popUI(buildGroupsManageDoc(state.returnGroup || GROUP_ALL));
+    return;
+  }
+
+  if (ev.action === "delete_group") {
+    var delGid = String(ev.payload || state.groupId || "").trim();
+    prefs.groups = prefs.groups.filter(function (x) { return x.id !== delGid; });
+    for (var da = 0; da < prefs.agents.length; da++) {
+      if (prefs.agents[da].groupId === delGid) prefs.agents[da].groupId = "";
+    }
+    savePrefs(prefs);
+    var nextRet = state.returnGroup === delGid ? GROUP_ALL : resolveGroupFilter(prefs, state.returnGroup);
+    mioclip.toast(tr("已删除分类", "Category deleted"), { tone: "success", durationMs: 1400 });
+    mioclip.popUI(buildGroupsManageDoc(nextRet));
     return;
   }
 
@@ -1905,12 +2518,14 @@ exports.onSettingsAction = async function (ev) {
       mioclip.toast(tr("最多支持 " + MAX_AGENTS + " 个智能体", "Maximum " + MAX_AGENTS + " agents"), "error");
       return;
     }
-    mioclip.pushUI(buildAgentEditDoc(null));
+    var curGrpFilter = resolveGroupFilter(prefs, state.activeGroup);
+    var prefillGroup = curGrpFilter !== GROUP_ALL && curGrpFilter !== GROUP_UNGROUPED ? curGrpFilter : "";
+    mioclip.pushUI(buildAgentEditDoc(null, null, false, prefillGroup, curGrpFilter));
     return;
   }
 
   if (ev.action === "open_agent_edit") {
-    mioclip.pushUI(buildAgentEditDoc(String(ev.payload || ""), null));
+    mioclip.pushUI(buildAgentEditDoc(String(ev.payload || ""), null, false, "", resolveGroupFilter(prefs, state.activeGroup)));
     return;
   }
 
@@ -1921,6 +2536,8 @@ exports.onSettingsAction = async function (ev) {
       name: String(vals.ag_name || ""),
       icon: normalizeIconSpec(String(vals.ag_icon_custom || "").trim() || String(vals.ag_icon_preset || "iconify:lucide:sparkles")),
       displayMode: String(vals.ag_display_mode || ""),
+      groupId: String(vals.ag_group || ""),
+      pinToTop: !!vals.ag_pin_top,
       providerId: nextProvId,
       model: String(vals.ag_model || ""),
       temperature: String(vals.ag_temp || ""),
@@ -1928,7 +2545,7 @@ exports.onSettingsAction = async function (ev) {
       systemPrompt: String(vals.ag_system || ""),
       prompt: String(vals.ag_prompt || "")
     };
-    mioclip.showUI(buildAgentEditDoc(state.agentId || null, agDraft, false));
+    mioclip.showUI(buildAgentEditDoc(state.agentId || null, agDraft, false, "", state.returnGroup || GROUP_ALL));
     return;
   }
 
@@ -1938,6 +2555,8 @@ exports.onSettingsAction = async function (ev) {
       name: String(vals.ag_name || ""),
       icon: normalizeIconSpec(String(vals.ag_icon_custom || "").trim() || String(vals.ag_icon_preset || "iconify:lucide:sparkles")),
       displayMode: String(vals.ag_display_mode || ""),
+      groupId: String(vals.ag_group || ""),
+      pinToTop: !!vals.ag_pin_top,
       providerId: String(vals.ag_provider || ""),
       model: String(vals.ag_model || ""),
       temperature: String(vals.ag_temp || ""),
@@ -1945,7 +2564,7 @@ exports.onSettingsAction = async function (ev) {
       systemPrompt: String(vals.ag_system || ""),
       prompt: String(vals.ag_prompt || "")
     };
-    mioclip.showUI(buildAgentEditDoc(state.agentId || null, agToggleDraft, !state.manualModel));
+    mioclip.showUI(buildAgentEditDoc(state.agentId || null, agToggleDraft, !state.manualModel, "", state.returnGroup || GROUP_ALL));
     return;
   }
 
@@ -1957,6 +2576,9 @@ exports.onSettingsAction = async function (ev) {
     var aIcon = normalizeIconSpec(aIconCustom || aIconPreset);
     var aDisplay = String(vals.ag_display_mode || "").trim();
     if (aDisplay !== "icon" && aDisplay !== "labeled" && aDisplay !== "text") aDisplay = "";
+    var aGroup = String(vals.ag_group || "").trim();
+    if (aGroup && !findGroup(prefs, aGroup)) aGroup = "";
+    var aPinTop = !!vals.ag_pin_top;
     var aProv = String(vals.ag_provider || "").trim();
     var aModel = String(vals.ag_model || "").trim();
     var aOut = String(vals.ag_output || "").trim();
@@ -1980,6 +2602,8 @@ exports.onSettingsAction = async function (ev) {
       name: aName,
       icon: aIcon,
       displayMode: aDisplay,
+      groupId: aGroup,
+      pinToTop: aPinTop,
       enabled: editAid ? !!(findAgent(prefs, editAid) || { enabled: true }).enabled : true,
       providerId: aProv,
       model: aModel,
@@ -2004,7 +2628,7 @@ exports.onSettingsAction = async function (ev) {
     }
     savePrefs(prefs);
     mioclip.toast(tr("智能体已保存", "Agent saved"), { tone: "success", durationMs: 1400 });
-    mioclip.popUI(buildSettingsDoc("agents"));
+    mioclip.popUI(buildSettingsDoc("agents", resolveGroupFilter(prefs, state.returnGroup)));
     return;
   }
 
@@ -2013,14 +2637,14 @@ exports.onSettingsAction = async function (ev) {
     prefs.agents = prefs.agents.filter(function (x) { return x.id !== delAid; });
     savePrefs(prefs);
     mioclip.toast(tr("已删除智能体", "Agent deleted"), { tone: "success", durationMs: 1400 });
-    mioclip.popUI(buildSettingsDoc("agents"));
+    mioclip.popUI(buildSettingsDoc("agents", resolveGroupFilter(prefs, state.returnGroup)));
     return;
   }
 
   if (ev.action === "reset_agents") {
     prefs.agents = buildDefaultAgents();
     savePrefs(prefs);
-    mioclip.showUI(buildSettingsDoc("agents"));
+    mioclip.showUI(buildSettingsDoc("agents", resolveGroupFilter(prefs, state.activeGroup)));
     mioclip.toast(tr("已恢复默认智能体列表", "Default agents restored"), { tone: "success", durationMs: 1600 });
     return;
   }
@@ -2197,3 +2821,4 @@ exports._extractNonStreamText = extractNonStreamText;
 exports._normalizeIconSpec = normalizeIconSpec;
 exports._formatActionIcon = formatActionIcon;
 exports._resolveProviderForAgent = resolveProviderForAgent;
+exports._buildMenuActions = buildMenuActions;
