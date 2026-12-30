@@ -617,12 +617,38 @@ function countCategories(items, tab) {
 }
 
 function filterItems(items, tab, category, query) {
-  const q = String(query || "").trim().toLowerCase();
+  const qRaw = String(query || "").trim();
+  const q = qRaw.toLowerCase();
   const catFilter = category || "all";
-  return items.filter((it) => {
+  const candidates = items.filter((it) => {
     if (tab === "pinned" && !it.pinned) return false;
     if (catFilter !== "all" && getCategory(it) !== catFilter) return false;
-    if (!q) return true;
+    return true;
+  });
+  if (!q) return candidates;
+  if (mioclip.text && typeof mioclip.text.pinyinFilter === "function") {
+    const haystacks = candidates.map((it) =>
+      [
+        it.alias,
+        it.preview,
+        it.sourceApp,
+        typeof it.text === "string" ? it.text.slice(0, 4000) : "",
+        Array.isArray(it.files) ? it.files.join("\n") : ""
+      ]
+        .filter(Boolean)
+        .join("\n")
+    );
+    try {
+      const matched = new Set(mioclip.text.pinyinFilter(haystacks, qRaw));
+      return candidates.filter((it, idx) => {
+        if (matched.has(idx)) return true;
+        return typeof it.text === "string" && it.text.length > 4000 && it.text.toLowerCase().includes(q);
+      });
+    } catch (_) {
+      // Fallback to literal substring matching if host call fails.
+    }
+  }
+  return candidates.filter((it) => {
     if (String(it.alias || "").toLowerCase().includes(q)) return true;
     if (String(it.preview || "").toLowerCase().includes(q)) return true;
     if (String(it.sourceApp || "").toLowerCase().includes(q)) return true;
@@ -786,6 +812,8 @@ function buildRow(item, idx, selectedIdx) {
     ]
   });
 
+  const rowOn = { press: { action: "paste", payload: { id: item.id } } };
+
   const children = [
     {
       type: "row",
@@ -793,7 +821,7 @@ function buildRow(item, idx, selectedIdx) {
       gap: "sm",
       align: "center",
       style: { flex: 1 },
-      on: { press: { action: "paste", payload: { id: item.id } } },
+      on: rowOn,
       children: mainChildren
     }
   ];
@@ -856,6 +884,12 @@ function buildRow(item, idx, selectedIdx) {
     });
   } else if (item.imagePath) {
     menuItems.push({
+      id: "scanCode",
+      label: tr("识别二维码 / 条码", "Scan QR / Barcode"),
+      icon: "qr-code",
+      on: { press: { action: "scanImage", payload: { id: item.id } } }
+    });
+    menuItems.push({
       id: "ocr",
       label: tr("OCR 提取文字", "OCR Extract Text"),
       icon: "scan-text",
@@ -889,6 +923,26 @@ function buildRow(item, idx, selectedIdx) {
     on: { press: { action: "delete", payload: { id: item.id } } }
   });
 
+  if (!isImage && !isFiles) {
+    children.push({
+      type: "button",
+      id: `clip-actions-${item.id}`,
+      icon: "zap",
+      variant: "ghost",
+      tooltip: tr("用动作条处理", "Run actions"),
+      on: { press: { action: "triggerActions", payload: { id: item.id } } }
+    });
+  } else if (isImage && item.imagePath) {
+    children.push({
+      type: "button",
+      id: `clip-scan-${item.id}`,
+      icon: "qr-code",
+      variant: "ghost",
+      tooltip: tr("识别二维码 / 条码", "Scan QR / Barcode"),
+      on: { press: { action: "scanImage", payload: { id: item.id } } }
+    });
+  }
+
   children.push({
     type: "menu",
     id: `clip-more-${item.id}`,
@@ -907,6 +961,7 @@ function buildRow(item, idx, selectedIdx) {
     gap: "xs",
     align: "center",
     style: buildRowStyle(isImage, idx === selectedIdx),
+    contextMenu: menuItems,
     children
   };
 }
@@ -937,8 +992,8 @@ function buildMainDoc(tab, category, query, selectedIdx, items) {
     title: tr("剪贴板历史", "Clipboard History"),
     icon: "clipboard",
     help: isEn()
-      ? `Click / ↵: Paste item\n${modKeyLabel()}1–9: Quick paste top 9\n${modKeyLabel()}↵: Paste plain text\n${altKeyLabel()}↵: Run actions bar\n↑↓ Select · Tab Favorites · Esc Close\nRow ···: Preview/Edit, Split/Extract, Delete`
-      : `点击 / ↵：直接粘贴\n${modKeyLabel()}1–9：秒贴前 9 条\n${modKeyLabel()}↵：无格式粘贴\n${altKeyLabel()}↵：用动作条处理\n↑↓ 选择 · Tab 切换收藏 · Esc 关闭\n每行 ···：查看编辑、拆词提取、删除`,
+      ? `Click / ↵: Paste item\n${modKeyLabel()}1–9: Quick paste top 9\n${modKeyLabel()}↵: Paste plain text\n⚡ / ${altKeyLabel()}↵: Run actions bar\n↑↓ Select · Tab Favorites · Esc Close\nRight-click / ···: More actions`
+      : `点击 / ↵：直接粘贴\n${modKeyLabel()}1–9：秒贴前 9 条\n${modKeyLabel()}↵：无格式粘贴\n⚡ / ${altKeyLabel()}↵：用动作条处理\n↑↓ 选择 · Tab 切换收藏 · Esc 关闭\n右键 / ···：更多操作`,
     width: 610,
     maxHeight: 620,
     window: {
@@ -1027,8 +1082,8 @@ function buildMainDoc(tab, category, query, selectedIdx, items) {
       tone: "muted",
       size: "xs",
       text: tr(
-        `↵ 粘贴 · ${modKeyLabel()}1–9 秒贴 · ${modKeyLabel()}↵ 纯文本 · ${altKeyLabel()}↵ 动作条 · Esc 关闭`,
-        `↵ Paste · ${modKeyLabel()}1–9 Quick · ${modKeyLabel()}↵ Plain · ${altKeyLabel()}↵ Actions · Esc Close`
+        `↵ 粘贴 · ${modKeyLabel()}1–9 秒贴 · ⚡/${altKeyLabel()}↵ 动作条 · 右键 菜单 · Esc 关闭`,
+        `↵ Paste · ${modKeyLabel()}1–9 Quick · ⚡/${altKeyLabel()}↵ Actions · Right-click Menu · Esc Close`
       )
     },
     shortcuts
@@ -1156,6 +1211,14 @@ function buildDetailDoc(item, mainCtx) {
 
   if (isImage) {
     if (item.imagePath) {
+      footerChildren.push({
+        type: "button",
+        id: "detailScan",
+        icon: "qr-code",
+        label: tr("识别码", "Scan Code"),
+        variant: "secondary",
+        on: { press: { action: "scanImage", payload: { id: item.id } } }
+      });
       footerChildren.push({
         type: "button",
         id: "detailOcr",
@@ -1972,28 +2035,36 @@ function extBuildEntitySectionChildren(entities, activeEntityKind) {
   ];
 
   if (activeGrp) {
-    const drawerChips = [];
+    const drawerRows = [];
     const locMap =
       activeGrp.kind === "path"
         ? entities.pathLocs || {}
         : activeGrp.kind === "file"
           ? entities.fileLocs || {}
           : {};
-    let revealCount = 0;
+    const isMono = ["path", "file", "url", "ip"].includes(activeGrp.kind);
     for (let i = 0; i < activeGrp.items.length; i++) {
       const val = activeGrp.items[i];
-      const disp = val.length > 44 ? val.slice(0, 43) + "…" : val;
-      drawerChips.push({
-        type: "button",
-        id: `ext-ent-${activeGrp.kind}-${i}`,
-        label: disp,
-        variant: "secondary",
-        tooltip: activeGrp.isUrl ? tr("点击复制链接", "Click to copy URL") : val,
-        on: { press: { action: "copyTextVal", payload: { value: val } } }
-      });
+      const rowChildren = [
+        {
+          type: "row",
+          id: `ext-ent-${activeGrp.kind}-${i}`,
+          align: "center",
+          style: { flex: 1 },
+          on: { press: { action: "copyTextVal", payload: { value: val } } },
+          children: [
+            {
+              type: "text",
+              text: val,
+              mono: isMono,
+              style: { fontSize: 12, wrap: false }
+            }
+          ]
+        }
+      ];
       if (locMap[val]) {
         const info = locMap[val];
-        drawerChips.push({
+        rowChildren.push({
           type: "button",
           id: `ext-ent-loc-${activeGrp.kind}-${i}`,
           label: info.label,
@@ -2002,8 +2073,16 @@ function extBuildEntitySectionChildren(entities, activeEntityKind) {
           on: { press: { action: "copyTextVal", payload: { value: info.full } } }
         });
       }
-      if (activeGrp.isUrl && i < 4) {
-        drawerChips.push({
+      rowChildren.push({
+        type: "button",
+        id: `ext-ent-copy-${activeGrp.kind}-${i}`,
+        icon: "copy",
+        variant: "ghost",
+        tooltip: tr("复制", "Copy"),
+        on: { press: { action: "copyTextVal", payload: { value: val } } }
+      });
+      if (activeGrp.isUrl) {
+        rowChildren.push({
           type: "button",
           id: `ext-ent-open-${i}`,
           icon: "external-link",
@@ -2012,9 +2091,8 @@ function extBuildEntitySectionChildren(entities, activeEntityKind) {
           on: { press: { action: "openExtractedUrl", payload: { value: val } } }
         });
       }
-      if (activeGrp.kind === "path" && extIsAbsLocalPath(val) && revealCount < 4) {
-        revealCount++;
-        drawerChips.push({
+      if (activeGrp.kind === "path" && extIsAbsLocalPath(val)) {
+        rowChildren.push({
           type: "button",
           id: `ext-ent-reveal-${i}`,
           icon: "folder",
@@ -2023,11 +2101,24 @@ function extBuildEntitySectionChildren(entities, activeEntityKind) {
           on: { press: { action: "extRevealPath", payload: { value: val } } }
         });
       }
+      drawerRows.push({
+        type: "row",
+        id: `ext-ent-row-${activeGrp.kind}-${i}`,
+        gap: "xs",
+        align: "center",
+        style: {
+          bg: { light: "#FFFFFFCC", dark: "#FFFFFF0D" },
+          hoverBg: { light: "#0000000A", dark: "#FFFFFF14" },
+          radius: 6,
+          padding: [3, 6, 3, 8]
+        },
+        children: rowChildren
+      });
     }
     out.push({
       type: "scroll",
       id: "extEntitiesScroll",
-      maxHeight: 120,
+      maxHeight: 148,
       gap: "xs",
       style: {
         radius: 8,
@@ -2068,11 +2159,9 @@ function extBuildEntitySectionChildren(entities, activeEntityKind) {
           ]
         },
         {
-          type: "row",
+          type: "col",
           gap: "xs",
-          wrap: true,
-          align: "center",
-          children: drawerChips
+          children: drawerRows
         }
       ]
     });
@@ -2081,7 +2170,11 @@ function extBuildEntitySectionChildren(entities, activeEntityKind) {
 }
 
 function buildExtractDoc(item, mainCtx) {
-  const fullText = readFullText(item);
+  return buildExtractDocFromText(readFullText(item), item.id, mainCtx, null);
+}
+
+function buildExtractDocFromText(fullText, extractId, mainCtx, titleOverride) {
+  const ctx = mainCtx || {};
   const ent = extractEntities(fullText);
   const { tokens, truncated } = extTokenizeText(fullText, "smart");
   const entityChildren = extBuildEntitySectionChildren(ent, null);
@@ -2260,13 +2353,13 @@ function buildExtractDoc(item, mainCtx) {
   });
 
   return {
-    title: tr("拆词 / 智能提取", "Split / Extract"),
+    title: titleOverride || tr("拆词 / 智能提取", "Split / Extract"),
     icon: "scissors",
     width: 640,
     maxHeight: 580,
     state: {
       view: "extract",
-      extractId: item.id,
+      extractId,
       extSourceText: fullText,
       extEditorText: fullText,
       extSplitMode: "smart",
@@ -2282,12 +2375,12 @@ function buildExtractDoc(item, mainCtx) {
       selectedTokens: [],
       extTruncated: truncated,
       extEntities: ent,
-      tab: mainCtx.tab,
-      category: mainCtx.category,
-      query: mainCtx.query,
-      selectedIdx: mainCtx.selectedIdx,
-      visibleIds: mainCtx.visibleIds,
-      visibleMeta: mainCtx.visibleMeta
+      tab: ctx.tab,
+      category: ctx.category,
+      query: ctx.query,
+      selectedIdx: ctx.selectedIdx,
+      visibleIds: ctx.visibleIds,
+      visibleMeta: ctx.visibleMeta
     },
     blocks,
     footer: {
@@ -2356,13 +2449,23 @@ function copyItemToClipboard(item) {
   return mioclip.clipboard.write(readFullText(item));
 }
 
-function buildOcrResultDoc(text, lang) {
+function buildOcrResultDoc(text, lang, mainCtx) {
+  const ctx = mainCtx || {};
   return {
     title: tr("OCR 识别结果", "OCR Result") + (lang ? ` (${lang})` : ""),
     icon: "scan-text",
     width: 580,
     maxHeight: 540,
-    state: { view: "ocrResult", ocrText: text },
+    state: {
+      view: "ocrResult",
+      ocrText: text,
+      tab: ctx.tab,
+      category: ctx.category,
+      query: ctx.query,
+      selectedIdx: ctx.selectedIdx,
+      visibleIds: ctx.visibleIds,
+      visibleMeta: ctx.visibleMeta
+    },
     blocks: [
       {
         type: "input",
@@ -2381,10 +2484,201 @@ function buildOcrResultDoc(text, lang) {
       children: [
         { type: "button", id: "ocrBack", icon: "chevron-left", label: tr("返回", "Back"), variant: "ghost", on: { press: { pop: true } } },
         { type: "spacer" },
+        { type: "button", id: "ocrExtract", icon: "scissors", label: tr("拆词 / 提取", "Split / Extract"), variant: "secondary", on: { press: { action: "ocrToExtract" } } },
         { type: "button", id: "ocrActions", icon: "zap", label: tr("动作条", "Actions"), variant: "secondary", on: { press: { action: "ocrToActions" } } },
         { type: "button", id: "ocrCopy", icon: "copy", label: tr("复制", "Copy"), variant: "secondary", on: { press: { action: "ocrCopyPaste", payload: { paste: false } } } },
         { type: "button", id: "ocrPaste", icon: "clipboard", label: tr("粘贴", "Paste"), variant: "primary", on: { press: { action: "ocrCopyPaste", payload: { paste: true } } } }
       ]
+    }
+  };
+}
+
+function isHttpUrlString(s) {
+  return /^https?:\/\/\S+$/i.test(String(s || "").trim());
+}
+
+function buildScanResultDoc(codes, item, mainCtx) {
+  const ctx = mainCtx || {};
+  const list = Array.isArray(codes) ? codes : [];
+  const isSingle = list.length === 1;
+  const combinedText = isSingle
+    ? String(list[0].text || "")
+    : list.map((c) => String((c && c.text) || "")).join("\n");
+  const formatSet = [];
+  for (let i = 0; i < list.length; i++) {
+    const f = String((list[i] && list[i].format) || "CODE");
+    if (!formatSet.includes(f)) formatSet.push(f);
+  }
+  const formatsSummary = formatSet.join(" · ");
+  const headerMeta = isSingle
+    ? `${formatsSummary} · ${isEn() ? `${combinedText.length} chars` : `${combinedText.length} 字符`}`
+    : tr(`共识别 ${list.length} 个码 · ${formatsSummary}`, `${list.length} codes · ${formatsSummary}`);
+
+  const blocks = [
+    { type: "text", size: "xs", tone: "muted", text: headerMeta }
+  ];
+
+  if (list.length > 1) {
+    const codeRows = list.map((c, idx) => {
+      const val = String((c && c.text) || "");
+      const fmt = String((c && c.format) || "CODE");
+      const preview = val.replace(/\r?\n+/g, " ");
+      const rowChildren = [
+        {
+          type: "text",
+          size: "xs",
+          weight: "semibold",
+          mono: true,
+          tone: "accent",
+          text: fmt,
+          style: { flexShrink: 0 }
+        },
+        {
+          type: "text",
+          size: "xs",
+          mono: true,
+          selectable: true,
+          text: preview.length > 120 ? preview.slice(0, 120) + "…" : preview,
+          style: { flex: 1, wrap: false }
+        }
+      ];
+      if (isHttpUrlString(val)) {
+        rowChildren.push({
+          type: "button",
+          id: `scan-item-open-${idx}`,
+          icon: "external-link",
+          variant: "ghost",
+          tooltip: tr("打开链接", "Open URL"),
+          on: { press: { action: "openExtractedUrl", payload: { value: val.trim() } } }
+        });
+      }
+      rowChildren.push({
+        type: "button",
+        id: `scan-item-copy-${idx}`,
+        icon: "copy",
+        variant: "ghost",
+        tooltip: tr("复制", "Copy"),
+        on: { press: { action: "copyTextVal", payload: { value: val } } }
+      });
+      rowChildren.push({
+        type: "button",
+        id: `scan-item-extract-${idx}`,
+        icon: "scissors",
+        variant: "ghost",
+        tooltip: tr("拆词 / 提取", "Split / Extract"),
+        on: { press: { action: "scanToExtract", payload: { text: val } } }
+      });
+      return {
+        type: "row",
+        id: `scan-item-row-${idx}`,
+        gap: "xs",
+        align: "center",
+        style: {
+          bg: { light: "#FFFFFFCC", dark: "#FFFFFF0D" },
+          hoverBg: { light: "#0000000A", dark: "#FFFFFF14" },
+          radius: 6,
+          padding: [4, 6, 4, 8]
+        },
+        children: rowChildren
+      };
+    });
+    blocks.push({
+      type: "scroll",
+      id: "scanCodesScroll",
+      maxHeight: 150,
+      children: [{ type: "col", gap: "xs", children: codeRows }]
+    });
+  }
+
+  blocks.push({
+    type: "input",
+    id: "scanOutput",
+    value: combinedText.slice(0, 4000),
+    multiline: true,
+    rows: list.length > 1 ? 6 : 10,
+    maxLength: 4000,
+    style: { flex: 1 },
+    placeholder: tr("未识别到内容", "No content decoded")
+  });
+
+  const footerChildren = [
+    {
+      type: "button",
+      id: "scanBack",
+      icon: "chevron-left",
+      label: tr("返回", "Back"),
+      variant: "ghost",
+      on: { press: { pop: true } }
+    },
+    { type: "spacer" }
+  ];
+  if (isSingle && isHttpUrlString(combinedText)) {
+    footerChildren.push({
+      type: "button",
+      id: "scanOpenUrl",
+      icon: "external-link",
+      label: tr("打开链接", "Open URL"),
+      variant: "secondary",
+      on: { press: { action: "openExtractedUrl", payload: { value: combinedText.trim() } } }
+    });
+  }
+  footerChildren.push(
+    {
+      type: "button",
+      id: "scanExtract",
+      icon: "scissors",
+      label: tr("拆词 / 提取", "Split / Extract"),
+      variant: "secondary",
+      on: { press: { action: "scanToExtract" } }
+    },
+    {
+      type: "button",
+      id: "scanActions",
+      icon: "zap",
+      label: tr("动作条", "Actions"),
+      variant: "secondary",
+      on: { press: { action: "scanToActions" } }
+    },
+    {
+      type: "button",
+      id: "scanCopy",
+      icon: "copy",
+      label: tr("复制", "Copy"),
+      variant: "secondary",
+      on: { press: { action: "scanCopyPaste", payload: { paste: false } } }
+    },
+    {
+      type: "button",
+      id: "scanPaste",
+      icon: "clipboard",
+      label: tr("粘贴", "Paste"),
+      variant: "primary",
+      on: { press: { action: "scanCopyPaste", payload: { paste: true } } }
+    }
+  );
+
+  return {
+    title: tr("扫码识别结果", "QR / Barcode Result"),
+    icon: "qr-code",
+    width: 600,
+    maxHeight: 560,
+    state: {
+      view: "scanResult",
+      scanItemId: item.id,
+      scanText: combinedText,
+      tab: ctx.tab,
+      category: ctx.category,
+      query: ctx.query,
+      selectedIdx: ctx.selectedIdx,
+      visibleIds: ctx.visibleIds,
+      visibleMeta: ctx.visibleMeta
+    },
+    blocks,
+    footer: {
+      type: "row",
+      gap: "xs",
+      align: "center",
+      children: footerChildren
     }
   };
 }
@@ -2669,6 +2963,126 @@ const CLIP_ACTIONS = {
     if (!txt) return;
     mioclip.triggerActions(txt);
     if (!winPinned) mioclip.closeUI();
+  },
+  ocrToExtract({ ev, state, tab, category, query, selectedIdx }) {
+    const values = ev.values && typeof ev.values === "object" ? ev.values : {};
+    const txt = String(values.ocrOutput != null ? values.ocrOutput : state.ocrText || "").trim();
+    if (!txt) {
+      mioclip.toast(tr("没有可拆词的内容", "No text to split"), "warning");
+      return;
+    }
+    mioclip.patchUI(
+      [
+        {
+          op: "pushView",
+          doc: buildExtractDocFromText(
+            txt,
+            0,
+            { tab, category, query, selectedIdx, visibleIds: state.visibleIds, visibleMeta: state.visibleMeta },
+            tr("OCR · 拆词 / 提取", "OCR · Split / Extract")
+          )
+        }
+      ],
+      { mode: "atomic" }
+    );
+  },
+  scanImage({ items, tab, category, query, selectedIdx, state, payloadId }) {
+    const it = items.find((x) => x.id === payloadId);
+    if (!it || it.kind !== "image" || !it.imagePath) return;
+    if (!mioclip.image || typeof mioclip.image.scanCodes !== "function") {
+      mioclip.toast(
+        tr(
+          "当前宿主版本暂不支持识别二维码与条形码，请升级至 MioClip 0.8.0+",
+          "Requires MioClip 0.8.0+ to scan QR codes and barcodes"
+        ),
+        "error"
+      );
+      return;
+    }
+    if (!mioclip.fs.exists(it.imagePath)) {
+      mioclip.toast(tr("图片文件已不存在", "Image file no longer exists"), "error");
+      return;
+    }
+    let codes = [];
+    try {
+      codes = mioclip.image.scanCodes(it.imagePath, { multiple: true, tryHarder: true });
+    } catch (err) {
+      mioclip.toast(
+        tr(`识别失败：${(err && err.message) || err}`, `Scan failed: ${(err && err.message) || err}`),
+        "error"
+      );
+      return;
+    }
+    if (!Array.isArray(codes) || codes.length === 0) {
+      mioclip.toast(
+        tr("未在图片中识别到二维码或条形码", "No QR code or barcode detected"),
+        "warning"
+      );
+      return;
+    }
+    mioclip.patchUI(
+      [
+        {
+          op: "pushView",
+          doc: buildScanResultDoc(codes, it, {
+            tab,
+            category,
+            query,
+            selectedIdx,
+            visibleIds: state.visibleIds,
+            visibleMeta: state.visibleMeta
+          })
+        }
+      ],
+      { mode: "atomic" }
+    );
+  },
+  scanToExtract({ ev, state, tab, category, query, selectedIdx }) {
+    const payload = ev.payload && typeof ev.payload === "object" ? ev.payload : {};
+    const values = ev.values && typeof ev.values === "object" ? ev.values : {};
+    const txt =
+      payload.text != null
+        ? String(payload.text)
+        : String(values.scanOutput != null ? values.scanOutput : state.scanText || "");
+    if (!txt.trim()) {
+      mioclip.toast(tr("没有可拆词的内容", "No text to split"), "warning");
+      return;
+    }
+    mioclip.patchUI(
+      [
+        {
+          op: "pushView",
+          doc: buildExtractDocFromText(
+            txt,
+            Number(state.scanItemId) || 0,
+            { tab, category, query, selectedIdx, visibleIds: state.visibleIds, visibleMeta: state.visibleMeta },
+            tr("扫码结果 · 拆词 / 提取", "Scan Result · Split / Extract")
+          )
+        }
+      ],
+      { mode: "atomic" }
+    );
+  },
+  scanToActions({ ev, state, winPinned }) {
+    const values = ev.values && typeof ev.values === "object" ? ev.values : {};
+    const txt = String(values.scanOutput != null ? values.scanOutput : state.scanText || "").trim();
+    if (!txt) return;
+    mioclip.triggerActions(txt);
+    if (!winPinned) mioclip.closeUI();
+  },
+  scanCopyPaste({ ev, state, winPinned }) {
+    const values = ev.values && typeof ev.values === "object" ? ev.values : {};
+    const txt = String(values.scanOutput != null ? values.scanOutput : state.scanText || "");
+    if (!txt || !mioclip.clipboard.write(txt)) return;
+    if (ev.payload && ev.payload.paste) {
+      if (!winPinned) mioclip.closeUI();
+      const pasted = mioclip.paste();
+      if (!pasted) {
+        mioclip.toast(tr(`已复制，请按 ${pasteShortcutLabel()} 粘贴`, `Copied; press ${pasteShortcutLabel()} to paste`));
+      }
+    } else {
+      mioclip.toast(tr("已复制识别结果", "Copied scan result"));
+    }
   },
   paste(ctx) {
     runPaste(Object.assign({}, ctx, { plain: false }));
@@ -3756,8 +4170,9 @@ module.exports = {
     }
   },
 
-  actions(_input, _options, context) {
+  actions(input, _options, context) {
     if (!context || !context.canPaste) return [];
+    if (input && typeof input.text === "string" && input.text.trim()) return [];
     return [
       {
         title: tr("剪贴板历史", "Clipboard History"),

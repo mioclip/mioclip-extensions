@@ -578,3 +578,79 @@ exports.onUIAction = (ev) => {
   }
 };
 ```
+
+---
+
+## Recipe 13: Drag-and-Drop File Tool & Offline QR Scan (v0.8.0+)
+
+Combines `window.closeOnBlur: false`, `on.fileDrop` (files & folders), document-level `on.paste`, recursive `mioclip.fs.readDir`, single-pass multi-algorithm streaming `mioclip.crypto.hashFile` (256 KiB RAM, up to 8 GiB, 60s cap), and offline `mioclip.image.scanCodes`:
+
+```yaml
+# Config.yaml
+name: { en: "Drop Hash & Scan", zh-CN: "拖入哈希与扫码" }
+identifier: com.mioclip.extension.drop-hash-scan-demo
+version: "1.0.0"
+mioclip version: "0.8.0"
+icon: hash
+commands:
+  - id: open
+    title: { en: "Drop Hash & Scan", zh-CN: "拖入哈希与扫码" }
+    mode: panel
+module: main.js
+```
+
+```javascript
+// main.js
+const ui = mioclip.ui;
+
+function buildDoc() {
+  return {
+    title: "Drop Hash & Scan",
+    width: 520,
+    maxHeight: 520,
+    window: { closeOnBlur: false, alwaysOnTop: true, resizable: true },
+    on: {
+      fileDrop: { action: "onDrop" },
+      paste: { action: "onPaste" }
+    },
+    blocks: [
+      ui.col([ui.text("Drop files/folders or press Ctrl/Cmd+V")], {
+        id: "dropzone",
+        on: { fileDrop: { action: "onDrop" } }
+      }),
+      ui.text("Ready", { id: "output", mono: true, selectable: true })
+    ]
+  };
+}
+
+function handleItems(items) {
+  const lines = [];
+  for (const it of items) {
+    if (it.isDir) {
+      const files = mioclip.fs.readDir(it.path, { recursive: true, maxDepth: 4, maxEntries: 50 });
+      for (const f of files) {
+        if (!f.isFile) continue;
+        const h = mioclip.crypto.hashFile(["sha256", "md5"], f.path);
+        lines.push(`${f.relativePath}\n  SHA-256: ${h.sha256}\n  MD5: ${h.md5}`);
+      }
+    } else if (/\.(png|jpe?g|webp|gif)$/i.test(it.name || it.path)) {
+      const codes = mioclip.image.scanCodes(it.path, { multiple: true, tryHarder: true });
+      lines.push(codes.length ? codes.map((c) => `[${c.format}] ${c.text}`).join("\n") : `${it.name}: no code`);
+    } else {
+      const h = mioclip.crypto.hashFile(["sha256", "md5"], it.path);
+      lines.push(`${it.name}\n  SHA-256: ${h.sha256}\n  MD5: ${h.md5}`);
+    }
+  }
+  mioclip.patchUI("output", { text: lines.join("\n\n") || "No files found" });
+}
+
+exports.commands = { open: () => buildDoc() };
+exports.onUIAction = (ev) => {
+  if (ev.action === "onDrop") handleItems((ev.value && ev.value.items) || []);
+  if (ev.action === "onPaste" && ev.value && ev.value.kind === "files") handleItems(ev.value.items || []);
+  if (ev.action === "onPaste" && ev.value && ev.value.kind === "image" && ev.value.image) {
+    const codes = mioclip.image.scanCodes(ev.value.image.path, { multiple: true, tryHarder: true });
+    mioclip.patchUI("output", { text: codes.map((c) => `[${c.format}] ${c.text}`).join("\n") || "No code detected" });
+  }
+};
+```

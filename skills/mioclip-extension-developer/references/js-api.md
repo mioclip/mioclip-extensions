@@ -37,7 +37,8 @@ mioclip.input.fullText      // (string) Raw un-narrowed complete selection
 mioclip.input.html          // (string) Captured CF_HTML snippet (requires `capture html: true`)
 mioclip.input.markdown      // (string) HTML converted to Markdown incl. GFM tables (requires `capture html: true`)
 mioclip.input.data          // (object) Parsed metadata (URLs, emails, paths)
-mioclip.context             // (object) { appName, appIdentifier, process, platform, language, appVersion, extensionDir, dataDir, cacheDir, canPaste, canCut, hasFormatting }
+mioclip.context             // (object) { appName, appIdentifier, process, platform, language, theme, appVersion, extensionDir, dataDir, cacheDir, homeDir, desktopDir, downloadsDir, tempDir, canPaste, canCut, hasFormatting }
+                            // v0.8.0+: adds reactive `theme` ("light"|"dark") and cached OS directories (`homeDir`, `desktopDir`, `downloadsDir`, `tempDir`).
                             // Note: reading `dataDir` / `cacheDir` lazily creates `<config>/local/{data,cache}/<ext_id>/` (200 MiB quota each).
 mioclip.modifiers           // (object) { shift, control, option, command }
 mioclip.actionIdentifier    // (string) Identifier of the active action
@@ -60,7 +61,7 @@ mioclip.clipboard.readImage()       // v0.6.0+: () => { path, width, height, byt
 mioclip.triggerActions(text)        // v0.6.0+: (text: string) => boolean (opens selection action bar on text)
 
 // 4. UI Feedback, Declarative UI Engine & Offline HTML Preview
-// Full UI Engine schema (19 primitives, 16 UiOps, ViewStack, Tools Bar commands): see `ui-extensions.md`.
+// Full UI Engine schema (20 primitives, 16 UiOps, ViewStack, Tools Bar commands): see `ui-extensions.md`.
 mioclip.showText(msg, opts?) // v0.5.0+/v0.6.0: auto Markdown + scrolling for long output.
                              // opts?: { style?: "large", preview?: boolean, window?: { movable?, resizable?, minWidth?, minHeight?, closeOnBlur?, alwaysOnTop?, rememberPosition?, showCopy?, showPin?, showSettings? } }
                              // (Close `×` is always shown; max 8 concurrent detached/pinned windows.)
@@ -70,7 +71,7 @@ mioclip.showSettings()       // Opens this extension's settings dialog in the ma
 mioclip.showImage(src, opts?) // v0.4.0+/v0.6.0: opts?: { caption?, width?, height?, window? } => boolean
                               // Renders native image/SVG bubble with 1-click copy (preserves GIF animation).
                               // Accepts inline <svg> (<=128 KiB), data:image/... (<=2 MiB), or local file path (<=16 MiB, <=4096x4096).
-mioclip.showUI(doc)          // v0.6.0+: Renders UiDoc with 19 primitives, full BubbleWindowOpts (incl. positionMode/lockPositionMode)
+mioclip.showUI(doc)          // v0.6.0+: Renders UiDoc with 20 primitives, full BubbleWindowOpts (incl. positionMode/lockPositionMode), contextMenu, on.fileDrop, doc on.paste
 mioclip.patchUI(idOrOps, patchOrOpts?) // v0.6.0+: Single-node compat OR atomic batch (<=128 UiOps, mode: "atomic"|"bestEffort")
 mioclip.setUIState(value, opts?)       // v0.6.0+: opts?: { merge?: true } (<=256 KiB)
 mioclip.toast(msg, tone?, durationMs?) // v0.6.0+: Non-blocking toast (800..=10000ms, default 1800ms)
@@ -195,8 +196,22 @@ mioclip.fs.readBase64(path)              // v0.6.0+: => string (<= 8 MiB)
 mioclip.fs.writeBase64(path, b64)        // v0.6.0+: => number bytes (strips optional data:*;base64, prefix & whitespace; atomic; 200 MiB quota)
 mioclip.fs.remove(path)                  // v0.6.0+: strictly confined to active extension's dataDir or cacheDir
 mioclip.fs.stat(path)                    // v0.7.0+: => { exists, isFile, isDir, size, modifiedMs }
-mioclip.fs.readDir(dirPath)              // v0.7.0+: => [{ name, path, isFile, isDir, size, modifiedMs }]
+mioclip.fs.readDir(dirPath, opts?)       // v0.7.0+: => [{ name, path, relativePath, isFile, isDir, size, modifiedMs }]
+                                         // v0.8.0+ opts?: { recursive?, maxDepth?, maxEntries?, extensions?, includeDirs? }
 mioclip.fs.copyFile(src, dst, { overwrite? }) // v0.7.0+: copy file with secret-path guard & quota
+mioclip.fs.mkdir(dirPath)                // v0.8.0+: recursive directory creation (blocks secret paths)
+mioclip.fs.rename(src, dst, { overwrite? }) // v0.8.0+: rename/move file or directory
+mioclip.fs.trash(path)                   // v0.8.0+: move file/folder to OS Recycle Bin / Trash (safety guarded)
+
+// Local Image Processing & Offline QR/Barcode Scanning (v0.8.0+):
+mioclip.image.info(path)                 // => { width, height, format, bytes }
+mioclip.image.process(src, dst, opts?)   // opts?: { format?, quality?, width?, height?, maxWidth?, maxHeight?, upscale?, crop?, rotate?, flip?, grayscale?, overwrite? }
+mioclip.image.scanCodes(path, opts?)     // opts?: { formats?, tryHarder?, multiple? } => [{ text, format, points }]
+                                         // Pure-Rust offline QR_CODE, CODE_128, EAN_13, EAN_8, UPC_A, CODE_39 (alpha-on-white, inverted, 90° rot)
+
+// Legacy YAML Options Migration (v0.8.0+):
+mioclip.legacyOptions.get(key?)          // Read undeclared legacy YAML option values for this extension
+mioclip.legacyOptions.clear(keys?)       // Clear migrated legacy keys (returns count removed)
 
 // ZIP Archives (v0.7.0+, Zip-Slip protected, secret-path guarded):
 mioclip.archive.zip(sources, destZipPath, { level?, overwrite? }) // sources: string | { path, name? }
@@ -205,6 +220,7 @@ mioclip.archive.list(zipPath)                                     // => [{ name,
 
 // Crypto & Hashing (v0.7.0+, algo: "md5"|"sha1"|"sha256"|"sha512"):
 mioclip.crypto.hash(algo, data, encoding?)                        // encoding: "hex" (default) | "base64"
+mioclip.crypto.hashFile(algoOrAlgos, path, encoding?)             // v0.8.0+: streaming 256 KiB RAM (<= 8 GiB, 60s cap, cancel-aware); pass array e.g. ["sha256", "md5"] for single-pass { sha256, md5 }
 mioclip.crypto.hmac(algo, key, data, encodingOrOpts?, keyEncoding?) // keyEncoding: "utf8"|"hex"|"base64"
 mioclip.crypto.uuid()                                             // => UUID v4 string
 mioclip.crypto.randomBytes(len, encoding?)                        // => hex/base64 string
@@ -213,10 +229,11 @@ mioclip.crypto.randomBytes(len, encoding?)                        // => hex/base
 mioclip.clipboard.readFiles()            // => string[]
 mioclip.clipboard.writeFiles(paths)      // => boolean
 
-// OS-Native Text Segmentation (v0.7.0+):
+// OS-Native Text Segmentation (v0.7.0+) & Pinyin Filter (v0.8.0+):
 mioclip.text.segment(text, { lang?, granularity?, detailed?, keepPunctuation? })
 // granularity: "word" (default) | "sentence" | "grapheme"
 // detailed: true returns [{ text, start, end, isWordLike }]
+mioclip.text.pinyinFilter(items, query)  // v0.8.0+: Simplified/Traditional pinyin & initials filter => number[] indices
 
 // Region Capture & Native OS OCR (v0.7.0+, async Promise):
 const cap = await mioclip.screen.captureRegion();                 // => { path, width, height, bytes } | null
@@ -258,7 +275,7 @@ console.log(...args)                     // Also info/warn/error/debug -> local/
 
 #### JS Module Hooks (`module: main.js`)
 Supports CommonJS (`module.exports` / `exports.*`), `defineExtension(def)`, and lightweight ESM exports:
-- `actions(input, options, context)` — Dynamic selection-bar actions & submenus (`50ms` / `16 MiB` / max `24` items / depth `4`, LRU-cached).
+- `actions(input, options, context)` — Dynamic selection-bar actions & submenus (`50ms` / `16 MiB` / max `24` items / depth `4`, LRU-cached; v0.8.0+: read-only `mioclip.storage` / `storage.sync` exposed).
 - `onUIAction(ev, options, context)` — Handles interactive events from `showUI`.
 - `commands` / `onCommand(cmdId, options, context, itemId?)` — Tools Bar command handlers (returning a `UiDoc` auto-calls `showUI`).
 - `populateCommand(cmdId, options, context)` — Tools Bar dynamic submenu items `{ id, title, icon?, showTitle?, separator?, children? }` (`200ms` / `16 MiB`, read-only `storage`/`storage.sync`).

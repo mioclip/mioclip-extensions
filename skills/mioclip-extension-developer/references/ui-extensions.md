@@ -34,6 +34,7 @@ interface UiDoc {
   styles?: Record<string, NodeStyle>;
   actions?: Record<string, UiActionSpec>;
   shortcuts?: Record<string, string | UiActionSpec>; // "escape" is reserved for pop/close
+  on?: { fileDrop?: UiActionSpec; paste?: UiActionSpec }; // v0.8.0+: doc-level file/folder drop (pair with closeOnBlur: false) and Ctrl/Cmd+V paste (ignored while editing inputs)
   timers?: Array<{ id: string; intervalMs: number; action?: string; payload?: any; enabled?: boolean }>; // <=8/view, 250..=3600000ms, payload<=16KiB; auto-paused on pushUI & cancelled on close
   state?: any;               // Arbitrary JSON state (<= 256 KiB), returned in ev.state
   header?: UiNode;           // Pinned above body scroll
@@ -68,7 +69,7 @@ interface UiDoc {
 
 ---
 
-## 3. All 19 `UiNode` Primitives (`mioclip.ui.*`)
+## 3. All 20 `UiNode` Primitives (`mioclip.ui.*`)
 
 Every node accepts common fields:
 - `id?: string`
@@ -79,8 +80,8 @@ Every node accepts common fields:
 Colors accept semantic tokens (`primary`/`accent`, `muted`, `danger`/`error`, `success`/`ok`, `warning`/`warn`, `surface`, `default`/`foreground`), `{ light, dark }`, or `#RGB`/`#RRGGBB`/`#RRGGBBAA`.
 
 ### Containers (6)
-- `row` — `ui.row(children, opts?)`: `gap` (`none|xs|sm|md|lg`), `align`, `wrap`, `drag`, `on: { press?, rightClick? }`, `children`
-- `col` — `ui.col(children, opts?)`: `gap`, `align`, `drag`, `filterBy`, `keyboardNav`, `reorderable`, `on: { reorder? }`, `children`
+- `row` — `ui.row(children, opts?)`: `gap` (`none|xs|sm|md|lg`), `align`, `wrap`, `drag`, `contextMenu` (v0.8.0+), `on: { press?, rightClick?, fileDrop? }`, `children`
+- `col` — `ui.col(children, opts?)`: `gap`, `align`, `drag`, `filterBy`, `keyboardNav`, `reorderable`, `contextMenu` (v0.8.0+), `on: { reorder?, fileDrop? }`, `children`
 - `canvas` — `ui.canvas(children, opts?)`: `width` (40..1200), `height` (24..1200), `drag`, `children`
 - `scroll` — `ui.scroll(children, opts?)`: `direction` (`vertical|horizontal`), `height`/`maxHeight` (24..640), `gap`, `align`, `scrollbar` (`auto|hidden`), `filterBy`, `keyboardNav`, `reorderable`, `virtualized`, `estimatedItemHeight` (16..600), `autoScrollBottom`, `on: { reorder? }`, `children`
 - `group` — `ui.group(id, title, optsOrChildren, children?)`: `title`, `icon`, `collapsible`, `collapsed`, `status` (`ok|loading|error`), `on: { toggle? }`, `children`
@@ -96,11 +97,12 @@ Colors accept semantic tokens (`primary`/`accent`, `muted`, `danger`/`error`, `s
 - `divider` — `ui.divider(opts?)`: `vertical`
 - `spacer` — `ui.spacer(size?, opts?)`: `size` (0..240) or flexible spring
 
-### Controls (5)
+### Controls (6)
 - `button` — `ui.button(opts)`: `label`, `icon`, `tooltip`, `variant` (`ghost|primary|secondary|danger|destructive`), `disabled`, shorthands, `on: { press?, rightClick? }`
 - `menu` — `ui.menu(opts)`: `label`, `icon`, `tooltip`, `variant`, `placement` (`auto|top|bottom`), `align` (`start|center|end`), `width` (120..360), `disabled`, `items` (max 32 `UiMenuItem`: `{ id?, divider?, label, shortcut? (<=32 chars), icon?, tone?, disabled?, shorthands, confirm?, on }`)
 - `select` — `ui.select(id, value, options, opts?)` / `ui.combobox(id, value, options, opts?)` (v0.7.0+): `value`, `placeholder`, `variant` (`"ghost"` or default), `searchable` (v0.7.0+), `clearable` (v0.7.0+), `emptyText` (v0.7.0+), `options` (max 256; item supports `group`, `keywords`), `disabled`, `on: { change?, rightClick? }`
 - `toggle` — `ui.toggle(id, checked, opts?)`: `label`, `checked`, `variant` (`"pill"` or default switch), `disabled`, `on: { toggle?, change?, rightClick? }`
+- `slider` — `ui.slider(id, value, opts?)` (v0.8.0+): `min`, `max`, `step`, `value`, `label`, `unit`, `showValue`, `disabled`, `on: { change? }`
 - `input` — `ui.input(id, value, opts?)`: `value`, `placeholder`, `variant` (`"ghost"` or default), `inputType` (`text|password|integer|int|number|decimal`), `maxLength` (1..4000), `multiline`, `rows` (2..12), `disabled`, `readOnly`, `autoFocus`, `on: { change?, submit?, blur?, rightClick? }`
 
 ---
@@ -123,7 +125,7 @@ Colors accept semantic tokens (`primary`/`accent`, `muted`, `danger`/`error`, `s
 Received by `exports.onUIAction(ev, options, context)` (or `mioclip.input.uiEvent` in non-module scripts):
 ```json
 {
-  "event": "press | rightClick | change | toggle | submit | blur | reorder | shortcut | timer | hostNotify",
+  "event": "press | rightClick | change | toggle | submit | blur | reorder | shortcut | fileDrop | paste | timer | hostNotify",
   "component": "button | listItem | select | toggle | input | group | tabs | image | row | col | scroll | menu | timer | host",
   "id": "node-id",
   "action": "customAction",
