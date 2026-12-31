@@ -22,13 +22,21 @@ const TENCENT_SECRET_ID_SECRET = "tencent_secret_id";
 const TENCENT_SECRET_KEY_SECRET = "tencent_secret_key";
 const SELF_ID = "com.mioclip.extension.screen-ocr";
 const MAX_CACHED_CAPTURES = 5;
+const OCR_DAEMON_PORT_FILE = "ocr-daemon.json";
+const OCR_DAEMON_IDLE_SECS = 180;
+const OCR_ONESHOT_THREADS = 8;
+
+let activeOcrLoadingJobId = "";
+let runningOcrLoadingJobId = "";
+let ocrLoadingSeq = 0;
+let ocrDaemonFailCount = 0;
 
 const OCR_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8.5h6"/><path d="M10 8.5v7.5"/><path d="M14.5 10.5h3"/><path d="M14.5 14.5h3"/></svg>';
 const JOIN_LINES_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><path d="M16 16l-2 2 2 2"/><path d="M3 18h7"/></svg>';
 
-const OCR_CLI_RELEASE_TAG = "ocr-cli-v0.1.0";
+const OCR_CLI_RELEASE_TAG = "ocr-cli-v0.2.0";
 const OCR_CLI_BASE_URL =
   "https://github.com/mioclip/mioclip-extensions/releases/download/" + OCR_CLI_RELEASE_TAG;
 const MODELSCOPE_VERSION = "v3.10.1";
@@ -55,8 +63,8 @@ const OFFLINE_MODEL_PRESETS = [
   {
     id: "pp-ocrv5-mobile",
     shortLabel: "PP-OCRv5 Mobile",
-    labelZh: "PP-OCRv5 Mobile（极速 · 简/繁/日/英）",
-    labelEn: "PP-OCRv5 Mobile (Fast · ZH/JA/EN)",
+    labelZh: "PP-OCRv5 Mobile（经典轻量 · 简/繁/日/英）",
+    labelEn: "PP-OCRv5 Mobile (Classic Light · ZH/JA/EN)",
     detFile: "ch_PP-OCRv5_det_mobile.onnx",
     detUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx`,
     recFile: "ch_PP-OCRv5_rec_mobile.onnx",
@@ -124,38 +132,6 @@ function pasteShortcutLabel() {
 
 function defaultEngine() {
   return isMacOS() ? "system" : "rapidocr";
-}
-
-function hasOcrApis() {
-  return !!(
-    mioclip.screen &&
-    typeof mioclip.screen.captureRegion === "function" &&
-    mioclip.ocr &&
-    typeof mioclip.ocr.recognize === "function"
-  );
-}
-
-function hasCaptureApi() {
-  return !!(mioclip.screen && typeof mioclip.screen.captureRegion === "function");
-}
-
-function hasExtensionsApi() {
-  return !!(
-    mioclip.extensions &&
-    typeof mioclip.extensions.list === "function" &&
-    typeof mioclip.extensions.invoke === "function"
-  );
-}
-
-function hasDownloadAndArchiveApis() {
-  return !!(
-    typeof mioclip.download === "function" &&
-    mioclip.archive &&
-    typeof mioclip.archive.unzip === "function" &&
-    mioclip.fs &&
-    typeof mioclip.fs.exists === "function" &&
-    typeof mioclip.fs.copyFile === "function"
-  );
 }
 
 function joinPath(base, sub) {
@@ -342,6 +318,187 @@ function getOcrCliRoot() {
   return joinPath(dataDir, "ocr-cli");
 }
 
+function getOcrDaemonPortFile() {
+  const root = getOcrCliRoot();
+  if (!root) return "";
+  return joinPath(root, OCR_DAEMON_PORT_FILE);
+}
+
+function readOcrDaemonInfo() {
+  const pf = getOcrDaemonPortFile();
+  if (!pf || !safeExists(pf)) return null;
+  try {
+    const raw = mioclip.fs.readText(pf);
+    const parsed = JSON.parse(String(raw || "{}"));
+    const port = Number(parsed && parsed.port);
+    const pid = Number(parsed && parsed.pid);
+    const token = String((parsed && parsed.token) || "");
+    if (!port || port < 1 || port > 65535 || !token) return null;
+    return {
+      port,
+      pid: pid > 0 ? pid : 0,
+      token,
+      version: String((parsed && parsed.version) || "")
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function removeOcrDaemonPortFile() {
+  const pf = getOcrDaemonPortFile();
+  if (!pf) return;
+  try {
+    if (safeExists(pf)) mioclip.fs.remove(pf);
+  } catch (_) {}
+}
+
+async function probeOcrDaemon(info, timeoutMs) {
+  if (!info || !info.port) return null;
+  try {
+    const resp = await mioclip.fetch(`http://127.0.0.1:${info.port}/health`, {
+      method: "GET",
+      timeout: timeoutMs || 400
+    });
+    if (!resp || !resp.ok) return null;
+    const data = typeof resp.json === "function" ? resp.json() : JSON.parse(resp.data || "{}");
+    return data && data.ok ? data : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+async function shutdownOcrDaemon() {
+  const info = readOcrDaemonInfo();
+  if (info) {
+    try {
+      await mioclip.fetch(`http://127.0.0.1:${info.port}/shutdown`, {
+        method: "POST",
+        timeout: 1000,
+        headers: { "X-Mioclip-Token": info.token }
+      });
+      mioclip.sleep(80);
+    } catch (_) {}
+  }
+  removeOcrDaemonPortFile();
+}
+
+function spawnOcrDaemon(layout, preset) {
+  const pf = getOcrDaemonPortFile();
+  if (!pf || !isCliInstalled(layout) || !preset) return { ok: false, error: "missing layout" };
+  const args = [
+    "--serve",
+    `--port-file=${pf}`,
+    `--idle-secs=${OCR_DAEMON_IDLE_SECS}`,
+    `--models=${layout.modelsDir}`,
+    `--det=${preset.detFile}`,
+    `--rec=${preset.recFile}`,
+    `--keys=${preset.keysFile}`,
+    `--preset=${preset.presetArg}`,
+    `--threads=${OCR_ONESHOT_THREADS}`,
+    "--max-side-len=1024"
+  ];
+  try {
+    const res = mioclip.spawn(layout.exePath, args, {
+      cwd: layout.binDir,
+      showWindow: false
+    });
+    if (res && res.ok === false) {
+      return { ok: false, error: String(res.error || "spawn failed") };
+    }
+    return { ok: true, pid: res && res.pid ? res.pid : 0 };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+}
+
+function prewarmOcrDaemon(prefs) {
+  if (!prefs || prefs.engine !== "rapidocr") return;
+  if (ocrDaemonFailCount >= 2) return;
+  if (readOcrDaemonInfo()) return;
+  const layout = locateOcrCliLayout();
+  if (!isCliInstalled(layout)) return;
+  const preset = resolveActiveModelPreset(prefs, layout);
+  if (!isModelPresetInstalled(layout, preset.id)) return;
+  spawnOcrDaemon(layout, preset);
+}
+
+async function waitForOcrDaemon(maxWaitMs) {
+  const deadline = Date.now() + (maxWaitMs || 3500);
+  while (Date.now() < deadline) {
+    const info = readOcrDaemonInfo();
+    if (info) {
+      const health = await probeOcrDaemon(info, 350);
+      if (health && health.ok) {
+        ocrDaemonFailCount = 0;
+        return info;
+      }
+    }
+    mioclip.sleep(80);
+  }
+  return null;
+}
+
+async function postDaemonOcr(info, imagePath, layout, preset) {
+  if (!info || !info.port || !info.token) return { ok: false, dead: true };
+  let resp;
+  try {
+    resp = await mioclip.fetch(`http://127.0.0.1:${info.port}/ocr`, {
+      method: "POST",
+      timeout: 25000,
+      headers: {
+        "Content-Type": "application/json",
+        "X-Mioclip-Token": info.token
+      },
+      body: JSON.stringify({
+        image: imagePath,
+        modelsDir: layout.modelsDir,
+        det: preset.detFile,
+        rec: preset.recFile,
+        keys: preset.keysFile,
+        preset: preset.presetArg,
+        maxSideLen: 1024,
+        threads: OCR_ONESHOT_THREADS
+      })
+    });
+  } catch (_) {
+    return { ok: false, dead: true };
+  }
+  if (!resp || resp.status === 401 || resp.status === 404) {
+    return { ok: false, dead: true };
+  }
+  let payload;
+  try {
+    payload = typeof resp.json === "function" ? resp.json() : JSON.parse(resp.data || "{}");
+  } catch (_) {
+    return { ok: false, dead: true };
+  }
+  if (!payload || typeof payload.code !== "number") {
+    return { ok: false, dead: true };
+  }
+  if (payload.code === 101) {
+    ocrDaemonFailCount = 0;
+    return { ok: true, text: "", language: "auto", lines: 0, engineLabel: preset.shortLabel };
+  }
+  if (payload.code === 100) {
+    ocrDaemonFailCount = 0;
+    return {
+      ok: true,
+      text: reconstructRapidOcrText(payload.data),
+      language: "auto",
+      lines: Array.isArray(payload.data) ? payload.data.length : 0,
+      engineLabel: preset.shortLabel
+    };
+  }
+  return {
+    ok: true,
+    error: tr(
+      `离线 OCR 识别错误（code=${payload.code}）：${String(payload.data || "")}`,
+      `Offline OCR error (code=${payload.code}): ${String(payload.data || "")}`
+    )
+  };
+}
+
 function getLegacyRapidOcrRoot() {
   const dataDir = String((mioclip.context && mioclip.context.dataDir) || "");
   if (!dataDir) return "";
@@ -367,7 +524,7 @@ function getScreenCaptureCacheDir() {
 }
 
 function safeExists(p) {
-  if (!p || !mioclip.fs || typeof mioclip.fs.exists !== "function") return false;
+  if (!p) return false;
   try {
     return !!mioclip.fs.exists(p);
   } catch (_) {
@@ -377,15 +534,12 @@ function safeExists(p) {
 
 function safeFileReady(p) {
   if (!safeExists(p)) return false;
-  if (mioclip.fs && typeof mioclip.fs.stat === "function") {
-    try {
-      const st = mioclip.fs.stat(p);
-      return !!(st && st.isFile && Number(st.size) > 0);
-    } catch (_) {
-      return false;
-    }
+  try {
+    const st = mioclip.fs.stat(p);
+    return !!(st && st.isFile && Number(st.size) > 0);
+  } catch (_) {
+    return false;
   }
-  return true;
 }
 
 function locateOcrCliLayout() {
@@ -460,7 +614,7 @@ function isOfflineOcrReady(prefs) {
 function pruneOldScreenCaptures(keepPath, maxKeep) {
   const keepLimit = Math.max(1, Number(maxKeep) || MAX_CACHED_CAPTURES);
   const dir = getScreenCaptureCacheDir();
-  if (!dir || !mioclip.fs || typeof mioclip.fs.readDir !== "function") return 0;
+  if (!dir) return 0;
   let removed = 0;
   try {
     if (!safeExists(dir)) return 0;
@@ -604,24 +758,14 @@ function reconstructRapidOcrText(items) {
     .join("\n");
 }
 
-function runOfflineOcr(imagePath, prefs) {
-  const layout = locateOcrCliLayout();
-  if (!isCliInstalled(layout)) {
-    throw new Error(tr("离线 OCR 运行时未安装", "Offline OCR runtime not installed"));
-  }
-  const preset = resolveActiveModelPreset(prefs, layout);
-  if (!isModelPresetInstalled(layout, preset.id)) {
-    throw new Error(
-      tr(`离线模型 ${preset.shortLabel} 未安装`, `Offline model ${preset.shortLabel} not installed`)
-    );
-  }
+function runOfflineOcrOneShot(imagePath, layout, preset) {
   const args = [
     `--models=${layout.modelsDir}`,
     `--det=${preset.detFile}`,
     `--rec=${preset.recFile}`,
     `--keys=${preset.keysFile}`,
     `--preset=${preset.presetArg}`,
-    "--threads=4",
+    `--threads=${OCR_ONESHOT_THREADS}`,
     "--max-side-len=1024",
     "--format=json",
     `--image=${imagePath}`
@@ -674,6 +818,53 @@ function runOfflineOcr(imagePath, prefs) {
     lines: Array.isArray(payload.data) ? payload.data.length : 0,
     engineLabel: preset.shortLabel
   };
+}
+
+async function runOfflineOcr(imagePath, prefs) {
+  const layout = locateOcrCliLayout();
+  if (!isCliInstalled(layout)) {
+    throw new Error(tr("离线 OCR 运行时未安装", "Offline OCR runtime not installed"));
+  }
+  const preset = resolveActiveModelPreset(prefs, layout);
+  if (!isModelPresetInstalled(layout, preset.id)) {
+    throw new Error(
+      tr(`离线模型 ${preset.shortLabel} 未安装`, `Offline model ${preset.shortLabel} not installed`)
+    );
+  }
+
+  // Try warm daemon first when available (zero model reload overhead).
+  let info = readOcrDaemonInfo();
+  if (info) {
+    const res = await postDaemonOcr(info, imagePath, layout, preset);
+    if (res.ok) {
+      if (res.error) throw new Error(res.error);
+      return res;
+    }
+    if (res.dead) {
+      removeOcrDaemonPortFile();
+      info = null;
+    }
+  }
+
+  // Spawn warm daemon if not temporarily disabled after repeated failures.
+  if (ocrDaemonFailCount < 2) {
+    const spawned = spawnOcrDaemon(layout, preset);
+    if (spawned.ok) {
+      info = await waitForOcrDaemon(3500);
+      if (info) {
+        const res = await postDaemonOcr(info, imagePath, layout, preset);
+        if (res.ok) {
+          if (res.error) throw new Error(res.error);
+          return res;
+        }
+        removeOcrDaemonPortFile();
+      }
+    }
+    ocrDaemonFailCount++;
+  }
+
+  // Seamless fallback to one-shot CLI with multi-thread default.
+  return runOfflineOcrOneShot(imagePath, layout, preset);
 }
 
 async function runVisionLlmOcr(imagePath, prefs) {
@@ -745,10 +936,7 @@ async function runVisionLlmOcr(imagePath, prefs) {
 }
 
 async function getBaiduAccessToken(apiKey, secretKey, forceRefresh) {
-  const keyTag =
-    mioclip.crypto && typeof mioclip.crypto.hash === "function"
-      ? mioclip.crypto.hash("sha256", `${apiKey}:${secretKey}`, "hex").slice(0, 16)
-      : `${apiKey.slice(0, 6)}:${apiKey.length}`;
+  const keyTag = mioclip.crypto.hash("sha256", `${apiKey}:${secretKey}`, "hex").slice(0, 16);
   if (!forceRefresh) {
     try {
       const cached = mioclip.storage.get(BAIDU_TOKEN_CACHE_KEY);
@@ -917,14 +1105,6 @@ function signTencentTc3({ secretId, secretKey, service, host, action, version, p
 }
 
 async function runTencentOcr(imagePath, prefs) {
-  if (!mioclip.crypto || typeof mioclip.crypto.hmac !== "function") {
-    throw new Error(
-      tr(
-        "腾讯云 OCR 需要 MioClip 0.7.0+（mioclip.crypto.hmac keyEncoding 支持）",
-        "Tencent Cloud OCR requires MioClip 0.7.0+ (mioclip.crypto.hmac keyEncoding)"
-      )
-    );
-  }
   const secretId = String(mioclip.storage.secret.get(TENCENT_SECRET_ID_SECRET) || "").trim();
   const secretKey = String(mioclip.storage.secret.get(TENCENT_SECRET_KEY_SECRET) || "").trim();
   if (!secretId || !secretKey) {
@@ -1075,14 +1255,6 @@ async function runLocalHttpOcr(imagePath, prefs) {
 }
 
 async function runSystemOcr(imagePath, prefs) {
-  if (!hasOcrApis()) {
-    throw new Error(
-      tr(
-        "需要 MioClip 0.7.0+ 才能使用系统 OCR",
-        "Requires MioClip 0.7.0+ for system OCR"
-      )
-    );
-  }
   const langMap = {
     "zh-Hans": "zh-Hans",
     "zh-Hant": "zh-Hant",
@@ -1104,7 +1276,6 @@ async function runSystemOcr(imagePath, prefs) {
 }
 
 function listAvailableTargetExtensions() {
-  if (!hasExtensionsApi()) return [];
   try {
     const typed = mioclip.extensions.list({ provides: "translate.text" });
     if (!Array.isArray(typed)) return [];
@@ -1132,16 +1303,6 @@ function resolveTranslateTarget(prefs) {
 function sendTextToTranslate(text, prefs) {
   const clean = String(text || "").trim();
   if (!clean) return false;
-  if (!hasExtensionsApi()) {
-    mioclip.toast(
-      tr(
-        "当前主程序暂不支持调用翻译扩展，请升级至 0.7.0+",
-        "Requires MioClip 0.7.0+ to invoke translate extension"
-      ),
-      "error"
-    );
-    return false;
-  }
   const targetId = resolveTranslateTarget(prefs);
   if (!targetId) {
     mioclip.toast(
@@ -1245,7 +1406,7 @@ function buildEngineOptions(compact) {
 async function recognizeImage(imagePath, prefs) {
   let out;
   if (prefs.engine === "rapidocr") {
-    out = runOfflineOcr(imagePath, prefs);
+    out = await runOfflineOcr(imagePath, prefs);
   } else if (prefs.engine === "vision_llm") {
     out = await runVisionLlmOcr(imagePath, prefs);
   } else if (prefs.engine === "baidu_ocr") {
@@ -1271,16 +1432,6 @@ async function recognizeImage(imagePath, prefs) {
 }
 
 async function captureAndRecognize(prefs) {
-  if (!hasCaptureApi()) {
-    mioclip.toast(
-      tr(
-        "需要 MioClip 0.7.0+（当前宿主暂不支持截图与离线 OCR）",
-        "Requires MioClip 0.7.0+ for screenshot & OCR"
-      ),
-      "error"
-    );
-    return { unsupported: true };
-  }
   if (prefs.engine === "rapidocr" && !isOfflineOcrReady(prefs)) {
     return { needsSetup: true };
   }
@@ -1569,6 +1720,184 @@ function buildSetupDoc(opts) {
   };
 }
 
+function buildOcrLoadingDoc(cap, prefs, opts) {
+  const safeCap = cap || {};
+  const compactEngines = buildEngineOptions(true);
+  const rawEngineId = (prefs && prefs.engine) || "rapidocr";
+  const currentEngineId = compactEngines.some((o) => o.value === rawEngineId)
+    ? rawEngineId
+    : compactEngines[0].value;
+  let engineLabel = currentEngineId;
+  if (currentEngineId === "rapidocr") {
+    const layout = locateOcrCliLayout();
+    engineLabel = resolveActiveModelPreset(prefs, layout).shortLabel;
+  } else {
+    const found = compactEngines.find((o) => o.value === currentEngineId);
+    if (found && found.label) engineLabel = found.label;
+  }
+  const metaParts = [tr(`正在识别（${engineLabel}）…`, `Recognizing (${engineLabel})…`)];
+  if (safeCap.width && safeCap.height) {
+    metaParts.push(`${safeCap.width} × ${safeCap.height}`);
+  }
+  const metaText = metaParts.join(" · ");
+  const loadingJobId = `job_${Date.now()}_${++ocrLoadingSeq}`;
+  activeOcrLoadingJobId = loadingJobId;
+
+  const headerChildren = [];
+  if (safeCap.path) {
+    headerChildren.push({
+      type: "row",
+      gap: "sm",
+      align: "center",
+      children: [
+        {
+          type: "image",
+          id: "ocrThumb",
+          src: safeCap.path,
+          width: 180,
+          height: 84,
+          fit: "contain",
+          style: { radius: 6, bg: { light: "#0000000A", dark: "#FFFFFF12" } }
+        },
+        {
+          type: "col",
+          gap: "xs",
+          style: { flex: 1 },
+          children: [
+            { type: "text", id: "ocrMeta", tone: "muted", size: "xs", text: metaText },
+            {
+              type: "row",
+              gap: "xs",
+              wrap: true,
+              align: "center",
+              children: [
+                {
+                  type: "select",
+                  id: "resEngine",
+                  value: currentEngineId,
+                  options: compactEngines,
+                  disabled: true,
+                  style: { width: 132 }
+                },
+                {
+                  type: "button",
+                  id: "btnRecapture",
+                  icon: OCR_ICON_SVG,
+                  label: tr("重新截图", "Recapture"),
+                  variant: "secondary",
+                  disabled: true
+                },
+                {
+                  type: "button",
+                  id: "btnJoinLines",
+                  icon: JOIN_LINES_ICON_SVG,
+                  label: tr("合并换行", "Join Lines"),
+                  variant: "ghost",
+                  disabled: true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    });
+  }
+
+  return {
+    title: tr("截图 OCR 识别", "Screen OCR"),
+    icon: OCR_ICON_SVG,
+    width: 580,
+    maxHeight: 460,
+    timers: [
+      {
+        id: "autoOcr",
+        intervalMs: 250,
+        action: "runPendingOcr",
+        enabled: true
+      }
+    ],
+    window: {
+      movable: true,
+      closeOnBlur: true,
+      alwaysOnTop: false,
+      resizable: true,
+      minWidth: 460,
+      minHeight: 320,
+      showCopy: false,
+      showPin: true,
+      showSettings: true,
+      rememberPosition: "screen-ocr"
+    },
+    state: {
+      view: "loading",
+      loadingJobId,
+      pendingCommand: (opts && opts.pendingCommand) || "ocr",
+      ocrText: "",
+      imagePath: safeCap.path || "",
+      width: safeCap.width || 0,
+      height: safeCap.height || 0,
+      language: "",
+      engineId: currentEngineId,
+      engineLabel,
+      metaText
+    },
+    header: headerChildren.length > 0 ? { type: "col", gap: "xs", children: headerChildren } : undefined,
+    blocks: [
+      {
+        type: "input",
+        id: "ocrText",
+        value: "",
+        multiline: true,
+        rows: 10,
+        maxLength: 4000,
+        disabled: true,
+        style: { flex: 1 },
+        placeholder: tr("正在识别文字，请稍候…", "Recognizing text, please wait…")
+      }
+    ],
+    footer: {
+      type: "row",
+      gap: "xs",
+      align: "center",
+      children: [
+        {
+          type: "button",
+          id: "btnTranslate",
+          icon: "languages",
+          label: tr("翻译", "Translate"),
+          variant: "primary",
+          disabled: true
+        },
+        {
+          type: "button",
+          id: "btnActions",
+          icon: "zap",
+          label: tr("动作条", "Actions"),
+          variant: "secondary",
+          disabled: true
+        },
+        { type: "spacer" },
+        {
+          type: "button",
+          id: "btnCopy",
+          icon: "copy",
+          label: tr("复制", "Copy"),
+          variant: "secondary",
+          disabled: true
+        },
+        {
+          type: "button",
+          id: "btnPaste",
+          icon: "clipboard",
+          label: tr("粘贴", "Paste"),
+          variant: "secondary",
+          disabled: true
+        }
+      ]
+    }
+  };
+}
+
 function buildOcrDoc(result) {
   const cap = result.cap || {};
   const text = String(result.text || "");
@@ -1584,7 +1913,11 @@ function buildOcrDoc(result) {
   if (result.language && (!result.engineLabel || !result.engineLabel.includes(result.language))) {
     metaParts.push(result.language);
   }
-  metaParts.push(isEn() ? `${text.length} chars` : `${text.length} 字符`);
+  if (result.metaNote) {
+    metaParts.push(result.metaNote);
+  } else {
+    metaParts.push(isEn() ? `${text.length} chars` : `${text.length} 字符`);
+  }
   const metaText = metaParts.join(" · ");
 
   const headerChildren = [];
@@ -2266,7 +2599,7 @@ function cleanupDeprecatedAfterReady(layout, versions) {
   result.legacyRemoved += removeDirFilesRecursive(getLegacyRapidOcrCacheDir());
 
   // 2. Clean obsolete files inside ocr-cli/bin (keep current CLI exe and ONNXRuntime shared libs).
-  if (layout.binDir && safeExists(layout.binDir) && mioclip.fs && typeof mioclip.fs.readDir === "function") {
+  if (layout.binDir && safeExists(layout.binDir)) {
     const keepExe = String((layout.cliSpec && layout.cliSpec.exe) || "").toLowerCase();
     const ortLibRe = /^(?:lib)?onnxruntime.*\.(?:dll|dylib|so(?:\.\d+)*)$/i;
     try {
@@ -2291,7 +2624,7 @@ function cleanupDeprecatedAfterReady(layout, versions) {
   }
 
   // 3. Clean orphan model files not referenced by any current OFFLINE_MODEL_PRESETS entry.
-  if (layout.modelsDir && safeExists(layout.modelsDir) && mioclip.fs && typeof mioclip.fs.readDir === "function") {
+  if (layout.modelsDir && safeExists(layout.modelsDir)) {
     const allowedFiles = new Set();
     for (let i = 0; i < OFFLINE_MODEL_PRESETS.length; i++) {
       const p = OFFLINE_MODEL_PRESETS[i];
@@ -2339,13 +2672,6 @@ function cleanupDeprecatedAfterReady(layout, versions) {
 }
 
 async function handleDownloadModels(ev) {
-  if (!hasDownloadAndArchiveApis()) {
-    mioclip.toast(
-      tr("需要 MioClip 0.7.0+ 才支持下载与解压离线模型", "Requires MioClip 0.7.0+ for model download"),
-      "error"
-    );
-    return;
-  }
   const values = ev && ev.values && typeof ev.values === "object" ? ev.values : {};
   const state = ev && ev.state && typeof ev.state === "object" ? ev.state : {};
   const prefs = loadPrefs();
@@ -2484,6 +2810,7 @@ async function handleDownloadModels(ev) {
       }
 
       if (task.kind === "cli") {
+        await shutdownOcrDaemon();
         patchDownloadProgress(
           baseFrac + stepSpan * 0.95,
           tr("正在解压运行时…", "Extracting runtime…"),
@@ -2491,6 +2818,7 @@ async function handleDownloadModels(ev) {
           true
         );
         mioclip.archive.unzip(destPath, layout.binDir, { overwrite: true });
+        ocrDaemonFailCount = 0;
         try {
           mioclip.fs.remove(destPath);
         } catch (_) {}
@@ -2503,7 +2831,7 @@ async function handleDownloadModels(ev) {
             )
           );
         }
-        if (!isWindows() && typeof mioclip.run === "function") {
+        if (!isWindows()) {
           try {
             mioclip.run("chmod", ["+x", layout.exePath], { hideWindow: true });
           } catch (_) {}
@@ -2562,7 +2890,9 @@ async function handleDownloadModels(ev) {
   }
 }
 
-function handleRemoveModels(ev) {
+async function handleRemoveModels(ev) {
+  await shutdownOcrDaemon();
+  ocrDaemonFailCount = 0;
   const state = ev && ev.state && typeof ev.state === "object" ? ev.state : {};
   const layout = locateOcrCliLayout();
   let removed = 0;
@@ -2597,6 +2927,30 @@ function handleRemoveModels(ev) {
 
 async function handleRunCommand(cmdId) {
   const prefs = loadPrefs();
+  if (cmdId === "ocr") {
+    if (prefs.engine === "rapidocr" && !isOfflineOcrReady(prefs)) {
+      return buildSetupDoc({ pendingCommand: cmdId });
+    }
+    let cap;
+    try {
+      cap = await mioclip.screen.captureRegion();
+    } catch (err) {
+      mioclip.toast(
+        tr(
+          `截图失败：${err && err.message ? err.message : err}`,
+          `Capture failed: ${err && err.message ? err.message : err}`
+        ),
+        "error"
+      );
+      return null;
+    }
+    if (!cap || !cap.path) {
+      return null;
+    }
+    pruneOldScreenCaptures(cap.path, MAX_CACHED_CAPTURES);
+    prewarmOcrDaemon(prefs);
+    return buildOcrLoadingDoc(cap, prefs, { pendingCommand: cmdId });
+  }
   const res = await captureAndRecognize(prefs);
   if (res.needsSetup) {
     return buildSetupDoc({ pendingCommand: cmdId });
@@ -2634,7 +2988,7 @@ async function handleSettingsAction(ev) {
     return;
   }
   if (action === "removeModels") {
-    handleRemoveModels(ev);
+    await handleRemoveModels(ev);
     return;
   }
   if (action === "useSystemOcr") {
@@ -2820,11 +3174,9 @@ module.exports = {
     if (prefs.engine !== "rapidocr" || prefs.setupPrompted || isOfflineOcrReady(prefs)) return;
     prefs.setupPrompted = true;
     saveLocalPrefs(prefs);
-    if (hasExtensionsApi()) {
-      try {
-        mioclip.extensions.invoke(SELF_ID, { commandId: "ocr" });
-      } catch (_) {}
-    }
+    try {
+      mioclip.extensions.invoke(SELF_ID, { commandId: "ocr" });
+    } catch (_) {}
   },
 
   settingsUI() {
@@ -2860,7 +3212,7 @@ module.exports = {
     }
 
     if (action === "removeModels") {
-      handleRemoveModels(ev);
+      await handleRemoveModels(ev);
       return;
     }
 
@@ -2889,34 +3241,108 @@ module.exports = {
 
     if (action === "startPendingCommand") {
       const cmdId = state.pendingCommand === "translate" ? "translate" : "ocr";
-      if (hasExtensionsApi()) {
-        mioclip.closeUI();
-        mioclip.extensions.invoke(SELF_ID, { commandId: cmdId });
+      mioclip.closeUI();
+      mioclip.extensions.invoke(SELF_ID, { commandId: cmdId });
+      return;
+    }
+
+    if (action === "runPendingOcr") {
+      if (state.view !== "loading") return;
+      const jobId = String(state.loadingJobId || "");
+      if (jobId && jobId === runningOcrLoadingJobId) return;
+      if (jobId && activeOcrLoadingJobId && jobId !== activeOcrLoadingJobId) return;
+      runningOcrLoadingJobId = jobId || `job_${Date.now()}`;
+      mioclip.patchUI(
+        [
+          { op: "setMeta", timers: [] },
+          { op: "setState", value: { view: "loading_running" }, merge: true }
+        ],
+        { mode: "atomic" }
+      );
+      const imagePath = String(state.imagePath || "");
+      const cap = {
+        path: imagePath,
+        width: state.width || 0,
+        height: state.height || 0
+      };
+      if (!imagePath || !safeExists(imagePath)) {
+        mioclip.toast(
+          tr("原截图文件已不存在，请重新截图", "Original screenshot missing; please recapture"),
+          "error"
+        );
+        mioclip.showUI(
+          buildOcrDoc({
+            cap,
+            text: "",
+            language: "",
+            engineId: state.engineId || prefs.engine,
+            engineLabel: state.engineLabel || "",
+            metaNote: tr("截图文件已失效，请重新截图", "Screenshot missing; recapture")
+          })
+        );
         return;
       }
-      const nextDoc = await handleRunCommand(cmdId);
-      if (nextDoc) mioclip.showUI(nextDoc);
+      try {
+        const out = await recognizeImage(imagePath, prefs);
+        if (!out.text) {
+          mioclip.toast(tr("未在截图中识别到文字", "No text recognized"));
+        } else if (prefs.autoCopy && mioclip.clipboard.write(out.text)) {
+          mioclip.toast(tr("已识别并复制到剪贴板", "Recognized & copied"));
+        }
+        mioclip.showUI(
+          buildOcrDoc({
+            cap,
+            text: out.text,
+            language: out.language,
+            engineId: out.engineId,
+            engineLabel: out.engineLabel,
+            lines: out.lines
+          })
+        );
+      } catch (err) {
+        const msg = err && err.message ? err.message : String(err);
+        mioclip.toast(tr(`OCR 识别失败：${msg}`, `OCR failed: ${msg}`), "error");
+        mioclip.showUI(
+          buildOcrDoc({
+            cap,
+            text: "",
+            language: "",
+            engineId: state.engineId || prefs.engine,
+            engineLabel: state.engineLabel || "",
+            metaNote: tr("识别失败，可切换引擎或重新截图", "Failed; switch engine or recapture")
+          })
+        );
+      }
       return;
     }
 
     if (action === "recapture") {
-      if (isMacOS() && hasExtensionsApi()) {
+      if (isMacOS()) {
         mioclip.closeUI();
         mioclip.extensions.invoke(SELF_ID, { commandId: "ocr" });
         return;
       }
-      const res = await captureAndRecognize(prefs);
-      if (res.needsSetup) {
+      if (prefs.engine === "rapidocr" && !isOfflineOcrReady(prefs)) {
         mioclip.showUI(buildSetupDoc({ pendingCommand: "ocr" }));
         return;
       }
-      if (res.unsupported || res.error || res.cancelled) return;
-      if (!res.text) {
-        mioclip.toast(tr("未在截图中识别到文字", "No text recognized"));
+      let cap;
+      try {
+        cap = await mioclip.screen.captureRegion();
+      } catch (err) {
+        mioclip.toast(
+          tr(
+            `截图失败：${err && err.message ? err.message : err}`,
+            `Capture failed: ${err && err.message ? err.message : err}`
+          ),
+          "error"
+        );
         return;
       }
-      if (prefs.autoCopy) mioclip.clipboard.write(res.text);
-      mioclip.showUI(buildOcrDoc(res));
+      if (!cap || !cap.path) return;
+      pruneOldScreenCaptures(cap.path, MAX_CACHED_CAPTURES);
+      prewarmOcrDaemon(prefs);
+      mioclip.showUI(buildOcrLoadingDoc(cap, prefs, { pendingCommand: "ocr" }));
       return;
     }
 
@@ -3026,10 +3452,8 @@ module.exports = {
     if (action === "openActions") {
       const text = readCurrentText(ev).trim();
       if (!text) return;
-      if (typeof mioclip.sleep === "function") mioclip.sleep(80);
-      if (typeof mioclip.triggerActions === "function") {
-        mioclip.triggerActions(text);
-      }
+      mioclip.sleep(80);
+      mioclip.triggerActions(text);
       return;
     }
 
