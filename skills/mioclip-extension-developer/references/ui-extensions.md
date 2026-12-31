@@ -69,7 +69,7 @@ interface UiDoc {
 
 ---
 
-## 3. All 20 `UiNode` Primitives (`mioclip.ui.*`)
+## 3. All 21 `UiNode` Primitives (`mioclip.ui.*`)
 
 Every node accepts common fields:
 - `id?: string`
@@ -87,10 +87,11 @@ Colors accept semantic tokens (`primary`/`accent`, `muted`, `danger`/`error`, `s
 - `group` — `ui.group(id, title, optsOrChildren, children?)`: `title`, `icon`, `collapsible`, `collapsed`, `status` (`ok|loading|error`), `on: { toggle? }`, `children`
 - `tabs` — `ui.tabs(id, value, tabs, opts?)`: `value`, `variant` (`"underline"` or segmented), `tabs: [{ id, label, icon?, disabled?, children }]`, `on: { change?, rightClick? }`
 
-### Display (8)
+### Display (9)
 - `listItem` — `ui.listItem(titleOrOpts)`: `title`, `subtitle`, `icon`, `trailing`, `searchText`, `selected`, `disabled`, shorthands, `on: { press?, rightClick? }`
 - `text` — `ui.text(text, opts?)`: `text`, `tone`, `size` (`xs|sm|md|lg|xl`), `weight`, `mono`
 - `markdown` — `ui.markdown(text, opts?)`: `text` (native selectable Markdown)
+- `diff` — `ui.diff(original, modified, opts?)` (v0.9.0+): `original`, `modified`, `mode?` (`"inline"|"split"|"result"`; omit to inherit user's remembered Inline/Split), `originalLabel`, `modifiedLabel`, `showModeSwitch`, `mono`; supports `patchNode` `{ original, modified, appendText, mode }`
 - `icon` — `ui.icon(name, opts?)`: `name` (`IconName`, `iconify:`, `appicon:`, inline `<svg>`), `size` (10..64), `tone`
 - `image` — `ui.image(src, opts?)`: `src` (inline `<svg>` <=128 KiB, data URI, local path <=16 MiB / 4096×4096, `https://`/loopback LRU cache), `width`/`height` (16..640), `fit` (`contain|cover`), `on: { press?, rightClick? }`
 - `progress` — `ui.progress(value?, opts?)`: `value` (`0..=1` determinate, `null`/omitted indeterminate), `label`, `tone`
@@ -103,7 +104,7 @@ Colors accept semantic tokens (`primary`/`accent`, `muted`, `danger`/`error`, `s
 - `select` — `ui.select(id, value, options, opts?)` / `ui.combobox(id, value, options, opts?)` (v0.7.0+): `value`, `placeholder`, `variant` (`"ghost"` or default), `searchable` (v0.7.0+), `clearable` (v0.7.0+), `emptyText` (v0.7.0+), `options` (max 256; item supports `group`, `keywords`), `disabled`, `on: { change?, rightClick? }`
 - `toggle` — `ui.toggle(id, checked, opts?)`: `label`, `checked`, `variant` (`"pill"` or default switch), `disabled`, `on: { toggle?, change?, rightClick? }`
 - `slider` — `ui.slider(id, value, opts?)` (v0.8.0+): `min`, `max`, `step`, `value`, `label`, `unit`, `showValue`, `disabled`, `on: { change? }`
-- `input` — `ui.input(id, value, opts?)`: `value`, `placeholder`, `variant` (`"ghost"` or default), `inputType` (`text|password|integer|int|number|decimal`), `maxLength` (1..4000), `multiline`, `rows` (2..12), `disabled`, `readOnly`, `autoFocus`, `on: { change?, submit?, blur?, rightClick? }`
+- `input` — `ui.input(id, value, opts?)`: `value`, `placeholder`, `variant` (`"ghost"` or default), `inputType` (`text|password|integer|int|number|decimal`), `maxLength` (1..4000), `multiline`, `rows` (2..12), `disabled`, `readOnly`, `autoFocus`, `on: { change?, submit?, blur?, rightClick? }` (v0.9.0+: `multiline: true` + `style.maxHeight` without fixed `height` auto-grows with content; with `on.submit`, `Enter` submits and `Shift+Enter` / `Alt(Option)+Enter` inserts a newline)
 
 ---
 

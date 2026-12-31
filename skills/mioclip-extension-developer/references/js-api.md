@@ -61,20 +61,22 @@ mioclip.clipboard.readImage()       // v0.6.0+: () => { path, width, height, byt
 mioclip.triggerActions(text)        // v0.6.0+: (text: string) => boolean (opens selection action bar on text)
 
 // 4. UI Feedback, Declarative UI Engine & Offline HTML Preview
-// Full UI Engine schema (20 primitives, 16 UiOps, ViewStack, Tools Bar commands): see `ui-extensions.md`.
+// Full UI Engine schema (21 primitives, 16 UiOps, ViewStack, Tools Bar commands): see `ui-extensions.md`.
 mioclip.showText(msg, opts?) // v0.5.0+/v0.6.0: auto Markdown + scrolling for long output.
                              // opts?: { style?: "large", preview?: boolean, window?: { movable?, resizable?, minWidth?, minHeight?, closeOnBlur?, alwaysOnTop?, rememberPosition?, showCopy?, showPin?, showSettings? } }
                              // (Close `×` is always shown; max 8 concurrent detached/pinned windows.)
+mioclip.showDiff(orig, mod, opts?) // v0.9.0+: Native Inline/Split/Result Diff bubble with streaming patchUI updates.
+                             // opts?: { title?, icon?, mode?, originalLabel?, modifiedLabel?, showModeSwitch?, mono?, pastable?, width?, maxHeight?, reset?, window? } (omit `mode` to inherit user's remembered Inline/Split).
 mioclip.showSuccess(msg?)    // Shows confirmation capsule
 mioclip.showFailure(msg?)    // Bare call shows red "Failed" pill; with msg shows error bubble
 mioclip.showSettings()       // Opens this extension's settings dialog in the main app
 mioclip.showImage(src, opts?) // v0.4.0+/v0.6.0: opts?: { caption?, width?, height?, window? } => boolean
                               // Renders native image/SVG bubble with 1-click copy (preserves GIF animation).
                               // Accepts inline <svg> (<=128 KiB), data:image/... (<=2 MiB), or local file path (<=16 MiB, <=4096x4096).
-mioclip.showUI(doc)          // v0.6.0+: Renders UiDoc with 20 primitives, full BubbleWindowOpts (incl. positionMode/lockPositionMode), contextMenu, on.fileDrop, doc on.paste
+mioclip.showUI(doc)          // v0.6.0+/v0.9.0: Renders UiDoc with 21 primitives (incl. diff), full BubbleWindowOpts (incl. positionMode/lockPositionMode), contextMenu, on.fileDrop, doc on.paste
 mioclip.patchUI(idOrOps, patchOrOpts?) // v0.6.0+: Single-node compat OR atomic batch (<=128 UiOps, mode: "atomic"|"bestEffort")
 mioclip.setUIState(value, opts?)       // v0.6.0+: opts?: { merge?: true } (<=256 KiB)
-mioclip.toast(msg, tone?, durationMs?) // v0.6.0+: Non-blocking toast (800..=10000ms, default 1800ms)
+mioclip.toast(msg, tone?, durationMs?) // v0.6.0+/v0.9.0: Non-blocking toast (800..=10000ms, default 1800ms); standalone `toast(msg, "loading")` reuses native floating status pill when no UI card is open
 mioclip.pushUI(doc) / mioclip.popUI(doc?) // v0.6.0+: ViewStack (max depth 4); popUI(doc) replaces new top doc
 mioclip.closeUI()            // v0.6.0+: Closes active UI window
 mioclip.notifyUI(payload)    // v0.6.0+: Dispatches `hostNotify` to all open pinned/detached windows of this extension
