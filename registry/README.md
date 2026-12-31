@@ -6,6 +6,20 @@ MioClip 支持**外部仓库清单 PR 模式**：第三方开发者无需把扩�
 
 ---
 
+## 收录标准 / Inclusion Guidelines
+
+官方扩展商店面向大众用户，并非所有提交都会被收录。提交前请确认你的扩展符合以下原则：
+
+- **欢迎收录 / Accepted**：**通用型且日常能使用到**的实用扩展（办公、学习、搜索、翻译、文本处理、开发效率、主流工具联动等），功能完整、维护稳定、中英文信息清晰。
+- **不予收录 / Not Accepted**（此类扩展建议使用「自建商店源」或直接分享 `.mioclipextz` 离线包）：
+  - 仅限个人/特定公司内部的私有流程、内网工具或过于小众的一次性脚本；
+  - 与商店已有扩展高度重复，且无明显体验或能力提升的作品；
+  - 广告引流、违规脚本、未经声明的高危操作或长期失效的半成品。
+
+The official store curates **general-purpose, everyday-useful** extensions for a broad audience (productivity, office, study, search, translation, text tools, developer utilities, popular app integrations). Personal/company-internal workflows, overly niche one-off scripts, low-differentiation duplicates, promotional/spam packages, and undeclared risky scripts will not be listed — please distribute those via a **custom store source** or direct `.mioclipextz` sharing.
+
+---
+
 ## 快速开始 / Quick Start
 
 1. 在你自己的仓库打包扩展为 `.mioclipextz`（标准 Zip 包，根目录直接包含 `Config.yaml`，或顶层为单个 `<Name>.mioclipext/Config.yaml` 目录）。

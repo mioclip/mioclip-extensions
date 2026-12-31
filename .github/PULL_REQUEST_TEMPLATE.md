@@ -9,6 +9,9 @@
 
 ## 检查清单 / Checklist
 
+### 通用收录要求 / Inclusion Guidelines
+- [ ] 该扩展为**通用型、日常能使用到**的实用扩展（非个人/公司私有流程、一次性脚本、广告引流或低差异重复造轮子）
+
 ### 方式 A：外部仓库清单 PR (`registry/<identifier>.yaml`)
 - [ ] 文件名与 `identifier` 一致，且未使用保留前缀 `com.mioclip.extension.`
 - [ ] `downloadUrl` 使用带固定版本号 tag 的不可变 HTTPS `.mioclipextz` 链接（禁止 `/releases/latest/download/`、`main`/`master` 分支直链）
