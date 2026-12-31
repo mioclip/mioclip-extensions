@@ -1,0 +1,44 @@
+# MioClip External Extension Registry Manifest Template / 外部扩展清单模板
+#
+# Copy this file to `registry/<identifier>.yaml` and replace the placeholder values.
+# 复制本文件并重命名为 `registry/<identifier>.yaml`，然后替换下面的占位内容。
+# Files starting with `_` are ignored by CI and sync scripts.
+# 以下划线 `_` 开头的文件会被校验与同步脚本自动忽略。
+
+# Reverse-domain ID (>= 3 dot-separated lowercase segments).
+# Must NOT start with `com.mioclip.extension.` (reserved for official extensions).
+# 反向域名唯一标识（至少 3 段小写字母/数字/连字符），严禁使用 `com.mioclip.extension.` 前缀。
+identifier: com.example.hello-world
+
+# SemVer version matching Config.yaml inside the .mioclipextz archive.
+# SemVer 版本号，必须与 .mioclipextz 包内 Config.yaml 的 version 完全一致。
+version: "1.0.0"
+
+# Store category: translation | search_ai | text_tools | developer | shopping
+# 商店分类（五选一）：translation | search_ai | text_tools | developer | shopping
+category: developer
+
+# Source repository URL (must be https://).
+# 扩展源码仓库地址（必须为 https://）。
+repo: https://github.com/example/mioclip-hello-world
+
+# Immutable HTTPS download URL ending in .mioclipextz.
+# Pin a release tag (e.g. /releases/download/v1.0.0/...) or commit SHA.
+# Floating URLs (/releases/latest/download/, /main/, /master/) are rejected.
+# 不可变的 HTTPS 下载直链（以 .mioclipextz 结尾），必须锁定版本 tag 或 commit SHA，严禁浮动链接。
+downloadUrl: https://github.com/example/mioclip-hello-world/releases/download/v1.0.0/HelloWorld.mioclipextz
+
+# Lowercase 64-char SHA-256 checksum of the exact .mioclipextz asset.
+# 安装包的 64 位小写十六进制 SHA-256 校验和。
+#   PowerShell: (Get-FileHash .\HelloWorld.mioclipextz -Algorithm SHA256).Hash.ToLower()
+#   macOS:      shasum -a 256 HelloWorld.mioclipextz
+#   Linux:      sha256sum HelloWorld.mioclipextz
+sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+# Optional fields (auto-extracted from Config.yaml or repo URL when omitted):
+# 以下字段可选（不填时自动从包内 Config.yaml 或 repo URL 推断）：
+# author:
+#   name: Example Author
+#   url: https://github.com/example
+# homepage: https://example.com/hello-world
+# license: MIT

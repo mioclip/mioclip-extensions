@@ -1,0 +1,35 @@
+name: Validate Extension Registry
+
+on:
+  pull_request:
+    paths:
+      - "registry/**"
+      - "scripts/validate-registry.mjs"
+      - ".github/workflows/validate-registry.yml"
+  push:
+    branches: [main]
+    paths:
+      - "registry/**"
+      - "scripts/validate-registry.mjs"
+      - ".github/workflows/validate-registry.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install validator dependencies
+        run: |
+          mkdir -p /tmp/reg-deps
+          npm --prefix /tmp/reg-deps install --no-save yaml jszip
+      - name: Validate registry manifests
+        env:
+          NODE_PATH: /tmp/reg-deps/node_modules
+        run: node scripts/validate-registry.mjs

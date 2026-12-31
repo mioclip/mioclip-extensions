@@ -259,6 +259,19 @@ actions:
 
 ---
 
+## 📦 提交与上架扩展 (Submit Your Extension)
+
+欢迎社区开发者向 MioClip 官方扩展商店投稿或发布更新！支持两种方式：
+
+- **方式 A · 外部仓库清单 PR（推荐，仿 winget）**：扩展源码与 Release 继续托管在你自己的 GitHub 仓库，只需在本仓库新增或更新十几行的 [`registry/<identifier>.yaml`](./registry/README.md)（锁定版本 tag 下载直链 + `sha256`）。CI 自动下载并校验完整性，合并后自动同步到官网与官方扩展商店。
+- **方式 B · 直接源码 PR**：适合轻量级单 YAML 或小型 JS 扩展，直接向 `extensions/<Name>.mioclipext/` 提交目录即可。
+
+完整步骤、字段规范与发版自动提 PR 示例请参阅：
+- 本仓库清单规范：[`registry/README.md`](./registry/README.md)
+- 官网开发者发布指南：[https://mioclip.github.io/zh/dev/submit](https://mioclip.github.io/zh/dev/submit)
+
+---
+
 ## 📄 开源许可证
 
 本项目基于 [MIT License](LICENSE) 开源。
