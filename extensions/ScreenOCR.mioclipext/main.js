@@ -1,8 +1,9 @@
 // MioClip Screen OCR & Translate extension (multi-engine, cross-platform).
 // Engines:
-//   - rapidocr:   Offline RapidOCR (PP-OCRv4 / PP-OCRv3) on Windows — default on Windows,
-//                 with first-install (`extension.installed`) & pre-capture multi-language setup wizard,
-//                 unified mirror fallback (`useMirror: true`), multi-thread download & live progress.
+//   - rapidocr:   Offline cross-platform mioclip-ocr-cli (oar-ocr: PP-OCRv6 / PP-OCRv5 ONNX)
+//                 — default on Windows & Linux, optional on macOS;
+//                 independent CLI & model version tracking, static Release URLs (zero GitHub API),
+//                 unified mirror routing (`useMirror: true`), and rolling screenshot cache cleanup.
 //   - system:     Native OS OCR (Apple Vision on macOS 13+, default on macOS; WinRT fallback on Windows).
 //   - vision_llm:  OpenAI-compatible multimodal Vision LLM API (API key stored in mioclip.storage.secret).
 //   - baidu_ocr:   Baidu Cloud OCR (accurate_basic / general_basic; keys in mioclip.storage.secret).
@@ -12,6 +13,7 @@
 const PREFS_V1_KEY = "screen_ocr_prefs_v1";
 const PREFS_KEY = "screen_ocr_prefs_v2";
 const LOCAL_PREFS_KEY = "screen_ocr_local_v1";
+const OCR_VERSIONS_KEY = "screen_ocr_installed_versions_v1";
 const VISION_API_KEY_SECRET = "vision_api_key";
 const BAIDU_API_KEY_SECRET = "baidu_api_key";
 const BAIDU_SECRET_KEY_SECRET = "baidu_secret_key";
@@ -19,92 +21,78 @@ const BAIDU_TOKEN_CACHE_KEY = "baidu_token_cache_v1";
 const TENCENT_SECRET_ID_SECRET = "tencent_secret_id";
 const TENCENT_SECRET_KEY_SECRET = "tencent_secret_key";
 const SELF_ID = "com.mioclip.extension.screen-ocr";
+const MAX_CACHED_CAPTURES = 5;
 
 const OCR_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8.5h6"/><path d="M10 8.5v7.5"/><path d="M14.5 10.5h3"/><path d="M14.5 14.5h3"/></svg>';
 const JOIN_LINES_ICON_SVG =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><path d="M16 16l-2 2 2 2"/><path d="M3 18h7"/></svg>';
 
-const RAPIDOCR_RUNTIME_URL =
-  "https://github.com/hiroi-sora/RapidOCR-json/releases/download/v0.1.0/RapidOCR-json.v0.1.0.zip";
-const RAPIDOCR_RUNTIME_SIZE_MB = 17.6;
+const OCR_CLI_RELEASE_TAG = "ocr-cli-v0.1.0";
+const OCR_CLI_BASE_URL =
+  "https://github.com/mioclip/mioclip-extensions/releases/download/" + OCR_CLI_RELEASE_TAG;
+const MODELSCOPE_VERSION = "v3.10.1";
 const MODELSCOPE_BASE =
-  "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0";
+  "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/" + MODELSCOPE_VERSION;
 
-const SHARED_DET_MODEL = {
-  file: "ch_PP-OCRv4_det_mobile.onnx",
-  url: `${MODELSCOPE_BASE}/onnx/PP-OCRv4/det/ch_PP-OCRv4_det_mobile.onnx`,
-  sizeMB: 4.5
-};
+const DEFAULT_OFFLINE_MODEL = "pp-ocrv6-small";
 
-const BUNDLED_CLS_FILE = "ch_ppocr_mobile_v2.0_cls_infer.onnx";
-
-const RAPIDOCR_LANGS = [
+const OFFLINE_MODEL_PRESETS = [
   {
-    id: "zh-Hans",
-    labelZh: "简体中文（中英数混合 · PP-OCRv4）",
-    labelEn: "Chinese Simplified (mixed ZH/EN · PP-OCRv4)",
-    shortLabel: "zh-Hans",
-    recFile: "ch_PP-OCRv4_rec_mobile.onnx",
-    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv4/rec/ch_PP-OCRv4_rec_mobile.onnx`,
-    keysFile: "ppocr_keys_v1.txt",
-    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv4/rec/ch_PP-OCRv4_rec_mobile/ppocr_keys_v1.txt`,
-    sizeMB: 10.4
+    id: "pp-ocrv6-small",
+    shortLabel: "PP-OCRv6 Small",
+    labelZh: "PP-OCRv6 Small（推荐 · 50 语通用 · 简/繁/日/英/韩）",
+    labelEn: "PP-OCRv6 Small (Recommended · 50 langs: ZH/JA/EN/KO)",
+    detFile: "PP-OCRv6_det_small.onnx",
+    detUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv6/det/PP-OCRv6_det_small.onnx`,
+    recFile: "PP-OCRv6_rec_small.onnx",
+    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv6/rec/PP-OCRv6_rec_small.onnx`,
+    keysFile: "ppocrv6_dict.txt",
+    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt`,
+    presetArg: "pp-ocrv6",
+    sizeMB: 29.8
   },
   {
-    id: "zh-Hant",
-    labelZh: "繁体中文（PP-OCRv3）",
-    labelEn: "Chinese Traditional (PP-OCRv3)",
-    shortLabel: "zh-Hant",
-    recFile: "chinese_cht_PP-OCRv3_rec_mobile.onnx",
-    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv4/rec/chinese_cht_PP-OCRv3_rec_mobile.onnx`,
-    keysFile: "chinese_cht_dict.txt",
-    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv4/rec/chinese_cht_PP-OCRv3_rec_mobile/chinese_cht_dict.txt`,
-    sizeMB: 10.7
+    id: "pp-ocrv5-mobile",
+    shortLabel: "PP-OCRv5 Mobile",
+    labelZh: "PP-OCRv5 Mobile（极速 · 简/繁/日/英）",
+    labelEn: "PP-OCRv5 Mobile (Fast · ZH/JA/EN)",
+    detFile: "ch_PP-OCRv5_det_mobile.onnx",
+    detUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.onnx`,
+    recFile: "ch_PP-OCRv5_rec_mobile.onnx",
+    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.onnx`,
+    keysFile: "ppocrv5_dict.txt",
+    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile/ppocrv5_dict.txt`,
+    presetArg: "default",
+    sizeMB: 20.6
   },
   {
-    id: "en",
-    labelZh: "英语（纯英文 · PP-OCRv4）",
-    labelEn: "English (PP-OCRv4)",
-    shortLabel: "en",
-    recFile: "en_PP-OCRv4_rec_mobile.onnx",
-    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv4/rec/en_PP-OCRv4_rec_mobile.onnx`,
-    keysFile: "en_dict.txt",
-    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv4/rec/en_PP-OCRv4_rec_mobile/en_dict.txt`,
-    sizeMB: 7.3
+    id: "pp-ocrv6-tiny",
+    shortLabel: "PP-OCRv6 Tiny",
+    labelZh: "PP-OCRv6 Tiny（超轻 · 简/繁/英/欧语，不含日语）",
+    labelEn: "PP-OCRv6 Tiny (Ultra-light · ZH/EN/Latin, no Japanese)",
+    detFile: "PP-OCRv6_det_tiny.onnx",
+    detUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv6/det/PP-OCRv6_det_tiny.onnx`,
+    recFile: "PP-OCRv6_rec_tiny.onnx",
+    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv6/rec/PP-OCRv6_rec_tiny.onnx`,
+    keysFile: "ppocrv6_tiny_dict.txt",
+    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt`,
+    presetArg: "pp-ocrv6-tiny",
+    sizeMB: 6.0
   },
   {
-    id: "ja",
-    labelZh: "日语（PP-OCRv4）",
-    labelEn: "Japanese (PP-OCRv4)",
-    shortLabel: "ja",
-    recFile: "japan_PP-OCRv4_rec_mobile.onnx",
-    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv4/rec/japan_PP-OCRv4_rec_mobile.onnx`,
-    keysFile: "japan_dict.txt",
-    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv4/rec/japan_PP-OCRv4_rec_mobile/japan_dict.txt`,
-    sizeMB: 9.3
-  },
-  {
-    id: "ko",
-    labelZh: "韩语（PP-OCRv4）",
-    labelEn: "Korean (PP-OCRv4)",
-    shortLabel: "ko",
-    recFile: "korean_PP-OCRv4_rec_mobile.onnx",
-    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv4/rec/korean_PP-OCRv4_rec_mobile.onnx`,
-    keysFile: "korean_dict.txt",
-    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv4/rec/korean_PP-OCRv4_rec_mobile/korean_dict.txt`,
-    sizeMB: 23.0
-  },
-  {
-    id: "latin",
-    labelZh: "拉丁语系（德 / 法 / 西等 · PP-OCRv3）",
-    labelEn: "Latin (DE / FR / ES etc. · PP-OCRv3)",
-    shortLabel: "latin",
-    recFile: "latin_PP-OCRv3_rec_mobile.onnx",
-    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv4/rec/latin_PP-OCRv3_rec_mobile.onnx`,
-    keysFile: "latin_dict.txt",
-    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv4/rec/latin_PP-OCRv3_rec_mobile/latin_dict.txt`,
-    sizeMB: 8.6
+    id: "pp-ocrv6-medium",
+    shortLabel: "PP-OCRv6 Medium",
+    labelZh: "PP-OCRv6 Medium（高精度 · 50 语通用）",
+    labelEn: "PP-OCRv6 Medium (High Accuracy · 50 langs)",
+    detFile: "PP-OCRv6_det_medium.onnx",
+    detUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv6/det/PP-OCRv6_det_medium.onnx`,
+    recFile: "PP-OCRv6_rec_medium.onnx",
+    recUrl: `${MODELSCOPE_BASE}/onnx/PP-OCRv6/rec/PP-OCRv6_rec_medium.onnx`,
+    keysFile: "ppocrv6_dict.txt",
+    keysUrl: `${MODELSCOPE_BASE}/paddle/PP-OCRv6/rec/PP-OCRv6_rec_medium/ppocrv6_dict.txt`,
+    presetArg: "pp-ocrv6",
+    sizeMB: 132.4
   }
 ];
 
@@ -179,54 +167,56 @@ function joinPath(base, sub) {
   return left + sep + right;
 }
 
-function normalizeRapidLangId(raw) {
-  const s = String(raw || "").trim().toLowerCase();
-  if (!s) return "";
-  if (s === "zh-hans" || s === "zh-cn" || s === "zh_cn" || s === "zh" || s === "ch") {
-    return "zh-Hans";
+function getCliSpec() {
+  const plat = getPlatform();
+  if (plat === "macos") {
+    return {
+      zip: "mioclip-ocr-cli-macos-arm64.zip",
+      exe: "mioclip-ocr-cli",
+      sizeMB: 10.0
+    };
   }
-  if (
-    s === "zh-hant" ||
-    s === "zh-tw" ||
-    s === "zh_tw" ||
-    s === "zh-hk" ||
-    s === "zh_hk"
-  ) {
-    return "zh-Hant";
+  if (plat === "linux") {
+    return {
+      zip: "mioclip-ocr-cli-linux-x64.zip",
+      exe: "mioclip-ocr-cli",
+      sizeMB: 10.5
+    };
   }
-  if (s.startsWith("en")) return "en";
-  if (s.startsWith("ja") || s === "jp") return "ja";
-  if (s.startsWith("ko")) return "ko";
-  if (
-    s === "latin" ||
-    s.startsWith("de") ||
-    s.startsWith("fr") ||
-    s.startsWith("es") ||
-    s.startsWith("pt") ||
-    s.startsWith("it")
-  ) {
-    return "latin";
-  }
-  return "";
+  return {
+    zip: "mioclip-ocr-cli-windows-x64.zip",
+    exe: "mioclip-ocr-cli.exe",
+    sizeMB: 9.7
+  };
 }
 
-function defaultLanguagesForContext() {
-  const raw = String((mioclip.context && mioclip.context.language) || "").toLowerCase();
-  if (raw.includes("tw") || raw.includes("hk") || raw.includes("hant")) {
-    return ["zh-Hant", "zh-Hans"];
-  }
-  if (raw.startsWith("zh")) return ["zh-Hans"];
-  if (raw.startsWith("ja")) return ["ja", "en"];
-  if (raw.startsWith("ko")) return ["ko", "en"];
-  if (raw.startsWith("de") || raw.startsWith("fr") || raw.startsWith("es")) {
-    return ["latin", "en"];
-  }
-  if (raw.startsWith("en")) return ["en"];
-  return ["zh-Hans"];
+function getModelPreset(presetId) {
+  return (
+    OFFLINE_MODEL_PRESETS.find((m) => m.id === presetId) || OFFLINE_MODEL_PRESETS[0]
+  );
 }
 
-function getLangSpec(langId) {
-  return RAPIDOCR_LANGS.find((l) => l.id === langId) || RAPIDOCR_LANGS[0];
+function loadInstalledVersions() {
+  try {
+    const raw = mioclip.storage.get(OCR_VERSIONS_KEY);
+    if (raw && typeof raw === "object") {
+      return {
+        cliTag: typeof raw.cliTag === "string" ? raw.cliTag : "",
+        models:
+          raw.models && typeof raw.models === "object" ? Object.assign({}, raw.models) : {}
+      };
+    }
+  } catch (_) {}
+  return { cliTag: "", models: {} };
+}
+
+function saveInstalledVersions(v) {
+  try {
+    mioclip.storage.set(OCR_VERSIONS_KEY, {
+      cliTag: String((v && v.cliTag) || ""),
+      models: v && v.models && typeof v.models === "object" ? v.models : {}
+    });
+  } catch (_) {}
 }
 
 function loadPrefs() {
@@ -254,7 +244,7 @@ function loadPrefs() {
   const cloudEngines = ["vision_llm", "baidu_ocr", "tencent_ocr"];
   let engine;
   if (typeof l.engine === "string" && allowed.includes(l.engine)) {
-    engine = isMacOS() && l.engine === "rapidocr" ? defaultEngine() : l.engine;
+    engine = l.engine;
   } else if (
     syncRaw &&
     typeof syncRaw === "object" &&
@@ -265,6 +255,11 @@ function loadPrefs() {
   } else {
     engine = defaultEngine();
   }
+  const offlineModel =
+    typeof l.offlineModel === "string" &&
+    OFFLINE_MODEL_PRESETS.some((m) => m.id === l.offlineModel)
+      ? l.offlineModel
+      : DEFAULT_OFFLINE_MODEL;
   const localHttpUrl =
     typeof l.localHttpUrl === "string" && l.localHttpUrl.trim()
       ? l.localHttpUrl.trim()
@@ -276,6 +271,7 @@ function loadPrefs() {
         : "http://127.0.0.1:1224/api/ocr";
   return {
     engine,
+    offlineModel,
     language: typeof s.language === "string" ? s.language : "",
     autoCopy: s.autoCopy !== false,
     translateExtId: typeof s.translateExtId === "string" ? s.translateExtId : "",
@@ -303,6 +299,9 @@ function loadPrefs() {
 function saveLocalPrefs(prefs) {
   mioclip.storage.set(LOCAL_PREFS_KEY, {
     engine: String(prefs.engine || defaultEngine()),
+    offlineModel: OFFLINE_MODEL_PRESETS.some((m) => m.id === prefs.offlineModel)
+      ? prefs.offlineModel
+      : DEFAULT_OFFLINE_MODEL,
     localHttpUrl: String(prefs.localHttpUrl || "http://127.0.0.1:1224/api/ocr").trim(),
     setupPrompted: !!prefs.setupPrompted
   });
@@ -337,16 +336,34 @@ function hasVisionApiKey() {
   return hasSecret(VISION_API_KEY_SECRET);
 }
 
-function getRapidOcrRoot() {
+function getOcrCliRoot() {
+  const dataDir = String((mioclip.context && mioclip.context.dataDir) || "");
+  if (!dataDir) return "";
+  return joinPath(dataDir, "ocr-cli");
+}
+
+function getLegacyRapidOcrRoot() {
   const dataDir = String((mioclip.context && mioclip.context.dataDir) || "");
   if (!dataDir) return "";
   return joinPath(dataDir, "rapidocr");
 }
 
-function getRapidOcrCacheDir() {
+function getLegacyRapidOcrCacheDir() {
   const cacheDir = String((mioclip.context && mioclip.context.cacheDir) || "");
   if (!cacheDir) return "";
   return joinPath(cacheDir, "rapidocr-dl");
+}
+
+function getOcrCliCacheDir() {
+  const cacheDir = String((mioclip.context && mioclip.context.cacheDir) || "");
+  if (!cacheDir) return "";
+  return joinPath(cacheDir, "ocr-cli-dl");
+}
+
+function getScreenCaptureCacheDir() {
+  const cacheDir = String((mioclip.context && mioclip.context.cacheDir) || "");
+  if (!cacheDir) return "";
+  return joinPath(cacheDir, "screen");
 }
 
 function safeExists(p) {
@@ -358,76 +375,120 @@ function safeExists(p) {
   }
 }
 
-function locateRapidOcrLayout() {
-  const root = getRapidOcrRoot();
-  if (!root) return { root: "", exeDir: "", exePath: "", modelsDir: "", installed: false };
-  const candidates = [
-    { exeDir: joinPath(root, "RapidOCR-json"), exeName: "RapidOCR_json.exe" },
-    { exeDir: joinPath(root, "RapidOCR-json"), exeName: "RapidOCR-json.exe" },
-    { exeDir: root, exeName: "RapidOCR_json.exe" },
-    { exeDir: root, exeName: "RapidOCR-json.exe" }
-  ];
-  for (let i = 0; i < candidates.length; i++) {
-    const c = candidates[i];
-    const exePath = joinPath(c.exeDir, c.exeName);
-    if (safeExists(exePath)) {
-      const modelsDir = joinPath(c.exeDir, "models");
-      return {
-        root,
-        exeDir: c.exeDir,
-        exePath,
-        modelsDir,
-        installed: true
-      };
+function safeFileReady(p) {
+  if (!safeExists(p)) return false;
+  if (mioclip.fs && typeof mioclip.fs.stat === "function") {
+    try {
+      const st = mioclip.fs.stat(p);
+      return !!(st && st.isFile && Number(st.size) > 0);
+    } catch (_) {
+      return false;
     }
   }
-  const fallbackExeDir = joinPath(root, "RapidOCR-json");
+  return true;
+}
+
+function locateOcrCliLayout() {
+  const root = getOcrCliRoot();
+  const cliSpec = getCliSpec();
+  if (!root) {
+    return { root: "", binDir: "", exePath: "", modelsDir: "", cliSpec, installed: false };
+  }
+  const binDir = joinPath(root, "bin");
+  const modelsDir = joinPath(root, "models");
+  const exePath = joinPath(binDir, cliSpec.exe);
   return {
     root,
-    exeDir: fallbackExeDir,
-    exePath: joinPath(fallbackExeDir, "RapidOCR_json.exe"),
-    modelsDir: joinPath(fallbackExeDir, "models"),
-    installed: false
+    binDir,
+    exePath,
+    modelsDir,
+    cliSpec,
+    installed: safeFileReady(exePath)
   };
 }
 
-function isDetModelInstalled(layout) {
-  return !!(layout.installed && safeExists(joinPath(layout.modelsDir, SHARED_DET_MODEL.file)));
+function isCliInstalled(layout) {
+  return !!(layout && layout.installed && safeFileReady(layout.exePath));
 }
 
-function isLangInstalled(layout, langId) {
-  if (!layout.installed) return false;
-  const spec = getLangSpec(langId);
+function cliNeedsUpdate(layout, versions) {
+  if (!isCliInstalled(layout)) return false;
+  return !versions || versions.cliTag !== OCR_CLI_RELEASE_TAG;
+}
+
+function isModelPresetInstalled(layout, presetId) {
+  if (!layout || !layout.modelsDir) return false;
+  const spec = getModelPreset(presetId);
   return (
-    safeExists(joinPath(layout.modelsDir, spec.recFile)) &&
-    safeExists(joinPath(layout.modelsDir, spec.keysFile))
+    safeFileReady(joinPath(layout.modelsDir, spec.detFile)) &&
+    safeFileReady(joinPath(layout.modelsDir, spec.recFile)) &&
+    safeFileReady(joinPath(layout.modelsDir, spec.keysFile))
   );
 }
 
-function getInstalledLangIds(layout) {
-  if (!layout || !layout.installed) return [];
-  return RAPIDOCR_LANGS.filter((l) => isLangInstalled(layout, l.id)).map((l) => l.id);
+function modelPresetNeedsUpdate(layout, presetId, versions) {
+  if (!isModelPresetInstalled(layout, presetId)) return false;
+  const installedVer =
+    versions && versions.models && typeof versions.models[presetId] === "string"
+      ? versions.models[presetId]
+      : "";
+  return installedVer !== MODELSCOPE_VERSION;
 }
 
-function resolveRapidOcrLangId(prefs, layout) {
-  const fromPref = normalizeRapidLangId(prefs.language);
-  if (fromPref && isLangInstalled(layout, fromPref)) return fromPref;
-  const defaults = defaultLanguagesForContext();
-  for (let i = 0; i < defaults.length; i++) {
-    if (isLangInstalled(layout, defaults[i])) return defaults[i];
-  }
-  const installed = getInstalledLangIds(layout);
-  if (installed.length > 0) return installed[0];
-  return fromPref || defaults[0] || "zh-Hans";
+function getInstalledModelPresetIds(layout) {
+  if (!layout || !layout.modelsDir) return [];
+  return OFFLINE_MODEL_PRESETS.filter((m) => isModelPresetInstalled(layout, m.id)).map(
+    (m) => m.id
+  );
 }
 
-function isRapidOcrReady(prefs) {
-  if (isMacOS()) return false;
-  const layout = locateRapidOcrLayout();
-  if (!layout.installed || !isDetModelInstalled(layout)) return false;
-  const preferredLang = normalizeRapidLangId(prefs.language);
-  if (preferredLang) return isLangInstalled(layout, preferredLang);
-  return getInstalledLangIds(layout).length > 0;
+function resolveActiveModelPreset(prefs, layout) {
+  const preferred = getModelPreset(prefs && prefs.offlineModel);
+  if (isModelPresetInstalled(layout, preferred.id)) return preferred;
+  const installed = getInstalledModelPresetIds(layout);
+  if (installed.length > 0) return getModelPreset(installed[0]);
+  return preferred;
+}
+
+function isOfflineOcrReady(prefs) {
+  const layout = locateOcrCliLayout();
+  if (!isCliInstalled(layout)) return false;
+  const preferred = getModelPreset(prefs && prefs.offlineModel);
+  return isModelPresetInstalled(layout, preferred.id);
+}
+
+function pruneOldScreenCaptures(keepPath, maxKeep) {
+  const keepLimit = Math.max(1, Number(maxKeep) || MAX_CACHED_CAPTURES);
+  const dir = getScreenCaptureCacheDir();
+  if (!dir || !mioclip.fs || typeof mioclip.fs.readDir !== "function") return 0;
+  let removed = 0;
+  try {
+    if (!safeExists(dir)) return 0;
+    const entries = mioclip.fs.readDir(dir);
+    if (!Array.isArray(entries)) return 0;
+    const normalizedKeep = String(keepPath || "").replace(/[\\/]+/g, "/").toLowerCase();
+    const files = entries
+      .filter((e) => e && !e.isDir && e.name && /^(?:cap|screen)_\d+\.png$/i.test(String(e.name)))
+      .sort((a, b) => String(b.name).localeCompare(String(a.name)));
+    let kept = 0;
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      const fPath = String(f.path || joinPath(dir, f.name));
+      const norm = fPath.replace(/[\\/]+/g, "/").toLowerCase();
+      if (normalizedKeep && norm === normalizedKeep) {
+        kept++;
+        continue;
+      }
+      if (kept < keepLimit) {
+        kept++;
+        continue;
+      }
+      try {
+        if (mioclip.fs.remove(fPath)) removed++;
+      } catch (_) {}
+    }
+  } catch (_) {}
+  return removed;
 }
 
 function joinParagraphLines(text) {
@@ -543,91 +604,76 @@ function reconstructRapidOcrText(items) {
     .join("\n");
 }
 
-function runRapidOcr(imagePath, prefs) {
-  const layout = locateRapidOcrLayout();
-  if (!layout.installed || !isDetModelInstalled(layout)) {
-    throw new Error(tr("RapidOCR 运行时或检测模型未安装", "RapidOCR runtime or det model not installed"));
+function runOfflineOcr(imagePath, prefs) {
+  const layout = locateOcrCliLayout();
+  if (!isCliInstalled(layout)) {
+    throw new Error(tr("离线 OCR 运行时未安装", "Offline OCR runtime not installed"));
   }
-  const langId = resolveRapidOcrLangId(prefs, layout);
-  const spec = getLangSpec(langId);
-  if (!isLangInstalled(layout, langId)) {
+  const preset = resolveActiveModelPreset(prefs, layout);
+  if (!isModelPresetInstalled(layout, preset.id)) {
     throw new Error(
-      tr(`RapidOCR 语言模型 ${langId} 未安装`, `RapidOCR language model ${langId} not installed`)
+      tr(`离线模型 ${preset.shortLabel} 未安装`, `Offline model ${preset.shortLabel} not installed`)
     );
   }
-  const tmpName = "tmp_ocr.png";
-  const tmpPath = joinPath(layout.exeDir, tmpName);
-  mioclip.fs.copyFile(imagePath, tmpPath, { overwrite: true });
-  try {
-    const clsFile = safeExists(joinPath(layout.modelsDir, BUNDLED_CLS_FILE))
-      ? BUNDLED_CLS_FILE
-      : "";
-    const args = [
-      "--models=models",
-      `--det=${SHARED_DET_MODEL.file}`,
-      `--rec=${spec.recFile}`,
-      `--keys=${spec.keysFile}`,
-      "--ensureAscii=1",
-      "--numThread=4",
-      "--doAngle=0",
-      "--mostAngle=0",
-      "--maxSideLen=1024",
-      `--imagePath=${tmpName}`
-    ];
-    if (clsFile) args.splice(2, 0, `--cls=${clsFile}`);
-    const runRes = mioclip.run(layout.exePath, args, {
-      cwd: layout.exeDir,
-      hideWindow: true
-    });
-    const stdout = String((runRes && runRes.stdout) || "");
-    const stderr = String((runRes && runRes.stderr) || "");
-    if (!runRes || runRes.code !== 0) {
-      if (/timed out/i.test(stderr)) {
-        throw new Error(
-          tr(
-            "RapidOCR 识别超时（图片过大或文字过密），请框选小一些的区域或切换视觉大模型 / 系统 OCR",
-            "RapidOCR timed out on dense/large image; try a smaller region or Visual LLM / System OCR"
-          )
-        );
-      }
+  const args = [
+    `--models=${layout.modelsDir}`,
+    `--det=${preset.detFile}`,
+    `--rec=${preset.recFile}`,
+    `--keys=${preset.keysFile}`,
+    `--preset=${preset.presetArg}`,
+    "--threads=4",
+    "--max-side-len=1024",
+    "--format=json",
+    `--image=${imagePath}`
+  ];
+  const runRes = mioclip.run(layout.exePath, args, {
+    cwd: layout.binDir,
+    hideWindow: true
+  });
+  const stdout = String((runRes && runRes.stdout) || "");
+  const stderr = String((runRes && runRes.stderr) || "");
+  if (!runRes || runRes.code !== 0) {
+    if (/timed out/i.test(stderr)) {
       throw new Error(
         tr(
-          `RapidOCR 执行失败（code=${runRes ? runRes.code : -1}）：${stderr.slice(0, 160)}`,
-          `RapidOCR failed (code=${runRes ? runRes.code : -1}): ${stderr.slice(0, 160)}`
+          "离线 OCR 识别超时（图片过大或文字过密），请框选小一些的区域或切换 PP-OCRv5 Mobile / 视觉大模型",
+          "Offline OCR timed out on dense/large image; try a smaller region or PP-OCRv5 Mobile / Visual LLM"
         )
       );
     }
-    const jsonLine = stdout
-      .split(/\r?\n/)
-      .map((l) => l.trim())
-      .find((l) => l.startsWith("{") && l.endsWith("}"));
-    if (!jsonLine) {
-      throw new Error(tr("RapidOCR 未返回有效 JSON 结果", "RapidOCR returned no valid JSON output"));
-    }
-    const payload = JSON.parse(jsonLine);
-    if (payload.code === 101) {
-      return { text: "", language: langId, lines: 0, engineLabel: `RapidOCR · ${spec.shortLabel}` };
-    }
-    if (payload.code !== 100) {
-      throw new Error(
-        tr(
-          `RapidOCR 识别错误（code=${payload.code}）：${String(payload.data || "")}`,
-          `RapidOCR error (code=${payload.code}): ${String(payload.data || "")}`
-        )
-      );
-    }
-    const text = reconstructRapidOcrText(payload.data);
-    return {
-      text,
-      language: langId,
-      lines: Array.isArray(payload.data) ? payload.data.length : 0,
-      engineLabel: `RapidOCR · ${spec.shortLabel}`
-    };
-  } finally {
-    try {
-      mioclip.fs.remove(tmpPath);
-    } catch (_) {}
+    throw new Error(
+      tr(
+        `mioclip-ocr-cli 执行失败（code=${runRes ? runRes.code : -1}）：${stderr.slice(0, 180)}`,
+        `mioclip-ocr-cli failed (code=${runRes ? runRes.code : -1}): ${stderr.slice(0, 180)}`
+      )
+    );
   }
+  const jsonLine = stdout
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l.startsWith("{") && l.endsWith("}"));
+  if (!jsonLine) {
+    throw new Error(tr("mioclip-ocr-cli 未返回有效 JSON 结果", "mioclip-ocr-cli returned no valid JSON output"));
+  }
+  const payload = JSON.parse(jsonLine);
+  if (payload.code === 101) {
+    return { text: "", language: "auto", lines: 0, engineLabel: preset.shortLabel };
+  }
+  if (payload.code !== 100) {
+    throw new Error(
+      tr(
+        `离线 OCR 识别错误（code=${payload.code}）：${String(payload.data || "")}`,
+        `Offline OCR error (code=${payload.code}): ${String(payload.data || "")}`
+      )
+    );
+  }
+  const text = reconstructRapidOcrText(payload.data);
+  return {
+    text,
+    language: "auto",
+    lines: Array.isArray(payload.data) ? payload.data.length : 0,
+    engineLabel: preset.shortLabel
+  };
 }
 
 async function runVisionLlmOcr(imagePath, prefs) {
@@ -1151,14 +1197,14 @@ function sendTextToTranslate(text, prefs) {
 
 function buildEngineOptions(compact) {
   const opts = [];
-  if (!isMacOS()) {
-    opts.push({
-      value: "rapidocr",
-      label: compact
-        ? "RapidOCR"
-        : tr("RapidOCR 离线引擎（推荐 · PP-OCRv4）", "RapidOCR Offline (Recommended · PP-OCRv4)")
-    });
-  }
+  opts.push({
+    value: "rapidocr",
+    label: compact
+      ? tr("离线 OCR", "Offline OCR")
+      : isMacOS()
+        ? tr("离线 OCR（PP-OCRv6 / v5）", "Offline OCR (PP-OCRv6 / v5)")
+        : tr("离线 OCR（推荐 · PP-OCRv6 / v5）", "Offline OCR (Recommended · PP-OCRv6 / v5)")
+  });
   opts.push({
     value: "system",
     label: compact
@@ -1198,8 +1244,8 @@ function buildEngineOptions(compact) {
 
 async function recognizeImage(imagePath, prefs) {
   let out;
-  if (prefs.engine === "rapidocr" && !isMacOS()) {
-    out = runRapidOcr(imagePath, prefs);
+  if (prefs.engine === "rapidocr") {
+    out = runOfflineOcr(imagePath, prefs);
   } else if (prefs.engine === "vision_llm") {
     out = await runVisionLlmOcr(imagePath, prefs);
   } else if (prefs.engine === "baidu_ocr") {
@@ -1235,7 +1281,7 @@ async function captureAndRecognize(prefs) {
     );
     return { unsupported: true };
   }
-  if (prefs.engine === "rapidocr" && !isMacOS() && !isRapidOcrReady(prefs)) {
+  if (prefs.engine === "rapidocr" && !isOfflineOcrReady(prefs)) {
     return { needsSetup: true };
   }
   let cap;
@@ -1254,6 +1300,7 @@ async function captureAndRecognize(prefs) {
   if (!cap || !cap.path) {
     return { cancelled: true };
   }
+  pruneOldScreenCaptures(cap.path, MAX_CACHED_CAPTURES);
   try {
     const out = await recognizeImage(cap.path, prefs);
     return {
@@ -1280,107 +1327,155 @@ function formatMB(bytes) {
   return (Number(bytes || 0) / (1024 * 1024)).toFixed(1) + " MB";
 }
 
+function buildModelSelectOptions(layout, versions) {
+  return OFFLINE_MODEL_PRESETS.map((m) => {
+    const installed = isModelPresetInstalled(layout, m.id);
+    const needsUpd = modelPresetNeedsUpdate(layout, m.id, versions);
+    const base = isEn() ? m.labelEn : m.labelZh;
+    const suffix = needsUpd
+      ? tr(" · 可更新", " · Update")
+      : installed
+        ? tr(" · 已安装", " · Installed")
+        : ` · ~${m.sizeMB.toFixed(1)} MB`;
+    return {
+      value: m.id,
+      label: base + suffix
+    };
+  });
+}
+
 function buildSetupDoc(opts) {
   const o = opts && typeof opts === "object" ? opts : {};
   const prefs = loadPrefs();
-  const layout = locateRapidOcrLayout();
-  const detOk = isDetModelInstalled(layout);
-  const installedIds = getInstalledLangIds(layout);
-  const defaultIds = defaultLanguagesForContext();
-  const preselected = new Set(installedIds.length > 0 ? installedIds : defaultIds);
-  if (o.pendingCommand && !isRapidOcrReady(prefs)) {
-    const needed = normalizeRapidLangId(prefs.language) || defaultIds[0] || "zh-Hans";
-    preselected.add(needed);
-  }
-  const hasFiles = layout.installed || installedIds.length > 0;
-  const runtimeReady = layout.installed && detOk;
-  const ready = runtimeReady && installedIds.length > 0;
+  const layout = locateOcrCliLayout();
+  const versions = loadInstalledVersions();
+  const cliOk = isCliInstalled(layout);
+  const cliUpd = cliNeedsUpdate(layout, versions);
+  const activePreset = getModelPreset(o.selectedModel || prefs.offlineModel);
+  const modelOk = isModelPresetInstalled(layout, activePreset.id);
+  const modelUpd = modelPresetNeedsUpdate(layout, activePreset.id, versions);
+  const installedIds = getInstalledModelPresetIds(layout);
+  const hasAnyFiles = cliOk || installedIds.length > 0;
+  const ready = cliOk && modelOk;
+  const upToDate = ready && !cliUpd && !modelUpd;
 
-  const statusText = isMacOS()
+  const cliStateText = !cliOk
     ? tr(
-        "macOS 13+ 默认使用系统原生 Apple Vision，无需下载离线模型。",
-        "macOS 13+ uses native Apple Vision by default — no model download needed."
+        `运行时未安装（${OCR_CLI_RELEASE_TAG} · ~${layout.cliSpec.sizeMB.toFixed(1)} MB）`,
+        `Runtime not installed (${OCR_CLI_RELEASE_TAG} · ~${layout.cliSpec.sizeMB.toFixed(1)} MB)`
+      )
+    : cliUpd
+      ? tr(
+          `运行时可更新：${versions.cliTag || tr("旧版本", "older")} → ${OCR_CLI_RELEASE_TAG}（~${layout.cliSpec.sizeMB.toFixed(1)} MB）`,
+          `Runtime update available: ${versions.cliTag || "older"} → ${OCR_CLI_RELEASE_TAG} (~${layout.cliSpec.sizeMB.toFixed(1)} MB)`
+        )
+      : tr(
+          `运行时已就绪（${OCR_CLI_RELEASE_TAG}）`,
+          `Runtime ready (${OCR_CLI_RELEASE_TAG})`
+        );
+
+  const modelStateText = !modelOk
+    ? tr(
+        `模型未安装：${activePreset.shortLabel}（${MODELSCOPE_VERSION} · ~${activePreset.sizeMB.toFixed(1)} MB）`,
+        `Model not installed: ${activePreset.shortLabel} (${MODELSCOPE_VERSION} · ~${activePreset.sizeMB.toFixed(1)} MB)`
+      )
+    : modelUpd
+      ? tr(
+          `模型可更新：${activePreset.shortLabel}（${versions.models[activePreset.id] || tr("旧版本", "older")} → ${MODELSCOPE_VERSION}）`,
+          `Model update available: ${activePreset.shortLabel} (${versions.models[activePreset.id] || "older"} → ${MODELSCOPE_VERSION})`
+        )
+      : tr(
+          `模型已就绪：${activePreset.shortLabel}（${MODELSCOPE_VERSION}）`,
+          `Model ready: ${activePreset.shortLabel} (${MODELSCOPE_VERSION})`
+        );
+
+  const statusText = upToDate
+    ? tr(
+        `离线 OCR 已就绪 · 当前使用 ${activePreset.shortLabel}`,
+        `Offline OCR ready · Using ${activePreset.shortLabel}`
       )
     : ready
       ? tr(
-          `RapidOCR 已就绪 · 已安装语言：${installedIds.join(", ")}`,
-          `RapidOCR ready · Installed languages: ${installedIds.join(", ")}`
+          "离线 OCR 可正常使用，检测到可更新组件。",
+          "Offline OCR is ready; component update(s) available."
         )
       : tr(
-          "首次使用需下载 RapidOCR 离线运行时（~17.6 MB）与所选语言模型（PP-OCRv4，暗色终端/表格准确率远高于系统 OCR）。GitHub 资源自动遵循设置→关于中的镜像优先级并保底回源。",
-          "First-time setup downloads the RapidOCR runtime (~17.6 MB) and selected PP-OCRv4 language packs. GitHub assets follow Settings → About mirror priority with fallback."
+          "首次使用需按需下载自研离线运行时（mioclip-ocr-cli）与所选模型。GitHub 资源自动遵循设置→关于中的镜像优先级并保底回源。",
+          "First-time setup downloads mioclip-ocr-cli and the selected ONNX model. GitHub assets follow Settings → About mirror priority with fallback."
         );
 
   const blocks = [
     {
       type: "text",
       size: "xs",
-      tone: ready ? "success" : "muted",
+      tone: upToDate ? "success" : cliUpd || modelUpd ? "accent" : "muted",
       text: statusText
-    }
-  ];
-
-  if (!isMacOS()) {
-    blocks.push({ type: "divider" });
-    blocks.push({
-      type: "text",
-      size: "xs",
-      tone: "muted",
-      text: tr(
-        "选择要下载的识别语言（已根据当前系统语言预选）：",
-        "Select OCR language packs to download (pre-selected for your locale):"
-      )
-    });
-    for (let i = 0; i < RAPIDOCR_LANGS.length; i++) {
-      const lang = RAPIDOCR_LANGS[i];
-      const installed = isLangInstalled(layout, lang.id);
-      const labelBase = isEn() ? lang.labelEn : lang.labelZh;
-      const suffix = installed
-        ? tr(" · 已安装", " · Installed")
-        : ` · ~${lang.sizeMB.toFixed(1)} MB`;
-      blocks.push({
-        type: "toggle",
-        id: `lang_${lang.id}`,
-        label: labelBase + suffix,
-        checked: preselected.has(lang.id)
-      });
-    }
-    blocks.push({ type: "divider" });
-    blocks.push({
+    },
+    { type: "divider" },
+    {
+      type: "col",
+      gap: "xs",
+      children: [
+        { type: "text", size: "xs", tone: "muted", text: tr("离线模型档位", "Offline Model Preset") },
+        {
+          type: "select",
+          id: "setupModel",
+          value: activePreset.id,
+          options: buildModelSelectOptions(layout, versions),
+          on: { change: { action: "selectSetupModel" } }
+        }
+      ]
+    },
+    {
+      type: "col",
+      gap: "xs",
+      children: [
+        {
+          type: "text",
+          size: "xs",
+          tone: cliOk && !cliUpd ? "success" : "muted",
+          text: cliStateText
+        },
+        {
+          type: "text",
+          size: "xs",
+          tone: modelOk && !modelUpd ? "success" : "muted",
+          text: modelStateText
+        }
+      ]
+    },
+    { type: "divider" },
+    {
       type: "progress",
       id: "dlProgress",
-      value: ready ? 1 : 0,
-      label: ready ? tr("模型就绪", "Ready") : tr("等待下载", "Waiting"),
-      tone: ready ? "success" : "accent"
-    });
-    blocks.push({
+      hidden: true,
+      value: 0,
+      label: "",
+      tone: upToDate ? "success" : "accent"
+    },
+    {
       type: "text",
       id: "dlStatus",
       size: "xs",
       tone: "muted",
-      text: runtimeReady
-        ? tr(
-            "运行时与通用检测模型已就绪，可随时增删语言包。",
-            "Runtime and detection model installed. You can add or remove packs anytime."
-          )
-        : tr(
-            `点击下方按钮将多线程下载并解压至扩展数据目录（运行时 ~${RAPIDOCR_RUNTIME_SIZE_MB} MB + 通用检测 ~${SHARED_DET_MODEL.sizeMB} MB）。`,
-            `Download uses multi-threaded Range transfer into extension dataDir (runtime ~${RAPIDOCR_RUNTIME_SIZE_MB} MB + det ~${SHARED_DET_MODEL.sizeMB} MB).`
-          )
-    });
-  }
+      text: tr(
+        "点击右下角按钮开始下载运行时与所选模型（升级运行时不会重下模型，切换/升级模型也不会重下运行时）。",
+        "Click below to download runtime and selected model. Runtime and model versions are tracked independently."
+      )
+    }
+  ];
 
   const footerChildren = [];
   if (o.fromSettings) {
     footerChildren.push({
       type: "button",
       id: "btnBackSettings",
-      icon: "arrow-left",
+      icon: "chevron-left",
       label: tr("返回设置", "Back"),
       variant: "ghost",
       on: { press: { action: "backToSettings" } }
     });
-  } else if (!isMacOS()) {
+  } else {
     footerChildren.push({
       type: "button",
       id: "btnUseSystem",
@@ -1390,12 +1485,12 @@ function buildSetupDoc(opts) {
     });
   }
 
-  if (!isMacOS() && hasFiles) {
+  if (hasAnyFiles) {
     footerChildren.push({
       type: "button",
       id: "btnRemoveModels",
       icon: "trash",
-      label: tr("删除模型", "Remove"),
+      label: tr("清理全部", "Remove All"),
       variant: "ghost",
       on: { press: { action: "removeModels" } }
     });
@@ -1417,30 +1512,35 @@ function buildSetupDoc(opts) {
     });
   }
 
-  if (!isMacOS()) {
-    footerChildren.push({
-      type: "button",
-      id: "btnDownload",
-      icon: "download",
-      label: runtimeReady
-        ? tr("下载所选语言", "Download Selected")
-        : tr("下载并启用 RapidOCR", "Download & Enable"),
-      variant: "primary",
-      on: { press: { action: "downloadModels" } }
-    });
+  let dlLabel;
+  if (!cliOk && !modelOk) {
+    dlLabel = tr("下载并启用离线 OCR", "Download & Enable");
+  } else if (upToDate) {
+    dlLabel = tr("已是最新", "Up to date");
+  } else if (cliUpd && modelUpd) {
+    dlLabel = tr("更新运行时与模型", "Update Runtime & Model");
+  } else if (!cliOk || cliUpd) {
+    dlLabel = cliOk
+      ? tr("仅更新运行时", "Update Runtime Only")
+      : tr("下载运行时", "Download Runtime");
+  } else if (modelUpd) {
+    dlLabel = tr("仅更新模型", "Update Model Only");
   } else {
-    footerChildren.push({
-      type: "button",
-      id: "btnStartOcr",
-      icon: OCR_ICON_SVG,
-      label: tr("立即截图识别", "Capture OCR"),
-      variant: "primary",
-      on: { press: { action: "startPendingCommand" } }
-    });
+    dlLabel = tr("下载所选模型", "Download Model");
   }
 
+  footerChildren.push({
+    type: "button",
+    id: "btnDownload",
+    icon: "download",
+    label: dlLabel,
+    disabled: upToDate,
+    variant: "primary",
+    on: { press: { action: "downloadModels" } }
+  });
+
   return {
-    title: tr("截图 OCR · 离线引擎与模型", "Screen OCR · Engine & Models"),
+    title: tr("截图 OCR · 离线运行时与模型", "Screen OCR · Runtime & Models"),
     icon: "download",
     width: 540,
     maxHeight: 540,
@@ -1456,7 +1556,8 @@ function buildSetupDoc(opts) {
     state: {
       view: "setup",
       pendingCommand: o.pendingCommand || "ocr",
-      fromSettings: !!o.fromSettings
+      fromSettings: !!o.fromSettings,
+      selectedModel: activePreset.id
     },
     blocks,
     footer: {
@@ -1632,8 +1733,8 @@ function buildOcrDoc(result) {
 
 function buildSettingsDoc() {
   const prefs = loadPrefs();
-  const layout = locateRapidOcrLayout();
-  const installedIds = getInstalledLangIds(layout);
+  const layout = locateOcrCliLayout();
+  const versions = loadInstalledVersions();
   const extList = listAvailableTargetExtensions();
   const extOptions = [];
   for (let i = 0; i < extList.length; i++) {
@@ -1668,57 +1769,166 @@ function buildSettingsDoc() {
     }
   ];
 
-  if (!isMacOS()) {
-    const rapidStatus =
-      layout.installed && isDetModelInstalled(layout) && installedIds.length > 0
+  let offlineState = { view: "settings" };
+  if (prefs.engine === "rapidocr") {
+    const activePreset = getModelPreset(prefs.offlineModel);
+    const cliOk = isCliInstalled(layout);
+    const cliUpd = cliNeedsUpdate(layout, versions);
+    const modelOk = isModelPresetInstalled(layout, activePreset.id);
+    const modelUpd = modelPresetNeedsUpdate(layout, activePreset.id, versions);
+    const installedIds = getInstalledModelPresetIds(layout);
+    const hasAnyFiles = cliOk || installedIds.length > 0;
+    const ready = cliOk && modelOk;
+    const upToDate = ready && !cliUpd && !modelUpd;
+    offlineState = { view: "settings", selectedModel: activePreset.id };
+
+    const cliStateText = !cliOk
+      ? tr(
+          `运行时未安装（${OCR_CLI_RELEASE_TAG} · ~${layout.cliSpec.sizeMB.toFixed(1)} MB）`,
+          `Runtime not installed (${OCR_CLI_RELEASE_TAG} · ~${layout.cliSpec.sizeMB.toFixed(1)} MB)`
+        )
+      : cliUpd
         ? tr(
-            `RapidOCR 已就绪 · 语言包：${installedIds.join(", ")}`,
-            `RapidOCR ready · Packs: ${installedIds.join(", ")}`
+            `运行时可更新：${versions.cliTag || tr("旧版本", "older")} → ${OCR_CLI_RELEASE_TAG}（~${layout.cliSpec.sizeMB.toFixed(1)} MB）`,
+            `Runtime update available: ${versions.cliTag || "older"} → ${OCR_CLI_RELEASE_TAG} (~${layout.cliSpec.sizeMB.toFixed(1)} MB)`
           )
         : tr(
-            "RapidOCR 尚未下载完整，点击右侧按钮下载运行时与语言包。",
-            "RapidOCR is not fully installed yet. Click to download."
+            `运行时已就绪（${OCR_CLI_RELEASE_TAG}）`,
+            `Runtime ready (${OCR_CLI_RELEASE_TAG})`
           );
+
+    const modelStateText = !modelOk
+      ? tr(
+          `模型未安装：${activePreset.shortLabel}（${MODELSCOPE_VERSION} · ~${activePreset.sizeMB.toFixed(1)} MB）`,
+          `Model not installed: ${activePreset.shortLabel} (${MODELSCOPE_VERSION} · ~${activePreset.sizeMB.toFixed(1)} MB)`
+        )
+      : modelUpd
+        ? tr(
+            `模型可更新：${activePreset.shortLabel}（${versions.models[activePreset.id] || tr("旧版本", "older")} → ${MODELSCOPE_VERSION}）`,
+            `Model update available: ${activePreset.shortLabel} (${versions.models[activePreset.id] || "older"} → ${MODELSCOPE_VERSION})`
+          )
+        : tr(
+            `模型已就绪：${activePreset.shortLabel}（${MODELSCOPE_VERSION}）`,
+            `Model ready: ${activePreset.shortLabel} (${MODELSCOPE_VERSION})`
+          );
+
+    let dlLabel;
+    if (!cliOk && !modelOk) {
+      dlLabel = tr("下载运行时与模型", "Download Runtime & Model");
+    } else if (upToDate) {
+      dlLabel = tr("已是最新", "Up to date");
+    } else if (cliUpd && modelUpd) {
+      dlLabel = tr("更新运行时与模型", "Update Runtime & Model");
+    } else if (!cliOk || cliUpd) {
+      dlLabel = cliOk
+        ? tr("更新运行时", "Update Runtime")
+        : tr("下载运行时", "Download Runtime");
+    } else if (modelUpd) {
+      dlLabel = tr("更新模型", "Update Model");
+    } else {
+      dlLabel = tr("下载所选模型", "Download Model");
+    }
+
+    const actionRowChildren = [
+      {
+        type: "button",
+        id: "btnDownload",
+        icon: "download",
+        label: dlLabel,
+        disabled: upToDate,
+        variant: upToDate ? "secondary" : "primary",
+        on: { press: { action: "downloadModels" } }
+      }
+    ];
+    if (hasAnyFiles) {
+      actionRowChildren.push({
+        type: "button",
+        id: "btnRemoveModels",
+        icon: "trash",
+        label: tr("清理模型", "Remove Models"),
+        variant: "ghost",
+        on: { press: { action: "removeModels" } }
+      });
+    }
+
     blocks.push({
-      type: "row",
+      type: "col",
       gap: "xs",
-      align: "center",
       children: [
-        { type: "text", size: "xs", tone: "muted", text: rapidStatus, style: { flex: 1 } },
+        { type: "text", size: "xs", tone: "muted", text: tr("离线模型档位", "Offline Model Preset") },
         {
-          type: "button",
-          id: "btnOpenSetup",
-          icon: "download",
-          label: tr("下载 / 管理离线语言包", "Manage Models"),
-          variant: "secondary",
-          on: { press: { action: "openSetup" } }
+          type: "select",
+          id: "optOfflineModel",
+          value: activePreset.id,
+          options: buildModelSelectOptions(layout, versions),
+          on: { change: { action: "saveSettings" } }
+        }
+      ]
+    });
+    blocks.push({
+      type: "col",
+      gap: "xs",
+      children: [
+        {
+          type: "text",
+          size: "xs",
+          tone: cliOk && !cliUpd ? "success" : "muted",
+          text: cliStateText
+        },
+        {
+          type: "text",
+          size: "xs",
+          tone: modelOk && !modelUpd ? "success" : "muted",
+          text: modelStateText
+        },
+        {
+          type: "progress",
+          id: "dlProgress",
+          hidden: true,
+          value: 0,
+          label: "",
+          tone: "accent"
+        },
+        {
+          type: "text",
+          id: "dlStatus",
+          hidden: true,
+          size: "xs",
+          tone: "muted",
+          text: ""
+        },
+        {
+          type: "row",
+          gap: "xs",
+          align: "center",
+          children: actionRowChildren
+        }
+      ]
+    });
+  } else {
+    blocks.push({
+      type: "col",
+      gap: "xs",
+      children: [
+        { type: "text", size: "xs", tone: "muted", text: tr("识别语言", "OCR Language") },
+        {
+          type: "select",
+          id: "optLang",
+          value: prefs.language,
+          options: [
+            { value: "", label: tr("自动（跟随界面语言）", "Auto (Follow UI Language)") },
+            { value: "zh-Hans", label: tr("简体中文（中英数）", "Chinese (Simplified)") },
+            { value: "zh-Hant", label: tr("繁体中文", "Chinese (Traditional)") },
+            { value: "en", label: "English" },
+            { value: "ja", label: "日本語" },
+            { value: "ko", label: "한국어" },
+            { value: "latin", label: tr("拉丁语系（德 / 法 / 西等）", "Latin (DE / FR / ES etc.)") }
+          ],
+          on: { change: { action: "saveSettings" } }
         }
       ]
     });
   }
-
-  blocks.push({
-    type: "col",
-    gap: "xs",
-    children: [
-      { type: "text", size: "xs", tone: "muted", text: tr("识别语言", "OCR Language") },
-      {
-        type: "select",
-        id: "optLang",
-        value: prefs.language,
-        options: [
-          { value: "", label: tr("自动（跟随界面语言）", "Auto (Follow UI Language)") },
-          { value: "zh-Hans", label: tr("简体中文（中英数）", "Chinese (Simplified)") },
-          { value: "zh-Hant", label: tr("繁体中文", "Chinese (Traditional)") },
-          { value: "en", label: "English" },
-          { value: "ja", label: "日本語" },
-          { value: "ko", label: "한국어" },
-          { value: "latin", label: tr("拉丁语系（德 / 法 / 西等）", "Latin (DE / FR / ES etc.)") }
-        ],
-        on: { change: { action: "saveSettings" } }
-      }
-    ]
-  });
 
   if (prefs.engine === "vision_llm") {
     const keySaved = hasVisionApiKey();
@@ -1989,7 +2199,7 @@ function buildSettingsDoc() {
     icon: OCR_ICON_SVG,
     width: 500,
     maxHeight: 540,
-    state: { view: "settings" },
+    state: offlineState,
     blocks
   };
 }
@@ -2002,8 +2212,12 @@ function readCurrentText(ev) {
 
 function patchDownloadProgress(value, label, statusText, disableDownload) {
   const ops = [
-    { op: "patchNode", id: "dlProgress", patch: { value: Math.max(0, Math.min(1, value)), label } },
-    { op: "patchNode", id: "dlStatus", patch: { text: statusText } }
+    {
+      op: "patchNode",
+      id: "dlProgress",
+      patch: { hidden: false, value: Math.max(0, Math.min(1, value)), label }
+    },
+    { op: "patchNode", id: "dlStatus", patch: { hidden: false, text: statusText } }
   ];
   if (typeof disableDownload === "boolean") {
     ops.push({ op: "patchNode", id: "btnDownload", patch: { disabled: disableDownload } });
@@ -2011,6 +2225,117 @@ function patchDownloadProgress(value, label, statusText, disableDownload) {
   try {
     mioclip.patchUI(ops, { mode: "atomic" });
   } catch (_) {}
+}
+
+function removeDirFilesRecursive(dir) {
+  let removed = 0;
+  if (!dir || !safeExists(dir)) return 0;
+  try {
+    const entries = mioclip.fs.readDir(dir);
+    if (Array.isArray(entries)) {
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        if (!e || !e.path) continue;
+        if (e.isDir) {
+          removed += removeDirFilesRecursive(e.path);
+        } else {
+          try {
+            if (mioclip.fs.remove(e.path)) removed++;
+          } catch (_) {}
+        }
+      }
+    }
+  } catch (_) {}
+  try {
+    mioclip.fs.remove(dir);
+  } catch (_) {}
+  return removed;
+}
+
+function cleanupDeprecatedAfterReady(layout, versions) {
+  const result = {
+    legacyRemoved: 0,
+    obsoleteBinRemoved: 0,
+    obsoleteModelsRemoved: 0,
+    totalRemoved: 0
+  };
+  if (!isCliInstalled(layout)) return result;
+
+  // 1. Clean legacy RapidOCR-json v1.x runtime, models, and download cache.
+  result.legacyRemoved += removeDirFilesRecursive(getLegacyRapidOcrRoot());
+  result.legacyRemoved += removeDirFilesRecursive(getLegacyRapidOcrCacheDir());
+
+  // 2. Clean obsolete files inside ocr-cli/bin (keep current CLI exe and ONNXRuntime shared libs).
+  if (layout.binDir && safeExists(layout.binDir) && mioclip.fs && typeof mioclip.fs.readDir === "function") {
+    const keepExe = String((layout.cliSpec && layout.cliSpec.exe) || "").toLowerCase();
+    const ortLibRe = /^(?:lib)?onnxruntime.*\.(?:dll|dylib|so(?:\.\d+)*)$/i;
+    try {
+      const entries = mioclip.fs.readDir(layout.binDir);
+      if (Array.isArray(entries)) {
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          if (!e || !e.path) continue;
+          const name = String(e.name || "");
+          if (e.isDir) {
+            result.obsoleteBinRemoved += removeDirFilesRecursive(e.path);
+            continue;
+          }
+          const lower = name.toLowerCase();
+          if (lower === keepExe || ortLibRe.test(name)) continue;
+          try {
+            if (mioclip.fs.remove(e.path)) result.obsoleteBinRemoved++;
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 3. Clean orphan model files not referenced by any current OFFLINE_MODEL_PRESETS entry.
+  if (layout.modelsDir && safeExists(layout.modelsDir) && mioclip.fs && typeof mioclip.fs.readDir === "function") {
+    const allowedFiles = new Set();
+    for (let i = 0; i < OFFLINE_MODEL_PRESETS.length; i++) {
+      const p = OFFLINE_MODEL_PRESETS[i];
+      if (p.detFile) allowedFiles.add(String(p.detFile).toLowerCase());
+      if (p.recFile) allowedFiles.add(String(p.recFile).toLowerCase());
+      if (p.keysFile) allowedFiles.add(String(p.keysFile).toLowerCase());
+    }
+    try {
+      const entries = mioclip.fs.readDir(layout.modelsDir);
+      if (Array.isArray(entries)) {
+        for (let i = 0; i < entries.length; i++) {
+          const e = entries[i];
+          if (!e || !e.path) continue;
+          if (e.isDir) {
+            result.obsoleteModelsRemoved += removeDirFilesRecursive(e.path);
+            continue;
+          }
+          const lower = String(e.name || "").toLowerCase();
+          if (allowedFiles.has(lower)) continue;
+          try {
+            if (mioclip.fs.remove(e.path)) result.obsoleteModelsRemoved++;
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+  }
+
+  // 4. Prune retired model version keys.
+  if (versions && versions.models && typeof versions.models === "object") {
+    const validIds = new Set(OFFLINE_MODEL_PRESETS.map((m) => m.id));
+    let pruned = false;
+    const keys = Object.keys(versions.models);
+    for (let i = 0; i < keys.length; i++) {
+      if (!validIds.has(keys[i])) {
+        delete versions.models[keys[i]];
+        pruned = true;
+      }
+    }
+    if (pruned) saveInstalledVersions(versions);
+  }
+
+  result.totalRemoved =
+    result.legacyRemoved + result.obsoleteBinRemoved + result.obsoleteModelsRemoved;
+  return result;
 }
 
 async function handleDownloadModels(ev) {
@@ -2023,65 +2348,87 @@ async function handleDownloadModels(ev) {
   }
   const values = ev && ev.values && typeof ev.values === "object" ? ev.values : {};
   const state = ev && ev.state && typeof ev.state === "object" ? ev.state : {};
-  const selectedLangs = RAPIDOCR_LANGS.filter((l) => !!values[`lang_${l.id}`]).map((l) => l.id);
-  if (selectedLangs.length === 0) {
-    mioclip.toast(tr("请至少勾选一种识别语言", "Select at least one language pack"), "error");
-    return;
-  }
+  const prefs = loadPrefs();
+  const targetModelId =
+    typeof values.setupModel === "string" && values.setupModel
+      ? values.setupModel
+      : typeof values.optOfflineModel === "string" && values.optOfflineModel
+        ? values.optOfflineModel
+        : typeof state.selectedModel === "string" && state.selectedModel
+          ? state.selectedModel
+          : prefs.offlineModel;
+  const inSettings = state.view === "settings";
+  const preset = getModelPreset(targetModelId);
 
-  let layout = locateRapidOcrLayout();
-  const root = getRapidOcrRoot();
-  const cacheDir = getRapidOcrCacheDir();
+  let layout = locateOcrCliLayout();
+  const versions = loadInstalledVersions();
+  const cacheDir = getOcrCliCacheDir();
   const tasks = [];
 
-  if (!layout.installed) {
+  const needCli = !isCliInstalled(layout) || cliNeedsUpdate(layout, versions);
+  const needModel =
+    !isModelPresetInstalled(layout, preset.id) ||
+    modelPresetNeedsUpdate(layout, preset.id, versions);
+  const forceModelUpdate = modelPresetNeedsUpdate(layout, preset.id, versions);
+
+  if (needCli) {
     tasks.push({
-      kind: "runtime",
-      label: tr("RapidOCR 运行时", "RapidOCR Runtime"),
-      url: RAPIDOCR_RUNTIME_URL,
-      dest: joinPath(cacheDir, "RapidOCR-json.v0.1.0.zip"),
-      useMirror: true
+      kind: "cli",
+      label: `mioclip-ocr-cli (${OCR_CLI_RELEASE_TAG})`,
+      url: `${OCR_CLI_BASE_URL}/${layout.cliSpec.zip}`,
+      dest: joinPath(cacheDir, layout.cliSpec.zip),
+      useMirror: true,
+      threads: 1
     });
   }
-  if (!isDetModelInstalled(layout)) {
-    tasks.push({
-      kind: "det",
-      label: tr("通用检测模型 (PP-OCRv4)", "Detection Model (PP-OCRv4)"),
-      url: SHARED_DET_MODEL.url,
-      fileName: SHARED_DET_MODEL.file,
-      useMirror: false
-    });
-  }
-  for (let i = 0; i < selectedLangs.length; i++) {
-    const spec = getLangSpec(selectedLangs[i]);
-    if (!isLangInstalled(layout, spec.id)) {
-      tasks.push({
-        kind: "lang_file",
-        label: `${spec.shortLabel} (${spec.recFile})`,
-        url: spec.recUrl,
-        fileName: spec.recFile,
-        useMirror: false
-      });
-      tasks.push({
-        kind: "lang_file",
-        label: `${spec.shortLabel} (${spec.keysFile})`,
-        url: spec.keysUrl,
-        fileName: spec.keysFile,
-        useMirror: false
-      });
+
+  if (needModel) {
+    const modelFiles = [
+      { file: preset.detFile, url: preset.detUrl, label: `${preset.shortLabel} det` },
+      { file: preset.recFile, url: preset.recUrl, label: `${preset.shortLabel} rec` },
+      { file: preset.keysFile, url: preset.keysUrl, label: `${preset.shortLabel} dict` }
+    ];
+    for (let i = 0; i < modelFiles.length; i++) {
+      const mf = modelFiles[i];
+      if (forceModelUpdate || !safeExists(joinPath(layout.modelsDir, mf.file))) {
+        tasks.push({
+          kind: "model_file",
+          label: `${mf.label} (${mf.file})`,
+          url: mf.url,
+          fileName: mf.file,
+          useMirror: false,
+          threads: 4
+        });
+      }
     }
   }
 
   if (tasks.length === 0) {
-    const prefs = loadPrefs();
+    const cleaned = cleanupDeprecatedAfterReady(layout, versions);
     prefs.engine = "rapidocr";
-    savePrefs(prefs);
-    mioclip.toast(tr("所选模型均已安装", "All selected models are already installed"));
+    prefs.offlineModel = preset.id;
+    saveLocalPrefs(prefs);
+    const cleanNote =
+      cleaned.totalRemoved > 0
+        ? tr(
+            `（已自动清理 ${cleaned.totalRemoved} 个旧版/废弃文件）`,
+            ` (cleaned ${cleaned.totalRemoved} deprecated file(s))`
+          )
+        : "";
+    mioclip.toast(
+      tr(
+        `运行时与所选模型均已安装且为最新${cleanNote}`,
+        `Runtime and selected model are up to date${cleanNote}`
+      )
+    );
     mioclip.showUI(
-      buildSetupDoc({
-        pendingCommand: state.pendingCommand || "ocr",
-        fromSettings: !!state.fromSettings
-      })
+      inSettings
+        ? buildSettingsDoc()
+        : buildSetupDoc({
+            pendingCommand: state.pendingCommand || "ocr",
+            fromSettings: !!state.fromSettings,
+            selectedModel: preset.id
+          })
     );
     return;
   }
@@ -2089,29 +2436,36 @@ async function handleDownloadModels(ev) {
   patchDownloadProgress(
     0.02,
     tr("准备下载…", "Preparing…"),
-    tr(`共 ${tasks.length} 项任务，开始多线程下载…`, `Starting ${tasks.length} download task(s)…`),
+    tr(`共 ${tasks.length} 项任务，开始下载…`, `Starting ${tasks.length} download task(s)…`),
     true
   );
 
   try {
+    let modelFilesCount = 0;
+    let modelFilesDone = 0;
+    for (let i = 0; i < tasks.length; i++) {
+      if (tasks[i].kind === "model_file") modelFilesCount++;
+    }
+
     for (let i = 0; i < tasks.length; i++) {
       const task = tasks[i];
       const baseFrac = i / tasks.length;
       const stepSpan = 1 / tasks.length;
       const destPath =
-        task.kind === "runtime" ? task.dest : joinPath(layout.modelsDir, task.fileName);
+        task.kind === "cli" ? task.dest : joinPath(layout.modelsDir, task.fileName);
 
       const dlRes = await mioclip.download(task.url, destPath, {
         useMirror: task.useMirror,
-        threads: 4,
-        timeout: 60000,
+        threads: task.threads,
+        idleTimeout: 10000,
+        timeout: 90000,
         overwrite: true,
         onProgress(p) {
           const inner = p && typeof p.percent === "number" ? p.percent / 100 : 0;
           const totalFrac = baseFrac + inner * stepSpan;
           const detail =
             p && p.total
-              ? `${formatMB(p.loaded)} / ${formatMB(p.total)} (${Math.round((p.percent || 0))}%)`
+              ? `${formatMB(p.loaded)} / ${formatMB(p.total)} (${Math.round(p.percent || 0)}%)`
               : p && p.loaded
                 ? formatMB(p.loaded)
                 : "";
@@ -2129,35 +2483,77 @@ async function handleDownloadModels(ev) {
         );
       }
 
-      if (task.kind === "runtime") {
+      if (task.kind === "cli") {
         patchDownloadProgress(
           baseFrac + stepSpan * 0.95,
           tr("正在解压运行时…", "Extracting runtime…"),
-          tr("正在解压 RapidOCR-json.v0.1.0.zip…", "Extracting RapidOCR-json.v0.1.0.zip…"),
+          tr(`正在解压 ${layout.cliSpec.zip}…`, `Extracting ${layout.cliSpec.zip}…`),
           true
         );
-        mioclip.archive.unzip(destPath, root, { overwrite: true });
+        mioclip.archive.unzip(destPath, layout.binDir, { overwrite: true });
         try {
           mioclip.fs.remove(destPath);
         } catch (_) {}
-        layout = locateRapidOcrLayout();
-        if (!layout.installed) {
-          throw new Error(tr("解压后未找到 RapidOCR_json.exe", "RapidOCR_json.exe not found after unzip"));
+        layout = locateOcrCliLayout();
+        if (!isCliInstalled(layout)) {
+          throw new Error(
+            tr(
+              `解压后未找到 ${layout.cliSpec.exe}`,
+              `${layout.cliSpec.exe} not found after unzip`
+            )
+          );
+        }
+        if (!isWindows() && typeof mioclip.run === "function") {
+          try {
+            mioclip.run("chmod", ["+x", layout.exePath], { hideWindow: true });
+          } catch (_) {}
+        }
+        versions.cliTag = OCR_CLI_RELEASE_TAG;
+        saveInstalledVersions(versions);
+      } else if (task.kind === "model_file") {
+        modelFilesDone++;
+        if (modelFilesDone >= modelFilesCount && isModelPresetInstalled(layout, preset.id)) {
+          versions.models[preset.id] = MODELSCOPE_VERSION;
+          saveInstalledVersions(versions);
         }
       }
     }
 
-    const prefs = loadPrefs();
-    prefs.engine = "rapidocr";
-    prefs.setupPrompted = true;
-    savePrefs(prefs);
+    if (needModel && modelFilesCount === 0 && isModelPresetInstalled(layout, preset.id)) {
+      versions.models[preset.id] = MODELSCOPE_VERSION;
+      saveInstalledVersions(versions);
+    }
 
-    mioclip.toast(tr("RapidOCR 模型下载完成并已启用", "RapidOCR installed & enabled"));
+    const cleaned = isModelPresetInstalled(layout, preset.id)
+      ? cleanupDeprecatedAfterReady(layout, versions)
+      : { totalRemoved: 0 };
+
+    prefs.engine = "rapidocr";
+    prefs.offlineModel = preset.id;
+    prefs.setupPrompted = true;
+    saveLocalPrefs(prefs);
+
+    const cleanNote =
+      cleaned.totalRemoved > 0
+        ? tr(
+            `（已自动清理 ${cleaned.totalRemoved} 个旧版/废弃文件）`,
+            ` (cleaned ${cleaned.totalRemoved} deprecated file(s))`
+          )
+        : "";
+    mioclip.toast(
+      tr(
+        `${preset.shortLabel} 已就绪并启用${cleanNote}`,
+        `${preset.shortLabel} ready & enabled${cleanNote}`
+      )
+    );
     mioclip.showUI(
-      buildSetupDoc({
-        pendingCommand: state.pendingCommand || "ocr",
-        fromSettings: !!state.fromSettings
-      })
+      inSettings
+        ? buildSettingsDoc()
+        : buildSetupDoc({
+            pendingCommand: state.pendingCommand || "ocr",
+            fromSettings: !!state.fromSettings,
+            selectedModel: preset.id
+          })
     );
   } catch (err) {
     const msg = err && err.message ? err.message : String(err);
@@ -2168,47 +2564,34 @@ async function handleDownloadModels(ev) {
 
 function handleRemoveModels(ev) {
   const state = ev && ev.state && typeof ev.state === "object" ? ev.state : {};
-  const layout = locateRapidOcrLayout();
+  const layout = locateOcrCliLayout();
   let removed = 0;
 
-  const tryRemove = (p) => {
-    if (!p || !safeExists(p)) return;
-    try {
-      if (mioclip.fs.remove(p)) removed++;
-    } catch (_) {}
-  };
+  removed += removeDirFilesRecursive(layout.modelsDir);
+  removed += removeDirFilesRecursive(layout.binDir);
+  removed += removeDirFilesRecursive(getOcrCliCacheDir());
+  // Also clean up legacy RapidOCR-json v0.1.0 directories if present
+  removed += removeDirFilesRecursive(getLegacyRapidOcrRoot());
+  removed += removeDirFilesRecursive(getLegacyRapidOcrCacheDir());
 
-  if (layout.modelsDir && safeExists(layout.modelsDir)) {
-    try {
-      const entries = mioclip.fs.readDir(layout.modelsDir);
-      if (Array.isArray(entries)) {
-        for (let i = 0; i < entries.length; i++) {
-          const e = entries[i];
-          if (e && !e.isDir && e.path) tryRemove(e.path);
-        }
-      }
-    } catch (_) {}
-    tryRemove(joinPath(layout.modelsDir, SHARED_DET_MODEL.file));
-    tryRemove(joinPath(layout.modelsDir, BUNDLED_CLS_FILE));
-    for (let i = 0; i < RAPIDOCR_LANGS.length; i++) {
-      tryRemove(joinPath(layout.modelsDir, RAPIDOCR_LANGS[i].recFile));
-      tryRemove(joinPath(layout.modelsDir, RAPIDOCR_LANGS[i].keysFile));
-    }
-  }
-  tryRemove(layout.exePath);
-  tryRemove(joinPath(layout.exeDir, "tmp_ocr.png"));
-  tryRemove(joinPath(getRapidOcrCacheDir(), "RapidOCR-json.v0.1.0.zip"));
+  try {
+    mioclip.storage.remove(OCR_VERSIONS_KEY);
+  } catch (_) {}
 
   mioclip.toast(
     removed > 0
-      ? tr(`已清理 ${removed} 个离线模型文件`, `Removed ${removed} local model file(s)`)
-      : tr("没有可清理的模型文件", "No local model files found")
+      ? tr(`已清理 ${removed} 个离线运行时与模型文件`, `Removed ${removed} local runtime/model file(s)`)
+      : tr("没有可清理的离线文件", "No local runtime/model files found")
   );
+  const inSettings = state.view === "settings";
   mioclip.showUI(
-    buildSetupDoc({
-      pendingCommand: state.pendingCommand || "ocr",
-      fromSettings: !!state.fromSettings
-    })
+    inSettings
+      ? buildSettingsDoc()
+      : buildSetupDoc({
+          pendingCommand: state.pendingCommand || "ocr",
+          fromSettings: !!state.fromSettings,
+          selectedModel: state.selectedModel
+        })
   );
 }
 
@@ -2263,14 +2646,31 @@ async function handleSettingsAction(ev) {
     mioclip.showUI(buildSettingsDoc());
     return;
   }
+  if (action === "selectSetupModel") {
+    const values = ev.values && typeof ev.values === "object" ? ev.values : {};
+    const state = ev.state && typeof ev.state === "object" ? ev.state : {};
+    const nextModel = String(values.setupModel || DEFAULT_OFFLINE_MODEL);
+    mioclip.showUI(
+      buildSetupDoc({
+        pendingCommand: state.pendingCommand || "ocr",
+        fromSettings: !!state.fromSettings,
+        selectedModel: nextModel
+      })
+    );
+    return;
+  }
   if (action !== "saveSettings") return;
 
   const values = ev.values && typeof ev.values === "object" ? ev.values : {};
   const prev = loadPrefs();
   const prevEngine = prev.engine;
+  const prevModel = prev.offlineModel;
   const nextEngine = values.optEngine != null ? String(values.optEngine) : prev.engine;
+  const nextModel =
+    values.optOfflineModel != null ? String(values.optOfflineModel) : prev.offlineModel;
   savePrefs({
     engine: nextEngine,
+    offlineModel: nextModel,
     language: values.optLang != null ? String(values.optLang) : prev.language,
     translateExtId:
       values.optTranslateExt != null ? String(values.optTranslateExt) : prev.translateExtId,
@@ -2312,7 +2712,7 @@ async function handleSettingsAction(ev) {
     mioclip.storage.secret.set(TENCENT_SECRET_KEY_SECRET, values.optTencentSecretKey.trim());
   }
   mioclip.toast(tr("已保存设置", "Settings saved"));
-  if (nextEngine !== prevEngine) {
+  if (nextEngine !== prevEngine || nextModel !== prevModel) {
     mioclip.showUI(buildSettingsDoc());
   }
 }
@@ -2336,7 +2736,7 @@ async function handleRecognizeFile(rawPath) {
     return;
   }
   const prefs = loadPrefs();
-  if (prefs.engine === "rapidocr" && !isMacOS() && !isRapidOcrReady(prefs)) {
+  if (prefs.engine === "rapidocr" && !isOfflineOcrReady(prefs)) {
     mioclip.showUI(buildSetupDoc({}));
     return;
   }
@@ -2417,7 +2817,7 @@ module.exports = {
     if (isMacOS()) return;
     if (ev.reason !== "install" || ev.batch) return;
     const prefs = loadPrefs();
-    if (prefs.engine !== "rapidocr" || prefs.setupPrompted || isRapidOcrReady(prefs)) return;
+    if (prefs.engine !== "rapidocr" || prefs.setupPrompted || isOfflineOcrReady(prefs)) return;
     prefs.setupPrompted = true;
     saveLocalPrefs(prefs);
     if (hasExtensionsApi()) {
@@ -2441,6 +2841,18 @@ module.exports = {
     const state = ev.state && typeof ev.state === "object" ? ev.state : {};
     const prefs = loadPrefs();
     const winPinned = !!ev.windowPinned;
+
+    if (action === "selectSetupModel") {
+      const values = ev.values && typeof ev.values === "object" ? ev.values : {};
+      mioclip.showUI(
+        buildSetupDoc({
+          pendingCommand: state.pendingCommand || "ocr",
+          fromSettings: !!state.fromSettings,
+          selectedModel: String(values.setupModel || DEFAULT_OFFLINE_MODEL)
+        })
+      );
+      return;
+    }
 
     if (action === "downloadModels") {
       await handleDownloadModels(ev);
@@ -2524,11 +2936,11 @@ module.exports = {
         });
         return;
       }
-      if (nextEngine === "rapidocr" && !isMacOS() && !isRapidOcrReady(prefs)) {
+      if (nextEngine === "rapidocr" && !isOfflineOcrReady(prefs)) {
         mioclip.toast(
           tr(
-            "RapidOCR 尚未下载，请先在设置中下载离线模型",
-            "RapidOCR not installed yet; download models in Settings first"
+            "离线 OCR 运行时或模型尚未下载，请先在设置中下载",
+            "Offline OCR runtime or model not installed yet; download in Settings first"
           ),
           "error"
         );
@@ -2614,6 +3026,7 @@ module.exports = {
     if (action === "openActions") {
       const text = readCurrentText(ev).trim();
       if (!text) return;
+      if (typeof mioclip.sleep === "function") mioclip.sleep(80);
       if (typeof mioclip.triggerActions === "function") {
         mioclip.triggerActions(text);
       }

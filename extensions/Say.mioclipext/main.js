@@ -639,6 +639,19 @@ function safeExists(p) {
   }
 }
 
+function safeFileReady(p) {
+  if (!safeExists(p)) return false;
+  if (mioclip.fs && typeof mioclip.fs.stat === "function") {
+    try {
+      var st = mioclip.fs.stat(p);
+      return !!(st && st.isFile && Number(st.size) > 0);
+    } catch (_) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function formatMB(bytes) {
   var n = Number(bytes) || 0;
   return (n / (1024 * 1024)).toFixed(1) + " MB";
@@ -684,18 +697,79 @@ function getMiliVoiceSpec(voiceId) {
 }
 
 function isMiliCliInstalled() {
-  return safeExists(getMiliCliPath());
+  return safeFileReady(getMiliCliPath());
 }
 
 function isMiliYomiInstalled() {
   var dir = getMiliModelsDir();
-  return !!dir && safeExists(joinPath(dir, MILI_YOMI_FILE));
+  return !!dir && safeFileReady(joinPath(dir, MILI_YOMI_FILE));
 }
 
 function isMiliVoiceInstalled(voiceId) {
   var dir = getMiliModelsDir();
   var spec = getMiliVoiceSpec(voiceId);
-  return !!dir && safeExists(joinPath(dir, spec.file));
+  return !!dir && safeFileReady(joinPath(dir, spec.file));
+}
+
+function cleanupDeprecatedMiliAfterReady(versions) {
+  var result = { totalRemoved: 0 };
+  if (!isMiliCliInstalled()) return result;
+
+  var root = getMiliRoot();
+  var keepExe = (isWindowsOs() ? "mili-tts-cli.exe" : "mili-tts-cli").toLowerCase();
+  if (root && safeExists(root) && mioclip.fs && typeof mioclip.fs.readDir === "function") {
+    try {
+      var rootEntries = mioclip.fs.readDir(root) || [];
+      for (var ri = 0; ri < rootEntries.length; ri++) {
+        var re = rootEntries[ri];
+        if (!re || !re.path || re.isDir) continue;
+        var rName = String(re.name || "").toLowerCase();
+        if (rName === keepExe) continue;
+        try {
+          if (mioclip.fs.remove(re.path)) result.totalRemoved++;
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  var modelsDir = getMiliModelsDir();
+  if (modelsDir && safeExists(modelsDir) && mioclip.fs && typeof mioclip.fs.readDir === "function") {
+    var allowed = {};
+    allowed[MILI_YOMI_FILE.toLowerCase()] = true;
+    for (var ai = 0; ai < MILI_VOICES.length; ai++) {
+      allowed[String(MILI_VOICES[ai].file || "").toLowerCase()] = true;
+    }
+    try {
+      var modelEntries = mioclip.fs.readDir(modelsDir) || [];
+      for (var mi = 0; mi < modelEntries.length; mi++) {
+        var me = modelEntries[mi];
+        if (!me || !me.path || me.isDir) continue;
+        var mName = String(me.name || "").toLowerCase();
+        if (allowed[mName]) continue;
+        try {
+          if (mioclip.fs.remove(me.path)) result.totalRemoved++;
+        } catch (_) {}
+      }
+    } catch (_) {}
+  }
+
+  if (versions && versions.voices && typeof versions.voices === "object") {
+    var validVoices = {};
+    for (var vi = 0; vi < MILI_VOICES.length; vi++) {
+      validVoices[MILI_VOICES[vi].id] = true;
+    }
+    var pruned = false;
+    var vKeys = Object.keys(versions.voices);
+    for (var ki = 0; ki < vKeys.length; ki++) {
+      if (!validVoices[vKeys[ki]]) {
+        delete versions.voices[vKeys[ki]];
+        pruned = true;
+      }
+    }
+    if (pruned) saveMiliVersions(versions);
+  }
+
+  return result;
 }
 
 function isMiliReady(voiceId) {
@@ -845,7 +919,11 @@ function synthesizeMili(text, prefs, includeBase64) {
 
 function patchMiliDownloadProgress(value, label, statusText, disableBtn) {
   var ops = [
-    { op: "patchNode", id: "miliDlProgress", patch: { value: Math.max(0, Math.min(1, value)), label: label } },
+    {
+      op: "patchNode",
+      id: "miliDlProgress",
+      patch: { hidden: false, value: Math.max(0, Math.min(1, value)), label: label }
+    },
     { op: "patchNode", id: "miliDlStatus", patch: { text: statusText } }
   ];
   if (typeof disableBtn === "boolean") {
@@ -862,6 +940,7 @@ async function downloadMiliModelFile(fileName, destPath, label, taskIdx, totalTa
   var dlRes = await mioclip.download(MILI_MODEL_BASE_URL + "/" + fileName, destPath, {
     useMirror: true,
     threads: 1,
+    idleTimeout: 10000,
     timeout: 60000,
     overwrite: true,
     onProgress: function (p) {
@@ -893,6 +972,7 @@ async function downloadMiliCliArchive(task, taskIdx, totalTasks) {
   var dlRes = await mioclip.download(task.url, zipPath, {
     useMirror: true,
     threads: 1,
+    idleTimeout: 10000,
     timeout: 60000,
     overwrite: true,
     onProgress: function (p) {
@@ -972,7 +1052,11 @@ async function handleDownloadMiliModels(prefs) {
     tasks.push({ kind: "voice", voiceId: spec.id, file: spec.file, label: tr(spec.labelZh, spec.labelEn) });
   }
   if (tasks.length === 0) {
-    mioclip.toast(tr("运行时与当前音色模型均已是最新", "Runtime and selected voice model are up to date"));
+    var cleanedIdle = cleanupDeprecatedMiliAfterReady(versions);
+    var idleNote = cleanedIdle.totalRemoved > 0
+      ? tr("（已自动清理 " + cleanedIdle.totalRemoved + " 个废弃文件）", " (cleaned " + cleanedIdle.totalRemoved + " obsolete file(s))")
+      : "";
+    mioclip.toast(tr("运行时与当前音色模型均已是最新" + idleNote, "Runtime and selected voice model are up to date" + idleNote));
     mioclip.showUI(buildSettingsDoc(prefs));
     return;
   }
@@ -1005,7 +1089,13 @@ async function handleDownloadMiliModels(prefs) {
         saveMiliVersions(versions);
       }
     }
-    mioclip.toast(tr("Mili-TTS 运行时与模型已就绪 (" + MILI_MODEL_VERSION + ")", "Mili-TTS runtime and models are ready (" + MILI_MODEL_VERSION + ")"), { tone: "success", durationMs: 2000 });
+    var cleaned = (isMiliCliInstalled() && isMiliVoiceInstalled(spec.id))
+      ? cleanupDeprecatedMiliAfterReady(versions)
+      : { totalRemoved: 0 };
+    var cleanNote = cleaned.totalRemoved > 0
+      ? tr("（已自动清理 " + cleaned.totalRemoved + " 个废弃文件）", " (cleaned " + cleaned.totalRemoved + " obsolete file(s))")
+      : "";
+    mioclip.toast(tr("Mili-TTS 运行时与模型已就绪" + cleanNote, "Mili-TTS runtime and models are ready" + cleanNote), { tone: "success", durationMs: 2000 });
     mioclip.showUI(buildSettingsDoc(prefs));
   } catch (err) {
     var msg = String((err && err.message) || err);
@@ -1163,30 +1253,63 @@ function buildSettingsDoc(prefs) {
     }
     var allInstalled = cliOk && yomiOk && curVoiceOk;
     var allUpToDate = cliUpToDate && yomiUpToDate && curVoiceUpToDate;
-    var statusLabel = !cliOk
-      ? tr(
-          "未安装 Mili-TTS 运行时，点击下方按钮一键下载（运行时 + 模型共约 8.5 MB）",
-          "Mili-TTS runtime not installed. Click below to download (~8.5 MB total)."
-        )
-      : (allUpToDate
-        ? tr(
-            "✓ 已是最新（CLI + 多音字前端 + 当前音色 · " + MILI_MODEL_VERSION + "）",
-            "✓ Up to date (CLI + Yomi + Voice · " + MILI_MODEL_VERSION + ")"
-          )
-        : (allInstalled
-          ? tr(
-              "✓ 当前可用，检测到新版本（" + MILI_MODEL_VERSION + "），可一键更新",
-              "✓ Ready; update available (" + MILI_MODEL_VERSION + ")"
-            )
-          : tr("当前音色或前端尚未下载，点击下方按钮下载（约 4.8–6.7 MB）", "Selected voice or frontend not downloaded (~4.8–6.7 MB)")));
+    var cliNeedsUpd = cliOk && !cliUpToDate;
+    var modelMissing = !yomiOk || !curVoiceOk;
+    var modelNeedsUpd = (yomiOk && !yomiUpToDate) || (curVoiceOk && !curVoiceUpToDate);
+    var statusLabel;
+    if (!cliOk && modelMissing) {
+      statusLabel = tr(
+        "未安装 Mili-TTS 运行时与模型，点击下方按钮一键下载（约 8.5 MB）",
+        "Mili-TTS runtime and models not installed. Click below to download (~8.5 MB)."
+      );
+    } else if (allUpToDate) {
+      statusLabel = tr(
+        "✓ 已是最新 · 运行时 " + MILI_CLI_RELEASE_TAG + " · 模型 " + MILI_MODEL_VERSION,
+        "✓ Up to date · CLI " + MILI_CLI_RELEASE_TAG + " · Model " + MILI_MODEL_VERSION
+      );
+    } else if (cliNeedsUpd && modelNeedsUpd) {
+      statusLabel = tr(
+        "检测到运行时 (" + MILI_CLI_RELEASE_TAG + ") 与模型 (" + MILI_MODEL_VERSION + ") 更新，可一键更新",
+        "Updates available: CLI (" + MILI_CLI_RELEASE_TAG + ") & Model (" + MILI_MODEL_VERSION + ")"
+      );
+    } else if (!cliOk) {
+      statusLabel = tr(
+        "未安装 Mili-TTS 运行时 (" + MILI_CLI_RELEASE_TAG + ")，点击下方按钮下载",
+        "Mili-TTS runtime (" + MILI_CLI_RELEASE_TAG + ") not installed. Click below to download."
+      );
+    } else if (cliNeedsUpd) {
+      statusLabel = tr(
+        "检测到运行时新版本 (" + MILI_CLI_RELEASE_TAG + ")，更新不会重下模型",
+        "Runtime update available (" + MILI_CLI_RELEASE_TAG + "); models will be kept."
+      );
+    } else if (modelMissing) {
+      statusLabel = tr(
+        "当前音色或前端尚未下载（约 4.8–6.7 MB），点击下方按钮下载",
+        "Selected voice or frontend not downloaded (~4.8–6.7 MB)."
+      );
+    } else {
+      statusLabel = tr(
+        "检测到模型新版本 (" + MILI_MODEL_VERSION + ")，更新不会重下运行时",
+        "Model update available (" + MILI_MODEL_VERSION + "); runtime will be kept."
+      );
+    }
 
-    var btnLabel = !cliOk
-      ? tr("下载运行时与模型", "Download Runtime & Models")
-      : (allUpToDate
-        ? tr("已是最新 (" + MILI_MODEL_VERSION + ")", "Up to date (" + MILI_MODEL_VERSION + ")")
-        : (allInstalled
-          ? tr("更新到 " + MILI_MODEL_VERSION, "Update to " + MILI_MODEL_VERSION)
-          : tr("下载 / 补齐模型", "Download Models")));
+    var btnLabel;
+    if (!cliOk && modelMissing) {
+      btnLabel = tr("下载运行时与模型", "Download Runtime & Models");
+    } else if (allUpToDate) {
+      btnLabel = tr("已是最新", "Up to date");
+    } else if (cliNeedsUpd && modelNeedsUpd) {
+      btnLabel = tr("更新运行时与模型", "Update Runtime & Models");
+    } else if (!cliOk) {
+      btnLabel = tr("下载运行时", "Download Runtime");
+    } else if (cliNeedsUpd) {
+      btnLabel = tr("更新运行时 (" + MILI_CLI_RELEASE_TAG + ")", "Update Runtime (" + MILI_CLI_RELEASE_TAG + ")");
+    } else if (modelNeedsUpd && !modelMissing) {
+      btnLabel = tr("更新模型 (" + MILI_MODEL_VERSION + ")", "Update Models (" + MILI_MODEL_VERSION + ")");
+    } else {
+      btnLabel = tr("下载所选音色", "Download Voice");
+    }
     blocks.push(
       ui.col([
         ui.text(tr("中文音色", "Mandarin Voice"), { size: "xs", tone: "muted" }),
@@ -1212,8 +1335,8 @@ function buildSettingsDoc(prefs) {
         ], { on: { change: { action: "saveSettings" } } })
       ], { gap: "xs" }),
       ui.col([
-        ui.text(statusLabel, { id: "miliDlStatus", size: "xs", tone: allUpToDate ? "muted" : "warning" }),
-        ui.progress(allUpToDate ? 1 : (allInstalled ? 0.99 : 0), { id: "miliDlProgress", label: allUpToDate ? tr("已是最新", "Up to date") : (allInstalled ? tr("可更新", "Update") : "") }),
+        ui.text(statusLabel, { id: "miliDlStatus", size: "xs", tone: allUpToDate ? "muted" : (allInstalled ? "accent" : "warning") }),
+        ui.progress(0, { id: "miliDlProgress", hidden: true, label: "" }),
         ui.row([
           ui.button({
             id: "btnDownloadMili",
