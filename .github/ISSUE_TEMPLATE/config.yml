@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: "📦 申请官网收录扩展 / Submit Extension to Directory"
-    url: https://github.com/mioclip/mioclip/issues/new?template=extension_submission.yml
-    about: "统一在主仓库提交收录申请 / Submit extensions via the main repository"
+  - name: "📦 扩展投稿与官方商店收录指南 / Extension Submission Guide"
+    url: https://github.com/mioclip/mioclip/issues/22
+    about: "查看双语收录标准与外部仓库 PR 提交流程 / Read the bilingual inclusion guidelines and PR workflow"
   - name: "🔌 请求制作新扩展 / Request a New Extension"
     url: https://github.com/mioclip/mioclip/issues/new?template=extension_request.yml
     about: "统一在主仓库提交新扩展需求 / Request new extensions via the main repository"
@@ -10,5 +10,5 @@ contact_links:
     url: https://github.com/mioclip/mioclip/issues/new/choose
     about: "所有 Issue 统一在 mioclip/mioclip 主仓库跟踪 / All issues are tracked in mioclip/mioclip"
   - name: "🧩 浏览官网扩展市场 / Browse Extensions Directory"
-    url: https://mioclip.github.io/zh/extensions/
-    about: "查看 150+ 款现成扩展，支持一键安装 / Explore 150+ ready-to-use extensions"
+    url: https://mioclip.github.io/extensions/
+    about: "查看 150+ 款现成扩展（支持中英文切换）/ Explore 150+ ready-to-use extensions (EN / 中文)"
