@@ -1,0 +1,38 @@
+name:
+  zh-CN: 文本对比
+  en: Text Diff
+identifier: com.mioclip.extension.text-diff
+version: "1.0.0"
+mioclip version: "0.9.0"
+icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg>'
+positionMode: cursor
+commands:
+  - id: open
+    title:
+      zh-CN: 文本对比
+      en: Text Diff
+    mode: panel
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></svg>'
+options:
+  - identifier: showSelectionAction
+    label:
+      zh-CN: 在划词动作条中显示「与剪贴板对比」
+      en: Show "Diff with Clipboard" on selection bar
+    type: boolean
+    default value: true
+  - identifier: ignoreTrim
+    label:
+      zh-CN: 默认忽略行首尾空白
+      en: Ignore leading/trailing line whitespace by default
+    type: boolean
+    default value: false
+  - identifier: ignoreCase
+    label:
+      zh-CN: 默认忽略大小写
+      en: Ignore case by default
+    type: boolean
+    default value: false
+module: main.js
+description:
+  zh-CN: 对比两段文本或文件差异（复用原生 Inline / Split / Result Diff 视图）：支持划词一键「与剪贴板对比」、独立对比工作台、拖拽或加载文件、互换、忽略首尾空白与忽略大小写。
+  en: Compare two texts or files using the native Inline / Split / Result Diff view, with one-click "Diff with Clipboard" on selection, a standalone workbench, file drop/load, swap, ignore whitespace, and ignore case.

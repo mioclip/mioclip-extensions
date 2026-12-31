@@ -1,0 +1,19 @@
+name:
+  zh-CN: 证书解码器
+  en: Certificate Decoder
+identifier: com.mioclip.extension.cert-decoder
+version: "1.0.0"
+mioclip version: "0.7.0"
+icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>'
+positionMode: cursor
+commands:
+  - id: open
+    title:
+      zh-CN: 证书解码器
+      en: Certificate Decoder
+    mode: panel
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>'
+module: main.js
+description:
+  zh-CN: 纯离线解析 X.509 SSL/TLS 证书（PEM 证书链、裸 Base64 DER 及本地 .pem / .crt / .cer / .der 文件）：查看颁发者、主体、有效期与剩余天数、SAN 域名/IP、公钥算法与位数、扩展用途及 SHA-256 / SHA-1 指纹。
+  en: Offline X.509 SSL/TLS certificate decoder for PEM bundles, raw Base64 DER, and local .pem / .crt / .cer / .der files, showing Subject, Issuer, validity and remaining days, SANs, public key algorithm/bits, key usage, and SHA-256 / SHA-1 fingerprints.

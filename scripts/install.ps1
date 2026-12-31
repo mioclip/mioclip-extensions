@@ -48,6 +48,9 @@ Write-Host "========================================" -ForegroundColor Green
 $installedCount = 0
 foreach ($ext in $extensions) {
     $dest = Join-Path $targetDir $ext.Name
+    if (Test-Path $dest) {
+        Remove-Item -Path $dest -Recurse -Force
+    }
     Copy-Item -Path $ext.FullName -Destination $dest -Recurse -Force
     Write-Host " [OK] Installed: $($ext.Name)" -ForegroundColor Green
     $installedCount++

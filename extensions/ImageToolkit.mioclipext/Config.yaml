@@ -1,0 +1,19 @@
+name:
+  zh-CN: 图片工具箱
+  en: Image Toolkit
+identifier: com.mioclip.extension.image-toolkit
+version: "1.0.0"
+mioclip version: "0.8.0"
+icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>'
+positionMode: cursor
+commands:
+  - id: open
+    title:
+      zh-CN: 图片工具箱
+      en: Image Toolkit
+    mode: panel
+    icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>'
+module: main.js
+description:
+  zh-CN: 纯本地图片压缩、格式转换（PNG / JPEG / WebP / GIF）、缩放/旋转/灰度、图片转 Base64 与 Base64 解码为图片：支持拖拽、Ctrl+V 粘贴剪贴板图片、划词路径/Data URI 一键打开与缓存自动清理。
+  en: Offline local image toolkit for compression, format conversion (PNG / JPEG / WebP / GIF), resize/rotate/grayscale, Image to Base64, and Base64 to Image with drag-and-drop, clipboard paste, selection actions, and automatic cache pruning.
