@@ -1,6 +1,6 @@
 [package]
 name = "mioclip-ocr-cli"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "Apache-2.0"
 description = "Standalone cross-platform Rust OCR CLI wrapping oar-ocr (PP-OCRv4/v5/v6 ONNX)"
