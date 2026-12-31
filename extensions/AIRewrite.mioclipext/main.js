@@ -1170,7 +1170,6 @@ async function runAgent(agentId, rawText) {
         } else if (outputMode === "diff") {
           if (typeof mioclip.showDiff === "function") {
             mioclip.showDiff(text, acc, {
-              mode: "inline",
               title: agent.name
             });
           } else {
@@ -1245,7 +1244,6 @@ async function runAgent(agentId, rawText) {
   } else if (outputMode === "diff") {
     if (typeof mioclip.showDiff === "function") {
       mioclip.showDiff(text, out, {
-        mode: "inline",
         title: agent.name
       });
     } else {
