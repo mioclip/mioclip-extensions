@@ -957,7 +957,9 @@ function buildTranslateCard(text, from, to, prefs) {
     header: ui.col([
       ui.input("query", text, {
         variant: "ghost",
+        multiline: true,
         placeholder: "输入要翻译的文本，按回车查询…",
+        style: { minHeight: 28, maxHeight: 94 },
         on: { submit: "retranslate" }
       }),
       ui.row([

@@ -1735,7 +1735,9 @@ function buildOcrLoadingDoc(cap, prefs, opts) {
     const found = compactEngines.find((o) => o.value === currentEngineId);
     if (found && found.label) engineLabel = found.label;
   }
-  const metaParts = [tr(`正在识别（${engineLabel}）…`, `Recognizing (${engineLabel})…`)];
+  const metaParts = [
+    tr(`正在识别（${engineLabel}）…`, `Recognizing (${engineLabel})…`)
+  ];
   if (safeCap.width && safeCap.height) {
     metaParts.push(`${safeCap.width} × ${safeCap.height}`);
   }
@@ -2929,7 +2931,7 @@ async function handleRunCommand(cmdId) {
   const prefs = loadPrefs();
   if (cmdId === "ocr") {
     if (prefs.engine === "rapidocr" && !isOfflineOcrReady(prefs)) {
-      return buildSetupDoc({ pendingCommand: cmdId });
+      return buildSetupDoc({ pendingCommand: "ocr" });
     }
     let cap;
     try {
@@ -2949,7 +2951,54 @@ async function handleRunCommand(cmdId) {
     }
     pruneOldScreenCaptures(cap.path, MAX_CACHED_CAPTURES);
     prewarmOcrDaemon(prefs);
-    return buildOcrLoadingDoc(cap, prefs, { pendingCommand: cmdId });
+    return buildOcrLoadingDoc(cap, prefs, { pendingCommand: "ocr" });
+  }
+  if (cmdId === "translate") {
+    if (prefs.engine === "rapidocr" && !isOfflineOcrReady(prefs)) {
+      return buildSetupDoc({ pendingCommand: "translate" });
+    }
+    let cap;
+    try {
+      cap = await mioclip.screen.captureRegion();
+    } catch (err) {
+      mioclip.toast(
+        tr(
+          `截图失败：${err && err.message ? err.message : err}`,
+          `Capture failed: ${err && err.message ? err.message : err}`
+        ),
+        "error"
+      );
+      return null;
+    }
+    if (!cap || !cap.path) {
+      return null;
+    }
+    pruneOldScreenCaptures(cap.path, MAX_CACHED_CAPTURES);
+    prewarmOcrDaemon(prefs);
+    mioclip.toast(tr("正在识别…", "Recognizing…"), "loading");
+    let out;
+    try {
+      out = await recognizeImage(cap.path, prefs);
+    } catch (err) {
+      const msg = err && err.message ? err.message : String(err);
+      mioclip.toast(tr(`OCR 识别失败：${msg}`, `OCR failed: ${msg}`), "error");
+      return null;
+    }
+    if (!out || !out.text) {
+      mioclip.toast(tr("未在截图中识别到文字", "No text recognized"), "warning");
+      return null;
+    }
+    if (!sendTextToTranslate(out.text, prefs)) {
+      return buildOcrDoc({
+        cap,
+        text: out.text,
+        language: out.language,
+        engineId: out.engineId,
+        engineLabel: out.engineLabel,
+        lines: out.lines
+      });
+    }
+    return null;
   }
   const res = await captureAndRecognize(prefs);
   if (res.needsSetup) {
