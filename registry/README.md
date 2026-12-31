@@ -1,8 +1,8 @@
 # External Extension Registry (`registry/`)
 
-MioClip supports a **winget-style manifest PR workflow** for third-party extensions: you keep your source code, issues, and releases in **your own GitHub repository**, and only submit a small YAML manifest PR here whenever you publish a new version.
+MioClip supports an **External Repository Manifest PR workflow** for third-party extensions: you keep your source code, issues, and releases in **your own GitHub repository**, and only submit a small YAML manifest PR here whenever you publish a new version (or automate it with our reusable GitHub Action).
 
-MioClip 支持类似 **winget 的清单 PR 模式**：第三方开发者无需把扩展源码搬进本仓库，只需把扩展托管在**自己的仓库**里，每次发版时向本目录提交一个十几行的 YAML 清单 PR 即可。审核通过并合并后，扩展会自动同步到官网与 MioClip 官方扩展商店。
+MioClip 支持**外部仓库清单 PR 模式**：第三方开发者无需把扩展源码搬进本仓库，只需把扩展托管在**自己的仓库**里，每次发版时向本目录提交一个十几行的 YAML 清单 PR 即可（也可接入官方一键复用的 GitHub Action 在发 Release 时自动提 PR）。审核通过并合并后，扩展会自动同步到官网与 MioClip 官方扩展商店。
 
 ---
 
@@ -80,41 +80,26 @@ node scripts/validate-registry.mjs
 
 ---
 
-## 发版自动提 PR 示例 / Optional GitHub Actions Bump Workflow
+## 发版自动提 PR（官方复用 Action） / Auto-Submit PR on Release
 
-你可以在自己的扩展仓库里放一个 workflow，每次推送 `v*` tag 发布 Release 后自动计算 `sha256` 并向 `mioclip/mioclip-extensions` 提交版本更新 PR（需配置一个拥有 fork `public_repo` 权限的 `REGISTRY_PR_TOKEN` Secret）：
+无需手写脚本——在你的扩展仓库中只需配置一次 `MIOCLIP_REGISTRY_TOKEN`（GitHub PAT，勾选 `public_repo` 权限，用于自动 fork 并提交 PR），然后添加以下 workflow，以后每次发布 GitHub Release 都会自动计算 SHA-256 并向 `mioclip/mioclip-extensions` 提交/更新清单 PR：
 
 ```yaml
-name: Bump MioClip Registry
+name: Publish to MioClip Store
 on:
   release:
     types: [published]
 
 jobs:
-  bump:
+  submit:
     runs-on: ubuntu-latest
     steps:
-      - name: Download release asset and compute SHA256
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-          REPO: ${{ github.repository }}
-          ASSET: MyExt.mioclipextz
-          ID: com.example.hello-world
-          CATEGORY: developer
-        run: |
-          URL="https://github.com/${REPO}/releases/download/${TAG}/${ASSET}"
-          curl -fsSL "$URL" -o "$ASSET"
-          SHA=$(sha256sum "$ASSET" | awk '{print $1}')
-          VER="${TAG#v}"
-          cat > manifest.yaml <<EOF
-          identifier: ${ID}
-          version: "${VER}"
-          category: ${CATEGORY}
-          repo: https://github.com/${REPO}
-          downloadUrl: ${URL}
-          sha256: "${SHA}"
-          EOF
-          cat manifest.yaml
+      - uses: mioclip/mioclip-extensions/actions/submit-registry-pr@main
+        with:
+          identifier: com.example.hello-world
+          category: developer
+          asset: HelloWorld.mioclipextz
+          token: ${{ secrets.MIOCLIP_REGISTRY_TOKEN }}
 ```
 
-将生成的 `manifest.yaml` 提交为你 fork 中 `mioclip/mioclip-extensions` 的 `registry/<identifier>.yaml` 并创建 PR 即可。
+> 可选参数：`author_name`、`author_url`、`homepage`、`license`、`tag`、`version`、`repo`（详见 [`actions/submit-registry-pr/action.yml`](../actions/submit-registry-pr/action.yml)）。若清单版本无变化会自动跳过，不会重复提 PR。

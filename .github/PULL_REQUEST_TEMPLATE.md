@@ -2,7 +2,7 @@
 
 请勾选一种 / Please check one:
 
-- [ ] **方式 A：外部仓库清单 PR（推荐，仿 winget）** — 仅新增/更新 `registry/<identifier>.yaml`
+- [ ] **方式 A：外部仓库清单 PR（推荐）** — 仅新增/更新 `registry/<identifier>.yaml`
 - [ ] **方式 B：直接源码 PR** — 新增/更新 `extensions/<Name>.mioclipext/`
 
 ---

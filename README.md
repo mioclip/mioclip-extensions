@@ -263,7 +263,7 @@ actions:
 
 欢迎社区开发者向 MioClip 官方扩展商店投稿或发布更新！支持两种方式：
 
-- **方式 A · 外部仓库清单 PR（推荐，仿 winget）**：扩展源码与 Release 继续托管在你自己的 GitHub 仓库，只需在本仓库新增或更新十几行的 [`registry/<identifier>.yaml`](./registry/README.md)（锁定版本 tag 下载直链 + `sha256`）。CI 自动下载并校验完整性，合并后自动同步到官网与官方扩展商店。
+- **方式 A · 外部仓库清单 PR（推荐，支持发 Release 自动提 PR）**：扩展源码与 Release 继续托管在你自己的 GitHub 仓库，只需在本仓库新增或更新十几行的 [`registry/<identifier>.yaml`](./registry/README.md)（锁定版本 tag 下载直链 + `sha256`），也可直接复用官方 [`submit-registry-pr` Action](./actions/submit-registry-pr/action.yml) 在发 Release 时自动提交 PR。CI 自动下载并校验完整性，合并后自动同步到官网与官方扩展商店。
 - **方式 B · 直接源码 PR**：适合轻量级单 YAML 或小型 JS 扩展，直接向 `extensions/<Name>.mioclipext/` 提交目录即可。
 
 完整步骤、字段规范与发版自动提 PR 示例请参阅：

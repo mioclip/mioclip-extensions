@@ -1,0 +1,248 @@
+name: "Submit MioClip Registry PR"
+description: "Download a released .mioclipextz asset, compute its SHA-256, and open or update a registry manifest PR on mioclip/mioclip-extensions."
+
+inputs:
+  identifier:
+    description: "Reverse-domain extension identifier (must not start with com.mioclip.extension.)"
+    required: true
+  category:
+    description: "Store category: translation | search_ai | text_tools | developer | shopping"
+    required: true
+  asset:
+    description: "Release asset filename ending with .mioclipextz"
+    required: true
+  token:
+    description: "GitHub PAT with public_repo (or repo) scope to fork and open a PR against the registry repo"
+    required: true
+  tag:
+    description: "Release tag to pin (defaults to current release tag / ref name)"
+    required: false
+    default: ""
+  version:
+    description: "SemVer version (defaults to tag with leading 'v' stripped)"
+    required: false
+    default: ""
+  repo:
+    description: "Source repository in owner/name format (defaults to github.repository)"
+    required: false
+    default: ""
+  author_name:
+    description: "Optional author display name"
+    required: false
+    default: ""
+  author_url:
+    description: "Optional author profile URL (https://)"
+    required: false
+    default: ""
+  homepage:
+    description: "Optional project homepage URL (https://)"
+    required: false
+    default: ""
+  license:
+    description: "Optional SPDX license identifier (e.g. MIT)"
+    required: false
+    default: ""
+  registry_repo:
+    description: "Target registry repository (owner/name)"
+    required: false
+    default: "mioclip/mioclip-extensions"
+
+outputs:
+  sha256:
+    description: "Computed lowercase SHA-256 checksum of the release asset"
+    value: ${{ steps.submit.outputs.sha256 }}
+  pr_url:
+    description: "Created or existing Pull Request URL"
+    value: ${{ steps.submit.outputs.pr_url }}
+  manifest_path:
+    description: "Path of the manifest file in the registry repository"
+    value: ${{ steps.submit.outputs.manifest_path }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Validate, hash, and submit registry PR
+      id: submit
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        INPUT_IDENTIFIER: ${{ inputs.identifier }}
+        INPUT_CATEGORY: ${{ inputs.category }}
+        INPUT_ASSET: ${{ inputs.asset }}
+        INPUT_TAG: ${{ inputs.tag }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_REPO: ${{ inputs.repo }}
+        INPUT_AUTHOR_NAME: ${{ inputs.author_name }}
+        INPUT_AUTHOR_URL: ${{ inputs.author_url }}
+        INPUT_HOMEPAGE: ${{ inputs.homepage }}
+        INPUT_LICENSE: ${{ inputs.license }}
+        INPUT_REGISTRY_REPO: ${{ inputs.registry_repo }}
+        EVENT_RELEASE_TAG: ${{ github.event.release.tag_name }}
+        FALLBACK_REF_NAME: ${{ github.ref_name }}
+        FALLBACK_REPO: ${{ github.repository }}
+      run: |
+        set -euo pipefail
+
+        IDENTIFIER="${INPUT_IDENTIFIER}"
+        CATEGORY="${INPUT_CATEGORY}"
+        ASSET="${INPUT_ASSET}"
+        REGISTRY_REPO="${INPUT_REGISTRY_REPO}"
+        REPO="${INPUT_REPO:-$FALLBACK_REPO}"
+        TAG="${INPUT_TAG:-${EVENT_RELEASE_TAG:-$FALLBACK_REF_NAME}}"
+        VERSION="${INPUT_VERSION:-${TAG#v}}"
+
+        # Validate required inputs before touching GitHub.
+        if [[ ! "$IDENTIFIER" =~ ^[a-z0-9-]+(\.[a-z0-9-]+){2,}$ ]]; then
+          echo "::error::Invalid identifier '$IDENTIFIER' (expected lowercase reverse-domain with >= 3 dot-separated segments)"
+          exit 1
+        fi
+        if [[ "$IDENTIFIER" == com.mioclip.extension.* ]]; then
+          echo "::error::Identifier '$IDENTIFIER' uses reserved official prefix com.mioclip.extension."
+          exit 1
+        fi
+        case "$CATEGORY" in
+          translation|search_ai|text_tools|developer|shopping) ;;
+          *)
+            echo "::error::Invalid category '$CATEGORY' (allowed: translation, search_ai, text_tools, developer, shopping)"
+            exit 1
+            ;;
+        esac
+        if [[ "$ASSET" != *.mioclipextz ]] || [[ "$ASSET" == */* ]] || [[ "$ASSET" == *".."* ]]; then
+          echo "::error::Invalid asset filename '$ASSET' (must be a plain filename ending in .mioclipextz)"
+          exit 1
+        fi
+        if [[ -z "$TAG" ]]; then
+          echo "::error::Release tag could not be determined; pass the 'tag' input explicitly."
+          exit 1
+        fi
+        if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+          echo "::error::Invalid semver version '$VERSION' (derived from tag '$TAG')"
+          exit 1
+        fi
+        if [[ ! "$REPO" =~ ^[^/]+/[^/]+$ ]]; then
+          echo "::error::Invalid repo '$REPO' (expected owner/name)"
+          exit 1
+        fi
+        if [[ -z "${GH_TOKEN}" ]]; then
+          echo "::error::Input 'token' is required (GitHub PAT with public_repo scope)."
+          exit 1
+        fi
+
+        DOWNLOAD_URL="https://github.com/${REPO}/releases/download/${TAG}/${ASSET}"
+        WORK_DIR="$(mktemp -d)"
+        trap 'rm -rf "$WORK_DIR"' EXIT
+
+        echo "Downloading ${DOWNLOAD_URL} ..."
+        curl -fsSL --retry 3 --retry-delay 2 "$DOWNLOAD_URL" -o "${WORK_DIR}/${ASSET}"
+
+        if command -v sha256sum >/dev/null 2>&1; then
+          SHA256="$(sha256sum "${WORK_DIR}/${ASSET}" | awk '{print tolower($1)}')"
+        else
+          SHA256="$(shasum -a 256 "${WORK_DIR}/${ASSET}" | awk '{print tolower($1)}')"
+        fi
+        echo "Computed sha256=${SHA256}"
+        echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+
+        MANIFEST_REL="registry/${IDENTIFIER}.yaml"
+        echo "manifest_path=${MANIFEST_REL}" >> "$GITHUB_OUTPUT"
+
+        {
+          printf 'identifier: %s\n' "$IDENTIFIER"
+          printf 'version: "%s"\n' "$VERSION"
+          printf 'category: %s\n' "$CATEGORY"
+          printf 'repo: https://github.com/%s\n' "$REPO"
+          printf 'downloadUrl: %s\n' "$DOWNLOAD_URL"
+          printf 'sha256: "%s"\n' "$SHA256"
+          if [[ -n "$INPUT_AUTHOR_NAME" ]] || [[ -n "$INPUT_AUTHOR_URL" ]]; then
+            printf 'author:\n'
+            if [[ -n "$INPUT_AUTHOR_NAME" ]]; then
+              printf '  name: "%s"\n' "${INPUT_AUTHOR_NAME//\"/\\\"}"
+            fi
+            if [[ -n "$INPUT_AUTHOR_URL" ]]; then
+              printf '  url: %s\n' "$INPUT_AUTHOR_URL"
+            fi
+          fi
+          if [[ -n "$INPUT_HOMEPAGE" ]]; then
+            printf 'homepage: %s\n' "$INPUT_HOMEPAGE"
+          fi
+          if [[ -n "$INPUT_LICENSE" ]]; then
+            printf 'license: %s\n' "$INPUT_LICENSE"
+          fi
+        } > "${WORK_DIR}/manifest.yaml"
+
+        # Authenticate gh and git using GH_TOKEN without embedding credentials in URLs.
+        gh auth setup-git --hostname github.com
+        FORK_OWNER="$(gh api user -q .login)"
+        REGISTRY_NAME="${REGISTRY_REPO#*/}"
+        FORK_REPO="${FORK_OWNER}/${REGISTRY_NAME}"
+
+        echo "Ensuring fork ${FORK_REPO} exists ..."
+        gh repo fork "$REGISTRY_REPO" --clone=false --default-branch-only >/dev/null 2>&1 || true
+        for _ in $(seq 1 10); do
+          if gh repo view "$FORK_REPO" >/dev/null 2>&1; then
+            break
+          fi
+          sleep 2
+        done
+        gh repo view "$FORK_REPO" >/dev/null
+
+        CLONE_DIR="${WORK_DIR}/registry-repo"
+        git clone --depth 1 --branch main "https://github.com/${REGISTRY_REPO}.git" "$CLONE_DIR"
+        cd "$CLONE_DIR"
+
+        git config user.name "${FORK_OWNER}"
+        git config user.email "${FORK_OWNER}@users.noreply.github.com"
+
+        IS_NEW=0
+        if [[ ! -f "$MANIFEST_REL" ]]; then
+          IS_NEW=1
+        fi
+
+        BRANCH="registry/${IDENTIFIER}-${VERSION}"
+        git checkout -B "$BRANCH"
+        mkdir -p registry
+        cp "${WORK_DIR}/manifest.yaml" "$MANIFEST_REL"
+
+        if [[ -z "$(git status --porcelain)" ]]; then
+          echo "Manifest ${MANIFEST_REL} is already up to date at version ${VERSION}."
+          echo "pr_url=" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        if [[ "$IS_NEW" -eq 1 ]]; then
+          TITLE="feat(registry): add ${IDENTIFIER} v${VERSION}"
+        else
+          TITLE="chore(registry): update ${IDENTIFIER} to v${VERSION}"
+        fi
+
+        git add "$MANIFEST_REL"
+        git commit -m "$TITLE"
+        git remote add fork "https://github.com/${FORK_REPO}.git"
+        git push --force fork "$BRANCH"
+
+        EXISTING_PR="$(gh pr list --repo "$REGISTRY_REPO" --head "${FORK_OWNER}:${BRANCH}" --state open --json url -q '.[0].url' || true)"
+        if [[ -n "$EXISTING_PR" ]]; then
+          echo "Updated existing PR: ${EXISTING_PR}"
+          echo "pr_url=${EXISTING_PR}" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        PR_BODY="$(cat <<EOF
+        Automated registry manifest submission from \`${REPO}\` release \`${TAG}\`.
+
+        - **Identifier**: \`${IDENTIFIER}\`
+        - **Version**: \`${VERSION}\`
+        - **Category**: \`${CATEGORY}\`
+        - **Download URL**: ${DOWNLOAD_URL}
+        - **SHA-256**: \`${SHA256}\`
+        EOF
+        )"
+
+        PR_URL="$(gh pr create \
+          --repo "$REGISTRY_REPO" \
+          --base main \
+          --head "${FORK_OWNER}:${BRANCH}" \
+          --title "$TITLE" \
+          --body "$PR_BODY")"
+        echo "Opened PR: ${PR_URL}"
+        echo "pr_url=${PR_URL}" >> "$GITHUB_OUTPUT"
