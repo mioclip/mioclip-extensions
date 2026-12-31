@@ -10,13 +10,14 @@ MioClip 支持**外部仓库清单 PR 模式**：第三方开发者无需把扩�
 
 官方扩展商店面向大众用户，并非所有提交都会被收录。提交前请确认你的扩展符合以下原则：
 
-- **欢迎收录 / Accepted**：**通用型且日常能使用到**的实用扩展（办公、学习、搜索、翻译、文本处理、开发效率、主流工具联动等），功能完整、维护稳定、中英文信息清晰。
+- **欢迎收录 / Accepted**：**通用型且日常能使用到**的实用扩展，例如：**批量重命名、图片压缩/格式转换、翻译查词、文本清洗排版、常用笔记/待办联动、开发效率工具**等；要求功能完整、维护稳定、中英文信息清晰。
+- **推荐配置作者署名 / Author Attribution**：建议在 `Config.yaml`（或清单 `registry/<identifier>.yaml`）中填写 `author: { name, url }`，官网与客户端扩展商店会直接展示可点击的作者名和主页链接。
 - **不予收录 / Not Accepted**（此类扩展建议使用「自建商店源」或直接分享 `.mioclipextz` 离线包）：
   - 仅限个人/特定公司内部的私有流程、内网工具或过于小众的一次性脚本；
   - 与商店已有扩展高度重复，且无明显体验或能力提升的作品；
   - 广告引流、违规脚本、未经声明的高危操作或长期失效的半成品。
 
-The official store curates **general-purpose, everyday-useful** extensions for a broad audience (productivity, office, study, search, translation, text tools, developer utilities, popular app integrations). Personal/company-internal workflows, overly niche one-off scripts, low-differentiation duplicates, promotional/spam packages, and undeclared risky scripts will not be listed — please distribute those via a **custom store source** or direct `.mioclipextz` sharing.
+The official store curates **general-purpose, everyday-useful** extensions for a broad audience (e.g., batch rename, image compression/conversion, translation, text formatting, popular notes/todo integrations, developer utilities). Personal/company-internal workflows, overly niche one-off scripts, low-differentiation duplicates, promotional/spam packages, and undeclared risky scripts will not be listed — please distribute those via a **custom store source** or direct `.mioclipextz` sharing.
 
 ---
 

@@ -35,8 +35,9 @@ downloadUrl: https://github.com/example/mioclip-hello-world/releases/download/v1
 #   Linux:      sha256sum HelloWorld.mioclipextz
 sha256: "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
-# Optional fields (auto-extracted from Config.yaml or repo URL when omitted):
-# 以下字段可选（不填时自动从包内 Config.yaml 或 repo URL 推断）：
+# Optional fields (recommended: set author name & url here or in Config.yaml
+# so the website and in-app store display a clickable author badge).
+# 可选字段（推荐在此或 Config.yaml 中填写作者名与主页链接，官网与客户端商店会显示可点击的作者署名）：
 # author:
 #   name: Example Author
 #   url: https://github.com/example
