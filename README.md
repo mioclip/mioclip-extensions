@@ -14,7 +14,7 @@
 
 ## 🌟 特性亮点
 
-- **🧩 137 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
+- **🧩 142 款丰富原生扩展**：涵盖翻译查词、搜索引擎、学术论文、AI 智能、文本处理与清洗、开发者全栈工具、云笔记联动、影音与电商。
 - **✨ v0.7.0 跨扩展能力协议与旗舰扩展**：支持 `provides` / `services` 标准化能力声明与松耦合调用（`extensions.list/invoke/call`）；新增 **`ScreenOCR`（v1.2.0）** 跨平台截图识别/翻译与 **`CopyEdit`（v1.0.0）** 大爆炸拆词编辑工作台；升级 **`ClipboardHistory`（v1.1.0）**（统一 ZIP 备份 + OCR 自动回退）与 **`Say`（v2.0.0）**（默认免费微软 Edge 神经语音 via `wsConnect` + `mioclip.audio`）；全面支持可搜索 `combobox` 与 `extension.installed` 生命周期引导。
 - **🚀 v0.6.0 UI 扩展与工具条生态**：支持声明式 **声明式 UI 引擎**（19 个原语、原子 `patchUI(ops[])`、`ViewStack`、可缩放窗口）、独立 **Tools Bar** 命令与动态子菜单（`populateCommand`）、自定义设置页（`settings ui: true`）、常驻事件 VM（`onStart`/`onEvent`/`onStop` + `notifyUI`）、跨平台原生文件选择器（`mioclip.dialog.*`）、`appicon:<path>` 应用图标提取与 `labeled:<icon>` 图文并显。
 - **🗂️ 子菜单与 JS Module 生态**：`Snippets`、`Brackets`、`Quotes`、`CaseConverter`、`MarkdownTools` 等支持可折叠 `submenu`（单选自动平铺，`collapse_menu` 自由切换）；`BaseConvert`、`ChineseAmount`、`PreviewColor`、`JWTDecoder` 采用 PopClip 标准 JS Module 动态子菜单。
@@ -38,13 +38,12 @@
 
 ### 如何使用 AI Skill 开发扩展？
 
-1. **在 AI 助手 (Cursor / Claude Code / ChatGPT / Antigravity / Windsurf / Cline) 中安装或引用 Skill**：
-   * **方式 A（推荐：CLI 一键安装）**：
+1. **在 AI 助手 (Cursor / Claude Code / ChatGPT / Antigravity / Windsurf / Cline) 中安装完整 Skill 目录**：
+   * 本 Skill 为渐进式披露结构（`SKILL.md` + `references/`），请使用 CLI 一键安装完整目录，避免只贴单个 `SKILL.md` 丢失参考规范：
      ```text
      npx skills add mioclip/mioclip-extensions
      ```
-   * **方式 B（在线链接引用）**：向 AI 发送 Skill 入口链接：
-     `https://raw.githubusercontent.com/mioclip/mioclip-extensions/main/skills/mioclip-extension-developer/SKILL.md`
+   * 网页端无终端环境时，请下载/上传整个 [`skills/mioclip-extension-developer/`](./skills/mioclip-extension-developer/) 目录（含 `references/`）。
 2. **给 AI 发送需求 Prompt**：
    * 💬 *"帮我写一个 MioClip 扩展：选中文本后调用 DeepSeek API 进行文案润色，并在设置里支持配置 API Key。"*
    * 💬 *"帮我写一个 MioClip 扩展：选中 Commit Hash（如 7 位以上十六进制）时在浏览器打开 GitHub 提交页。"*
@@ -55,7 +54,7 @@
 
 ---
 
-## 📂 扩展目录清单 (137 款，部分精选)
+## 📂 扩展目录清单 (142 款，部分精选)
 
 ### 1. 翻译与语言 (Translation & Language)
 
@@ -182,7 +181,7 @@
 在当前仓库根目录下打开 PowerShell，执行：
 
 ```powershell
-# 1. 安装全部 137 款扩展到 MioClip:
+# 1. 安装全部 142 款扩展到 MioClip:
 .\scripts\install.ps1
 
 # 2. 或者只安装指定的扩展:
