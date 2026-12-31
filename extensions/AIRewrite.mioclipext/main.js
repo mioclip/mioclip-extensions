@@ -281,6 +281,7 @@ function buildDefaultProviders() {
       baseUrl: "https://api.openai.com/v1",
       model: "gpt-4o-mini",
       temperature: 0.3,
+      thinkingEffort: "",
       stream: true
     }
   ];
@@ -515,6 +516,34 @@ function clampTemp(val, fallback) {
   return Math.round(n * 100) / 100;
 }
 
+function normalizeProviderThinking(raw) {
+  var v = String(raw || "").trim().toLowerCase();
+  if (v === "off" || v === "low" || v === "medium" || v === "high") return v;
+  return "";
+}
+
+function normalizeAgentThinking(raw) {
+  var v = String(raw || "").trim().toLowerCase();
+  if (v === "auto" || v === "off" || v === "low" || v === "medium" || v === "high") return v;
+  return "";
+}
+
+function resolveThinkingEffort(agentThinking, providerThinking) {
+  var ag = normalizeAgentThinking(agentThinking);
+  if (ag === "auto") return "";
+  if (ag) return ag;
+  return normalizeProviderThinking(providerThinking);
+}
+
+function getThinkingShortLabel(effort) {
+  var v = normalizeProviderThinking(effort);
+  if (v === "off") return tr("思考: 关闭", "Thinking: Off");
+  if (v === "low") return tr("思考: 低", "Thinking: Low");
+  if (v === "medium") return tr("思考: 中", "Thinking: Medium");
+  if (v === "high") return tr("思考: 高", "Thinking: High");
+  return "";
+}
+
 function normalizeProvider(raw) {
   if (!raw || typeof raw !== "object") return null;
   var id = String(raw.id || "").trim();
@@ -539,6 +568,7 @@ function normalizeProvider(raw) {
     baseUrl: String(raw.baseUrl || "").trim() || defaultUrl,
     model: String(raw.model || "").trim() || defaultModel,
     temperature: clampTemp(raw.temperature, 0.3),
+    thinkingEffort: normalizeProviderThinking(raw.thinkingEffort),
     stream: typeof raw.stream === "boolean" ? raw.stream : true
   };
 }
@@ -586,6 +616,7 @@ function normalizeAgent(raw) {
     providerId: String(raw.providerId || "").trim(),
     model: String(raw.model || "").trim(),
     temperature: tempStr,
+    thinkingEffort: normalizeAgentThinking(raw.thinkingEffort),
     outputMode: outMode,
     systemPrompt: String(raw.systemPrompt || "").trim(),
     prompt: String(raw.prompt || "")
@@ -826,11 +857,13 @@ function buildProtocolRequest(apiType, opts) {
   var t = normalizeApiType(apiType);
   var apiKey = String((opts && opts.apiKey) || "").trim();
   var model = String((opts && opts.model) || "").trim();
+  var baseUrl = String((opts && opts.baseUrl) || "").trim().toLowerCase();
   var userPrompt = String((opts && opts.userPrompt) || "");
   var systemPrompt = String((opts && opts.systemPrompt) || "").trim();
   var stream = !!(opts && opts.stream);
   var isTest = !!(opts && opts.isTest);
   var temp = clampTemp(opts && opts.temperature, 0.3);
+  var thinkingEffort = isTest ? "" : normalizeProviderThinking(opts && opts.thinkingEffort);
 
   var headers = { "Content-Type": "application/json" };
   var body;
@@ -841,8 +874,16 @@ function buildProtocolRequest(apiType, opts) {
     if (systemPrompt) body.instructions = systemPrompt;
     if (isTest) {
       body.max_output_tokens = 16;
-    } else if (!/^(o1|o3|o4|gpt-5)/i.test(model)) {
-      body.temperature = temp;
+    } else {
+      if (thinkingEffort) {
+        var rEff = thinkingEffort === "off"
+          ? (/^(o1|o3|o4)/i.test(model) ? "low" : "none")
+          : thinkingEffort;
+        body.reasoning = { effort: rEff };
+      }
+      if (!/^(o1|o3|o4|gpt-5)/i.test(model) && (!thinkingEffort || thinkingEffort === "off")) {
+        body.temperature = temp;
+      }
     }
     return { headers: headers, body: body };
   }
@@ -858,16 +899,39 @@ function buildProtocolRequest(apiType, opts) {
     };
     if (systemPrompt) body.system = systemPrompt;
     if (!isTest) {
-      body.temperature = Math.max(0, Math.min(1, temp));
+      if (thinkingEffort === "off") {
+        body.thinking = { type: "disabled" };
+        body.temperature = Math.max(0, Math.min(1, temp));
+      } else if (thinkingEffort) {
+        var aBudget = thinkingEffort === "low" ? 1024 : (thinkingEffort === "medium" ? 4096 : 10240);
+        body.thinking = { type: "enabled", budget_tokens: aBudget };
+        body.max_tokens = Math.max(4096, aBudget + 4096);
+      } else {
+        body.temperature = Math.max(0, Math.min(1, temp));
+      }
     }
     return { headers: headers, body: body };
   }
 
   if (t === "gemini") {
     if (apiKey) headers["x-goog-api-key"] = apiKey;
+    var genCfg = isTest ? { maxOutputTokens: 16 } : { temperature: temp };
+    if (!isTest && thinkingEffort) {
+      if (/gemini-3/i.test(model)) {
+        var gLvl = thinkingEffort === "off"
+          ? (/pro/i.test(model) ? "LOW" : "MINIMAL")
+          : thinkingEffort.toUpperCase();
+        genCfg.thinkingConfig = { thinkingLevel: gLvl };
+      } else {
+        var gBudget = thinkingEffort === "off"
+          ? (/2\.5-pro/i.test(model) ? 128 : 0)
+          : (thinkingEffort === "low" ? 1024 : (thinkingEffort === "medium" ? 4096 : 12288));
+        genCfg.thinkingConfig = { thinkingBudget: gBudget };
+      }
+    }
     body = {
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-      generationConfig: isTest ? { maxOutputTokens: 16 } : { temperature: temp }
+      generationConfig: genCfg
     };
     if (systemPrompt) {
       body.systemInstruction = { parts: [{ text: systemPrompt }] };
@@ -880,7 +944,10 @@ function buildProtocolRequest(apiType, opts) {
   var messages = [];
   if (systemPrompt) messages.push({ role: "system", content: systemPrompt });
   messages.push({ role: "user", content: userPrompt });
-  var isChatReasoning = /^(o1|o3|o4|gpt-5)/i.test(model);
+  var isOSeries = /^(o1|o3|o4)/i.test(model);
+  var isChatReasoning = isOSeries || /^gpt-5/i.test(model);
+  var isDashScopeOrQwen = /dashscope|aliyuncs\.com|siliconflow/i.test(baseUrl) || /^qwen3/i.test(model);
+  var isVolcOrGlm = /volces\.com|bigmodel\.cn/i.test(baseUrl) || /^(glm-4\.5|glm-z1|doubao-seed)/i.test(model);
   body = {
     model: model,
     stream: stream,
@@ -888,6 +955,23 @@ function buildProtocolRequest(apiType, opts) {
   };
   if (!isChatReasoning) {
     body.temperature = temp;
+  }
+  if (!isTest && thinkingEffort) {
+    if (thinkingEffort === "off") {
+      if (isDashScopeOrQwen) {
+        body.enable_thinking = false;
+      } else if (isVolcOrGlm) {
+        body.thinking = { type: "disabled" };
+      } else if (isOSeries) {
+        body.reasoning_effort = "low";
+      } else {
+        body.reasoning_effort = "none";
+      }
+    } else {
+      body.reasoning_effort = thinkingEffort;
+      if (isDashScopeOrQwen) body.enable_thinking = true;
+      if (isVolcOrGlm) body.thinking = { type: "enabled" };
+    }
   }
   if (isTest) {
     if (isChatReasoning) body.max_completion_tokens = 16;
@@ -1045,10 +1129,13 @@ async function runAgent(agentId, rawText) {
     return;
   }
 
+  var thinkingEffort = resolveThinkingEffort(agent.thinkingEffort, provider.thinkingEffort);
   var reqSpec = buildProtocolRequest(apiType, {
     apiKey: apiKey,
     model: model,
+    baseUrl: provider.baseUrl,
     temperature: temperature,
+    thinkingEffort: thinkingEffort,
     stream: useStream,
     userPrompt: renderPrompt(agent.prompt, text),
     systemPrompt: agent.systemPrompt,
@@ -1168,6 +1255,25 @@ function getTempOptions(includeInherit) {
   for (var i = 0; i < TEMP_VALUES.length; i++) {
     opts.push({ value: TEMP_VALUES[i], label: TEMP_VALUES[i] });
   }
+  return opts;
+}
+
+function getThinkingOptions(isAgent) {
+  var opts = [];
+  if (isAgent) {
+    opts.push(
+      { value: "", label: tr("跟随服务商默认", "Follow Provider Default") },
+      { value: "auto", label: tr("模型默认（不传参数）", "Model Default (omit)") }
+    );
+  } else {
+    opts.push({ value: "", label: tr("默认（跟随模型）", "Default (Model)") });
+  }
+  opts.push(
+    { value: "off", label: tr("关闭思考（最快）", "Off (Fastest)") },
+    { value: "low", label: tr("低（轻度思考）", "Low") },
+    { value: "medium", label: tr("中（均衡思考）", "Medium") },
+    { value: "high", label: tr("高（深度思考）", "High") }
+  );
   return opts;
 }
 
@@ -1383,7 +1489,13 @@ function buildSettingsDoc(activeTab, activeGroupFilter) {
             ui.text(pvProto, { size: "xs", tone: "muted" }),
             isDef ? ui.text(tr("默认", "Default"), { size: "xs", tone: "accent" }) : ui.spacer(0)
           ], { gap: "xs", align: "center" }),
-          ui.text(pv.model + (pv.stream === false ? tr(" · 非流式", " · Non-stream") : "") + " · " + badge.text, { size: "xs", tone: badge.tone })
+          ui.text(
+            pv.model +
+              (pv.thinkingEffort ? " · " + getThinkingShortLabel(pv.thinkingEffort) : "") +
+              (pv.stream === false ? tr(" · 非流式", " · Non-stream") : "") +
+              " · " + badge.text,
+            { size: "xs", tone: badge.tone }
+          )
         ], { gap: "none", style: { flex: 1 } }),
         ui.button({
           id: "btn_edit_pv_" + pv.id,
@@ -1486,6 +1598,7 @@ function buildAgentEditDoc(agentId, draft, manualModel, defaultGroupId, returnGr
     providerId: "",
     model: "",
     temperature: "",
+    thinkingEffort: "",
     outputMode: "",
     systemPrompt: "",
     prompt: ""
@@ -1654,6 +1767,10 @@ function buildAgentEditDoc(agentId, draft, manualModel, defaultGroupId, returnGr
           ui.select("ag_temp", cur.temperature || "", getTempOptions(true))
         ], { gap: "xs", style: { flex: 1 } })
       ], { gap: "sm" }),
+      ui.col([
+        ui.text(tr("思考等级覆盖（推理模型生效）", "Thinking Effort Override (reasoning models)"), { size: "xs", tone: "muted" }),
+        ui.select("ag_thinking", cur.thinkingEffort || "", getThinkingOptions(true))
+      ], { gap: "xs" }),
       ui.col([
         ui.text(
           tr("提示词（用 {{text}} 或 ${选中的文字} 引用选区；不写则自动追加末尾）", "Prompt (use {{text}} for selection; appended automatically if omitted)"),
@@ -1902,6 +2019,7 @@ function buildProviderEditDoc(providerId, draft, fetchedModels, manualModel) {
         baseUrl: existing.baseUrl,
         model: existing.model,
         temperature: String(existing.temperature),
+        thinkingEffort: normalizeProviderThinking(existing.thinkingEffort),
         stream: existing.stream !== false,
         apiKey: String((secrets.keys && secrets.keys[existing.id]) || "")
       }
@@ -1911,6 +2029,7 @@ function buildProviderEditDoc(providerId, draft, fetchedModels, manualModel) {
         baseUrl: "",
         model: "",
         temperature: "0.3",
+        thinkingEffort: "",
         stream: true,
         apiKey: ""
       });
@@ -2068,6 +2187,10 @@ function buildProviderEditDoc(providerId, draft, fetchedModels, manualModel) {
         ui.row(pvModelRowChildren, { gap: "xs", align: "center" })
       ], { gap: "xs" }),
       ui.col([
+        ui.text(tr("默认思考等级（推理模型生效）", "Default Thinking Effort (reasoning models)"), { size: "xs", tone: "muted" }),
+        ui.select("pv_thinking", normalizeProviderThinking(cur.thinkingEffort), getThinkingOptions(false))
+      ], { gap: "xs" }),
+      ui.col([
         ui.text(tr("API Key（本机加密存储，本地服务可留空）", "API Key (encrypted locally; optional for local)"), { size: "xs", tone: "muted" }),
         ui.input("pv_key", cur.apiKey, { inputType: "password", placeholder: "sk-..." })
       ], { gap: "xs" }),
@@ -2124,6 +2247,7 @@ async function fetchProviderModelsAction(vals, state, editPid) {
       baseUrl: baseUrl,
       model: curModel,
       temperature: String(vals.pv_temp || "0.3"),
+      thinkingEffort: normalizeProviderThinking(vals.pv_thinking),
       stream: typeof vals.pv_stream === "boolean" ? vals.pv_stream : true,
       apiKey: apiKey
     };
@@ -2557,6 +2681,7 @@ exports.onSettingsAction = async function (ev) {
       providerId: nextProvId,
       model: String(vals.ag_model || ""),
       temperature: String(vals.ag_temp || ""),
+      thinkingEffort: normalizeAgentThinking(vals.ag_thinking),
       outputMode: String(vals.ag_output || ""),
       systemPrompt: String(vals.ag_system || ""),
       prompt: String(vals.ag_prompt || "")
@@ -2576,6 +2701,7 @@ exports.onSettingsAction = async function (ev) {
       providerId: String(vals.ag_provider || ""),
       model: String(vals.ag_model || ""),
       temperature: String(vals.ag_temp || ""),
+      thinkingEffort: normalizeAgentThinking(vals.ag_thinking),
       outputMode: String(vals.ag_output || ""),
       systemPrompt: String(vals.ag_system || ""),
       prompt: String(vals.ag_prompt || "")
@@ -2599,6 +2725,7 @@ exports.onSettingsAction = async function (ev) {
     var aModel = String(vals.ag_model || "").trim();
     var aOut = String(vals.ag_output || "").trim();
     var aTemp = String(vals.ag_temp || "").trim();
+    var aThinking = normalizeAgentThinking(vals.ag_thinking);
     var aPrompt = String(vals.ag_prompt || "");
     var aSys = String(vals.ag_system || "").trim();
 
@@ -2624,6 +2751,7 @@ exports.onSettingsAction = async function (ev) {
       providerId: aProv,
       model: aModel,
       temperature: aTemp,
+      thinkingEffort: aThinking,
       outputMode: aOut,
       systemPrompt: aSys,
       prompt: aPrompt
@@ -2704,6 +2832,7 @@ exports.onSettingsAction = async function (ev) {
       baseUrl: preset.baseUrl,
       model: preset.model,
       temperature: String(vals.pv_temp || "0.3"),
+      thinkingEffort: normalizeProviderThinking(vals.pv_thinking),
       stream: typeof vals.pv_stream === "boolean" ? vals.pv_stream : true,
       apiKey: String(vals.pv_key || "")
     };
@@ -2723,6 +2852,7 @@ exports.onSettingsAction = async function (ev) {
       baseUrl: String(vals.pv_url || ""),
       model: String(vals.pv_model || ""),
       temperature: String(vals.pv_temp || "0.3"),
+      thinkingEffort: normalizeProviderThinking(vals.pv_thinking),
       stream: typeof vals.pv_stream === "boolean" ? vals.pv_stream : true,
       apiKey: String(vals.pv_key || "")
     };
@@ -2742,6 +2872,7 @@ exports.onSettingsAction = async function (ev) {
     var pUrl = String(vals.pv_url || "").trim();
     var pModel = String(vals.pv_model || "").trim();
     var pTemp = clampTemp(vals.pv_temp, 0.3);
+    var pThinking = normalizeProviderThinking(vals.pv_thinking);
     var pStream = typeof vals.pv_stream === "boolean" ? vals.pv_stream : true;
     var pKey = String(vals.pv_key || "").trim();
 
@@ -2759,7 +2890,7 @@ exports.onSettingsAction = async function (ev) {
     }
 
     var targetPid = editPid || nextId("p_", prefs.providers);
-    var pRec = { id: targetPid, apiType: pApiType, name: pName, baseUrl: pUrl, model: pModel, temperature: pTemp, stream: pStream };
+    var pRec = { id: targetPid, apiType: pApiType, name: pName, baseUrl: pUrl, model: pModel, temperature: pTemp, thinkingEffort: pThinking, stream: pStream };
     if (editPid) {
       var pFound = false;
       for (var pj = 0; pj < prefs.providers.length; pj++) {
@@ -2832,6 +2963,7 @@ exports._resolveProviderEndpoint = resolveProviderEndpoint;
 exports._resolveModelsEndpoint = resolveModelsEndpoint;
 exports._parseModelsResponse = parseModelsResponse;
 exports._buildProtocolRequest = buildProtocolRequest;
+exports._resolveThinkingEffort = resolveThinkingEffort;
 exports._extractSseDelta = extractSseDelta;
 exports._extractNonStreamText = extractNonStreamText;
 exports._normalizeIconSpec = normalizeIconSpec;
