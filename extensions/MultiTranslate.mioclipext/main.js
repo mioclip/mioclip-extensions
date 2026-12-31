@@ -926,11 +926,15 @@ function buildTranslateCard(text, from, to, prefs) {
     }
   }
 
+  var isMac = !!(mioclip.context && mioclip.context.platform === "macos");
   return {
     frameless: true,
     width: 520,
     maxHeight: 580,
     icon: CARD_ICON,
+    help: isMac
+      ? "Return：重新翻译\nShift + Return / Option + Return：换行\nEsc：关闭窗口"
+      : "Enter：重新翻译\nShift + Enter / Alt + Enter：换行\nEsc：关闭窗口",
     window: {
       movable: true,
       resizable: true,
