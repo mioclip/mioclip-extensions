@@ -71,6 +71,7 @@ Design, write, debug, and package native **MioClip** extensions (`.mioclipext` /
 - **External app launchers (`spawn` / `openUrl`)**: Omit `after: show-result` and `stay visible: true`; report errors via `mioclip.showFailure(...)`.
 - **Regex anchoring**: `regex` performs substring matching by default. Anchor with `^...$` when the whole selection must match.
 - **Version gating (`mioclip version`)**: `"0.2.0"` (`submenu`, JS modules, `openHtml`, `capture html`), `"0.3.0"` (`iconify:`, relative `sleep`), `"0.4.0"` (`file`/`folder`, `openPath`, `showImage`, `fs`, `storage`, `onChunk`), `"0.5.0"` (Markdown/window bubbles, `idleTimeout`, `console.*` diagnostic log), `"0.6.0"` (`showUI`, `UiDoc.timers`, `menu`/`progress`, `commands`/`populateCommand`, `settings ui`, `events`/`timer.minute`/`entitlements`, `dialog.*`, `download`/`downloadAll`, `storage.sync`/`secret`, `appicon:`/`labeled:`, `notify`, `notifyUI`, `triggerActions`, `clipboard.readImage`/`writeImage`, `fs.readBase64`/`writeBase64`, `fetch({ bodyFile | multipart })`), `"0.7.0"` (`provides`/`services`, `extensions.{list, invoke, call}`, `screen.captureRegion`, `ocr.recognize`, `audio.*`, `fetch({ responseType: "base64" })`, `net.{resolveMirrorUrls, wsConnect}`, `download` `64 MiB`/`useMirror`/`threads`/`onProgress`, `archive.*`, `fs.{stat, readDir, copyFile}`, `crypto.*`, `clipboard.{readFiles, writeFiles}`, `text.segment`, `ui.combobox`, `extension.installed`), `"0.8.0"` (`image.{info, process, scanCodes}`, `fs.{mkdir, rename, trash}` & recursive `readDir`, streaming multi-algo `crypto.hashFile` `8 GiB`/`60s`, `text.pinyinFilter`, `context.{theme, homeDir, desktopDir, downloadsDir, tempDir}`, `legacyOptions`, `populate` read-only `storage`, `ui.slider`, `contextMenu`, `on.fileDrop`, doc `on.paste`, command `defaultEnabled`).
+- **Never call `api.github.com`**: Extensions must never call GitHub's rate-limited REST API; use static release asset URLs (with `useMirror: true` on `mioclip.download`) or static manifests.
 - **Always validate** local repo extensions with `pwsh -NoProfile -ExecutionPolicy Bypass -File scripts/validate.ps1`.
 
 ## Minimal Quickstart Snippet
@@ -85,6 +86,23 @@ actions:
     javascript: return mioclip.input.text.toUpperCase();
     after: paste-result
 ```
+
+## Publishing to the Official Store
+
+- **Inclusion guidelines**: The official store curates **general-purpose, everyday-useful** extensions (e.g., batch rename, image compression/conversion, translation, text formatting, popular notes/todo integrations, developer utilities). Personal/company-internal workflows, overly niche one-off scripts, low-differentiation duplicates, and promotional packages should use a **self-hosted Custom Store Source** (`index.json`) or direct `.mioclipextz` sharing instead.
+- **Recommended metadata (`Config.yaml`)**: Provide bilingual `name` & `description` (`en` / `zh-CN`), a unique lowercase reverse-domain `identifier` (must **not** start with `com.mioclip.extension.`), SemVer `version`, and `author: { name, url }` so the website and in-app store display a clickable author name and profile link.
+- **External Repository Auto-PR Workflow (Recommended)**: Keep source code & releases in the author's own GitHub repo and wire up a release workflow that packages `<Name>.mioclipext/` as `<Name>.mioclipextz`, publishes a version-tagged GitHub Release (never floating `/releases/latest/download/` or `main`/`master` URLs), and calls the official reusable Action:
+  ```yaml
+  - uses: mioclip/mioclip-extensions/actions/submit-registry-pr@main
+    with:
+      identifier: com.example.my-ext
+      category: developer # translation | search_ai | text_tools | developer | shopping
+      asset: MyExt.mioclipextz
+      token: ${{ secrets.MIOCLIP_REGISTRY_TOKEN }}
+  ```
+  It computes SHA-256 and opens or updates `registry/<identifier>.yaml` in `mioclip/mioclip-extensions` automatically on every Release (remind the user their only one-time manual step is creating a `public_repo` GitHub PAT and saving it as `MIOCLIP_REGISTRY_TOKEN`).
+- **Direct Source PR**: Lightweight single-YAML or small JS extensions may also be submitted directly under `extensions/<Name>.mioclipext/` in `mioclip/mioclip-extensions`.
+- **Full guide & template**: `https://mioclip.github.io/dev/submit/` (`/zh/dev/submit/`), `registry/README.md`, `registry/_template.yaml`.
 
 ## Progressive Disclosure References
 
