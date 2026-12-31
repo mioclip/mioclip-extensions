@@ -506,13 +506,7 @@ function buildDefaultAgents() {
 }
 
 function getPrefsStore() {
-  if (mioclip.storage && mioclip.storage.sync && typeof mioclip.storage.sync.get === "function") {
-    return mioclip.storage.sync;
-  }
-  if (mioclip.storage && typeof mioclip.storage.get === "function") {
-    return mioclip.storage;
-  }
-  return null;
+  return mioclip.storage.sync;
 }
 
 function clampTemp(val, fallback) {
@@ -684,11 +678,9 @@ function savePrefs(prefs) {
 function loadSecrets() {
   var out = { keys: {} };
   try {
-    if (mioclip.storage && mioclip.storage.secret && typeof mioclip.storage.secret.get === "function") {
-      var raw = mioclip.storage.secret.get(SECRETS_KEY);
-      if (raw && typeof raw === "object" && raw.keys && typeof raw.keys === "object") {
-        out.keys = raw.keys;
-      }
+    var raw = mioclip.storage.secret.get(SECRETS_KEY);
+    if (raw && typeof raw === "object" && raw.keys && typeof raw.keys === "object") {
+      out.keys = raw.keys;
     }
   } catch (_) {}
   return out;
@@ -696,17 +688,12 @@ function loadSecrets() {
 
 function saveSecrets(secrets) {
   try {
-    if (mioclip.storage && mioclip.storage.secret && typeof mioclip.storage.secret.set === "function") {
-      mioclip.storage.secret.set(SECRETS_KEY, { keys: secrets.keys || {} });
-    }
+    mioclip.storage.secret.set(SECRETS_KEY, { keys: secrets.keys || {} });
   } catch (_) {}
 }
 
 function getLocalStore() {
-  if (mioclip.storage && typeof mioclip.storage.get === "function") {
-    return mioclip.storage;
-  }
-  return getPrefsStore();
+  return mioclip.storage;
 }
 
 function loadModelsCache() {
@@ -2311,6 +2298,35 @@ exports.actions = function (input) {
   if (!text) return [];
   var prefs = loadPrefs();
   return buildMenuActions(prefs);
+};
+
+exports.services = {
+  "ai.ask": async function (payload) {
+    var text = payload && typeof payload === "object"
+      ? String(payload.text || payload.prompt || "")
+      : String(payload || "");
+    text = text.trim();
+    if (!text) return;
+    var prefs = loadPrefs();
+    var targetId = payload && typeof payload === "object" && payload.agentId
+      ? String(payload.agentId)
+      : "";
+    var agent = targetId ? findAgent(prefs, targetId) : null;
+    if (!agent) {
+      for (var i = 0; i < prefs.agents.length; i++) {
+        if (prefs.agents[i] && prefs.agents[i].enabled) {
+          agent = prefs.agents[i];
+          break;
+        }
+      }
+    }
+    if (!agent && prefs.agents.length > 0) agent = prefs.agents[0];
+    if (!agent) {
+      mioclip.showFailure(tr("未配置可用的 AI 智能体", "No AI agent configured"));
+      return;
+    }
+    await runAgent(agent.id, text);
+  }
 };
 
 exports.settingsUI = function () {

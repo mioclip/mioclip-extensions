@@ -114,13 +114,12 @@ function collectFilesFromItems(items) {
     const it = items[i];
     if (!it || !it.path) continue;
     let isDir = !!it.isDir;
-    if (typeof it.isDir !== "boolean" && mioclip.fs && typeof mioclip.fs.stat === "function") {
+    if (typeof it.isDir !== "boolean") {
       try {
         isDir = !!mioclip.fs.stat(it.path).isDir;
       } catch (_) {}
     }
     if (isDir) {
-      if (!mioclip.fs || typeof mioclip.fs.readDir !== "function") continue;
       try {
         const entries = mioclip.fs.readDir(it.path, {
           recursive: true,
@@ -186,9 +185,6 @@ function mergeEntries(existing, incoming) {
 }
 
 function ensureHashesForEntries(entries, algos) {
-  if (!mioclip.crypto || typeof mioclip.crypto.hashFile !== "function") {
-    throw new Error(tr("需要 MioClip 0.8.0+ 才能流式计算文件哈希", "Requires MioClip 0.8.0+ for streaming file hashing"));
-  }
   const uniqueAlgos = [];
   for (let i = 0; i < algos.length; i++) {
     const a = String(algos[i] || "").toLowerCase();
@@ -900,10 +896,6 @@ module.exports = {
     }
 
     if (action === "pickFiles") {
-      if (!mioclip.dialog || typeof mioclip.dialog.openFile !== "function") {
-        mioclip.toast(tr("当前宿主版本不支持文件选择框", "File picker not supported"), "error");
-        return;
-      }
       const picked = await mioclip.dialog.openFile({
         title: tr("选择要校验的文件", "Select Files to Hash"),
         multiple: true

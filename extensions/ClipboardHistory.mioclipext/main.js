@@ -135,36 +135,21 @@ function parseLegacyBool(v) {
 }
 
 function readLegacyClipOptions() {
-  if (
-    typeof mioclip !== "undefined" &&
-    mioclip.legacyOptions &&
-    typeof mioclip.legacyOptions.getAll === "function"
-  ) {
-    try {
-      const all = mioclip.legacyOptions.getAll();
-      if (all && typeof all === "object") return all;
-    } catch (_) {}
-  }
+  try {
+    const all = mioclip.legacyOptions.getAll();
+    if (all && typeof all === "object") return all;
+  } catch (_) {}
   return {};
 }
 
 function clearLegacyClipOptions() {
-  if (
-    typeof mioclip !== "undefined" &&
-    mioclip.legacyOptions &&
-    typeof mioclip.legacyOptions.clear === "function"
-  ) {
-    try {
-      mioclip.legacyOptions.clear(LEGACY_CLIP_OPTION_KEYS);
-    } catch (_) {}
-  }
+  try {
+    mioclip.legacyOptions.clear(LEGACY_CLIP_OPTION_KEYS);
+  } catch (_) {}
 }
 
 function loadClipPrefs(options) {
-  const raw =
-    mioclip.storage && mioclip.storage.sync && typeof mioclip.storage.sync.get === "function"
-      ? mioclip.storage.sync.get(CLIP_PREFS_KEY)
-      : null;
+  const raw = mioclip.storage.sync.get(CLIP_PREFS_KEY);
   const legacy = readLegacyClipOptions();
   const hasLegacyMax =
     Object.prototype.hasOwnProperty.call(legacy, "maxItems") && legacy.maxItems != null && legacy.maxItems !== "";
@@ -207,9 +192,6 @@ function loadClipPrefs(options) {
 }
 
 function saveClipPrefs(prefs) {
-  if (!mioclip.storage || !mioclip.storage.sync || typeof mioclip.storage.sync.set !== "function") {
-    return;
-  }
   mioclip.storage.sync.set(CLIP_PREFS_KEY, {
     maxItems: Number(prefs.maxItems) || 100,
     saveImages: prefs.saveImages !== false,
@@ -220,7 +202,6 @@ function saveClipPrefs(prefs) {
 }
 
 function listOcrExtensions() {
-  if (!mioclip.extensions || typeof mioclip.extensions.list !== "function") return [];
   try {
     const list = mioclip.extensions.list({ provides: "ocr.image" });
     if (!Array.isArray(list)) return [];
@@ -368,25 +349,9 @@ function isSafeRelativeZipPath(rel) {
   return true;
 }
 
-function hasArchiveZip() {
-  return !!(mioclip.archive && typeof mioclip.archive.zip === "function");
-}
-
-function hasArchiveUnzip() {
-  return !!(mioclip.archive && typeof mioclip.archive.unzip === "function");
-}
-
 function copyFileCrossCompat(src, dst) {
-  if (mioclip.fs && typeof mioclip.fs.copyFile === "function") {
-    mioclip.fs.copyFile(src, dst, { overwrite: true });
-    return true;
-  }
-  if (mioclip.fs && typeof mioclip.fs.readBase64 === "function" && typeof mioclip.fs.writeBase64 === "function") {
-    const b64 = mioclip.fs.readBase64(src);
-    mioclip.fs.writeBase64(dst, b64);
-    return true;
-  }
-  return false;
+  mioclip.fs.copyFile(src, dst, { overwrite: true });
+  return true;
 }
 
 function externalizeLargeText(item) {
@@ -578,9 +543,9 @@ function readFullText(item) {
 function handoffToActionBar(text, winPinned) {
   const clean = String(text || "");
   if (!clean.trim()) return;
-  if (typeof mioclip.sleep === "function") mioclip.sleep(80);
-  if (typeof mioclip.triggerActions === "function") mioclip.triggerActions(clean);
-  if (!winPinned && typeof mioclip.closeUI === "function") mioclip.closeUI();
+  mioclip.sleep(80);
+  mioclip.triggerActions(clean);
+  if (!winPinned) mioclip.closeUI();
 }
 
 function cleanupUnreferencedFiles(removed, kept) {
@@ -695,27 +660,25 @@ function filterItems(items, tab, category, query) {
     return true;
   });
   if (!q) return candidates;
-  if (mioclip.text && typeof mioclip.text.pinyinFilter === "function") {
-    const haystacks = candidates.map((it) =>
-      [
-        it.alias,
-        it.preview,
-        it.sourceApp,
-        typeof it.text === "string" ? it.text.slice(0, 4000) : "",
-        Array.isArray(it.files) ? it.files.join("\n") : ""
-      ]
-        .filter(Boolean)
-        .join("\n")
-    );
-    try {
-      const matched = new Set(mioclip.text.pinyinFilter(haystacks, qRaw));
-      return candidates.filter((it, idx) => {
-        if (matched.has(idx)) return true;
-        return typeof it.text === "string" && it.text.length > 4000 && it.text.toLowerCase().includes(q);
-      });
-    } catch (_) {
-      // Fallback to literal substring matching if host call fails.
-    }
+  const haystacks = candidates.map((it) =>
+    [
+      it.alias,
+      it.preview,
+      it.sourceApp,
+      typeof it.text === "string" ? it.text.slice(0, 4000) : "",
+      Array.isArray(it.files) ? it.files.join("\n") : ""
+    ]
+      .filter(Boolean)
+      .join("\n")
+  );
+  try {
+    const matched = new Set(mioclip.text.pinyinFilter(haystacks, qRaw));
+    return candidates.filter((it, idx) => {
+      if (matched.has(idx)) return true;
+      return typeof it.text === "string" && it.text.length > 4000 && it.text.toLowerCase().includes(q);
+    });
+  } catch (_) {
+    // Fallback to literal substring matching if host call fails.
   }
   return candidates.filter((it) => {
     if (String(it.alias || "").toLowerCase().includes(q)) return true;
@@ -1638,12 +1601,7 @@ function extSplitNonProtectedSmart(segment) {
 function extSegmentGapSmart(gap) {
   if (!gap || !gap.trim()) return [];
   const hasNonAscii = /[^\x00-\x7f]/.test(gap);
-  if (
-    hasNonAscii &&
-    typeof mioclip !== "undefined" &&
-    mioclip.text &&
-    typeof mioclip.text.segment === "function"
-  ) {
+  if (hasNonAscii) {
     try {
       const raw = mioclip.text.segment(gap, {
         granularity: "word",
@@ -1704,16 +1662,10 @@ function extTokenizeLineChar(line) {
   let m;
   const pushChars = (seg) => {
     let chars = null;
-    if (
-      typeof mioclip !== "undefined" &&
-      mioclip.text &&
-      typeof mioclip.text.segment === "function"
-    ) {
-      try {
-        const res = mioclip.text.segment(seg, { granularity: "grapheme" });
-        if (Array.isArray(res) && res.length > 0) chars = res;
-      } catch (_) {}
-    }
+    try {
+      const res = mioclip.text.segment(seg, { granularity: "grapheme" });
+      if (Array.isArray(res) && res.length > 0) chars = res;
+    } catch (_) {}
     if (!chars) chars = Array.from(seg);
     for (let i = 0; i < chars.length; i++) {
       const ch = String(chars[i] || "").trim();
@@ -1789,22 +1741,16 @@ function extTokenizeText(text, mode) {
     for (let i = 0; i < lines.length; i++) {
       const cleanLine = lines[i].trim();
       if (!cleanLine) continue;
-      if (
-        typeof mioclip !== "undefined" &&
-        mioclip.text &&
-        typeof mioclip.text.segment === "function"
-      ) {
-        try {
-          const nativeParts = mioclip.text.segment(cleanLine, { granularity: "sentence" });
-          if (Array.isArray(nativeParts) && nativeParts.length > 0) {
-            for (let j = 0; j < nativeParts.length; j++) {
-              const s = String(nativeParts[j] || "").trim();
-              if (s) push(s, i);
-            }
-            continue;
+      try {
+        const nativeParts = mioclip.text.segment(cleanLine, { granularity: "sentence" });
+        if (Array.isArray(nativeParts) && nativeParts.length > 0) {
+          for (let j = 0; j < nativeParts.length; j++) {
+            const s = String(nativeParts[j] || "").trim();
+            if (s) push(s, i);
           }
-        } catch (_) {}
-      }
+          continue;
+        }
+      } catch (_) {}
       const parts = cleanLine.split(/(?<=[。！？；])|(?<=[.!?;])(?=\s|$)/);
       for (let j = 0; j < parts.length; j++) {
         const s = parts[j].trim();
@@ -1886,16 +1832,10 @@ function extExplodeTokenText(tokenStr) {
   }
   const camelParts = s.match(/[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[0-9]+|[^\x00-\x7f]+/g);
   if (camelParts && camelParts.length > 1) return camelParts;
-  if (
-    typeof mioclip !== "undefined" &&
-    mioclip.text &&
-    typeof mioclip.text.segment === "function"
-  ) {
-    try {
-      const gs = mioclip.text.segment(s, { granularity: "grapheme" });
-      if (Array.isArray(gs) && gs.length > 1) return gs;
-    } catch (_) {}
-  }
+  try {
+    const gs = mioclip.text.segment(s, { granularity: "grapheme" });
+    if (Array.isArray(gs) && gs.length > 1) return gs;
+  } catch (_) {}
   const chars = Array.from(s);
   return chars.length > 1 ? chars : null;
 }
@@ -2510,9 +2450,7 @@ function copyItemToClipboard(item) {
   if (item.kind === "files") {
     const files = Array.isArray(item.files) ? item.files : [];
     if (!files.length) return false;
-    if (mioclip.clipboard && typeof mioclip.clipboard.writeFiles === "function") {
-      if (mioclip.clipboard.writeFiles(files)) return true;
-    }
+    if (mioclip.clipboard.writeFiles(files)) return true;
     return mioclip.clipboard.write(files.join("\n"));
   }
   return mioclip.clipboard.write(readFullText(item));
@@ -2955,16 +2893,6 @@ const CLIP_ACTIONS = {
   ocrImage({ items, payloadId, winPinned, options }) {
     const it = items.find((x) => x.id === payloadId);
     if (!it || it.kind !== "image" || !it.imagePath) return;
-    if (!mioclip.extensions || typeof mioclip.extensions.invoke !== "function") {
-      mioclip.toast(
-        tr(
-          "当前主程序暂不支持调用 OCR 扩展，请升级至 0.7.0+",
-          "Requires MioClip 0.7.0+ to invoke OCR extension"
-        ),
-        "error"
-      );
-      return;
-    }
     const prefs = loadClipPrefs(options);
     const providers = listOcrExtensions();
     const targetId =
@@ -3057,16 +2985,6 @@ const CLIP_ACTIONS = {
   scanImage({ items, tab, category, query, selectedIdx, state, payloadId }) {
     const it = items.find((x) => x.id === payloadId);
     if (!it || it.kind !== "image" || !it.imagePath) return;
-    if (!mioclip.image || typeof mioclip.image.scanCodes !== "function") {
-      mioclip.toast(
-        tr(
-          "当前宿主版本暂不支持识别二维码与条形码，请升级至 MioClip 0.8.0+",
-          "Requires MioClip 0.8.0+ to scan QR codes and barcodes"
-        ),
-        "error"
-      );
-      return;
-    }
     if (!mioclip.fs.exists(it.imagePath)) {
       mioclip.toast(tr("图片文件已不存在", "Image file no longer exists"), "error");
       return;
@@ -3268,8 +3186,7 @@ const CLIP_ACTIONS = {
   extRevealPath({ ev }) {
     const val = ev.payload && ev.payload.value != null ? String(ev.payload.value) : "";
     if (!val) return;
-    const ok =
-      typeof mioclip.openPath === "function" ? mioclip.openPath(val, { reveal: true }) : false;
+    const ok = mioclip.openPath(val, { reveal: true });
     if (!ok) mioclip.toast(tr("路径不存在或无法定位", "Path not found or cannot be revealed"));
   },
   extCopyEntityGroup({ state, ev }) {
@@ -3981,10 +3898,6 @@ const CLIP_ACTIONS = {
     }
   },
   async exportBackup() {
-    if (!hasArchiveZip()) {
-      mioclip.toast(tr("当前宿主版本不支持导出 ZIP 备份，请升级 MioClip", "Current host does not support ZIP export; please upgrade MioClip"), "error");
-      return;
-    }
     const stamp = new Date().toISOString().slice(0, 10);
     const savePath = await mioclip.dialog.saveFile({
       title: tr("导出剪贴板历史", "Export Clipboard History"),
@@ -4048,10 +3961,6 @@ const CLIP_ACTIONS = {
     }
   },
   async importBackup({ tab, category, query, selectedIdx, options }) {
-    if (!hasArchiveUnzip()) {
-      mioclip.toast(tr("当前宿主版本不支持解压 ZIP 备份，请升级 MioClip", "Current host does not support ZIP import; please upgrade MioClip"), "error");
-      return;
-    }
     const picked = await mioclip.dialog.openFile({
       title: tr("导入剪贴板历史", "Import Clipboard History"),
       filters: [{ name: "ZIP Backup", extensions: ["zip"] }]
@@ -4241,7 +4150,6 @@ module.exports = {
 
   actions(input, _options, context) {
     if (!context || !context.canPaste) return [];
-    if (input && typeof input.text === "string" && input.text.trim()) return [];
     return [
       {
         title: tr("剪贴板历史", "Clipboard History"),

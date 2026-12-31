@@ -24,7 +24,7 @@ function formatScanResult(codes) {
 }
 
 function safeRemove(path) {
-  if (!path || !mioclip.fs || typeof mioclip.fs.remove !== "function") return;
+  if (!path) return;
   try {
     mioclip.fs.remove(String(path));
   } catch (_) {}
@@ -32,15 +32,14 @@ function safeRemove(path) {
 
 function presentCodes(codes, options) {
   const resultText = formatScanResult(codes);
-  if (options && options.autoCopy && mioclip.clipboard && typeof mioclip.clipboard.write === "function") {
+  if (options && options.autoCopy) {
     mioclip.clipboard.write(resultText);
   }
   if (
     options &&
     options.autoOpenUrl &&
     codes.length === 1 &&
-    isHttpUrl(resultText) &&
-    typeof mioclip.openUrl === "function"
+    isHttpUrl(resultText)
   ) {
     mioclip.openUrl(resultText.trim());
   }
@@ -48,9 +47,6 @@ function presentCodes(codes, options) {
 }
 
 function scanImagePath(imagePath, opts) {
-  if (!mioclip.image || typeof mioclip.image.scanCodes !== "function") {
-    throw new Error(tr("需要 MioClip 0.8.0+ 才能识别二维码与条形码", "Requires MioClip 0.8.0+ to scan codes"));
-  }
   const scanOpts = {
     multiple: opts && typeof opts.multiple === "boolean" ? opts.multiple : true,
     tryHarder: opts && typeof opts.tryHarder === "boolean" ? opts.tryHarder : true
@@ -65,19 +61,6 @@ function scanImagePath(imagePath, opts) {
 module.exports = {
   commands: {
     async scan(options) {
-      if (
-        !mioclip.screen ||
-        typeof mioclip.screen.captureRegion !== "function" ||
-        !mioclip.image ||
-        typeof mioclip.image.scanCodes !== "function"
-      ) {
-        mioclip.toast(
-          tr("当前宿主版本不支持截图扫码，请升级至 MioClip 0.8.0+", "Screenshot scan requires MioClip 0.8.0+"),
-          "error"
-        );
-        return null;
-      }
-
       let cap = null;
       try {
         cap = await mioclip.screen.captureRegion();

@@ -353,7 +353,7 @@ function makeSimpleResult(out) {
     children: [
       ui.text(out, { size: "md" }),
       ui.row([
-        ui.button({ icon: "volume2", speak: out, tooltip: "朗读" }),
+        ui.button({ icon: "volume2", action: "speak_text", payload: out, tooltip: "朗读" }),
         ui.button({ icon: "copy", copy: out, tooltip: "复制" })
       ], { gap: "xs" })
     ]
@@ -804,7 +804,7 @@ function parseYoudao(queryText, res) {
       }
 
       children.push(ui.row([
-        ui.button({ icon: "volume2", speak: headword, tooltip: "朗读词头" }),
+        ui.button({ icon: "volume2", action: "speak_text", payload: headword, tooltip: "朗读词头" }),
         ui.button({ icon: "copy", copy: copyLines.join("\n"), tooltip: "复制释义" })
       ], { gap: "xs" }));
       return { status: "ok", children: children };
@@ -819,7 +819,7 @@ function parseYoudao(queryText, res) {
       if (cePhone) {
         ceChildren.push(ui.row([
           ui.text("/" + cePhone + "/", { tone: "muted", size: "xs" }),
-          ui.button({ icon: "volume2", speak: ceHead, tooltip: "朗读" })
+          ui.button({ icon: "volume2", action: "speak_text", payload: ceHead, tooltip: "朗读" })
         ], { gap: "xs", align: "center" }));
       }
       var ceLines = [ceHead];
@@ -971,7 +971,7 @@ function buildTranslateCard(text, from, to, prefs) {
           on: { change: "retranslate" }
         }),
         ui.spacer(),
-        ui.button({ icon: "volume2", speak: "{{values.query}}", tooltip: "朗读输入" }),
+        ui.button({ icon: "volume2", action: "speak_query", tooltip: "朗读输入" }),
         ui.button({ icon: "copy", copy: "{{values.query}}", tooltip: "复制输入" }),
         ui.divider({ vertical: true }),
         ui.button({ icon: "x", tooltip: "清空（纯本地）", on: { press: "clearQuery" } }),
@@ -1652,6 +1652,22 @@ exports.onSettingsAction = function (ev) {
   handleSettingsEvent(ev, "modal");
 };
 
+function speakTextSmart(rawText) {
+  var text = String(rawText || "").trim();
+  if (!text) return;
+  try {
+    var providers = mioclip.extensions.list({ provides: "tts.speak" }) || [];
+    if (providers.length > 0 && providers[0] && providers[0].id) {
+      var res = mioclip.extensions.invoke(providers[0].id, {
+        service: "tts.speak",
+        payload: { text: text }
+      });
+      if (res && res.ok) return;
+    }
+  } catch (_) {}
+  mioclip.audio.speak(text);
+}
+
 exports.onUIAction = function (ev) {
   var state = ev.state || {};
   if (handleSettingsEvent(ev, state.mode || "card")) {
@@ -1663,6 +1679,16 @@ exports.onUIAction = function (ev) {
   var from = vals.from ? String(vals.from) : (state.from || "auto");
   var prefs = loadPrefs();
   var prefTo = vals.to ? String(vals.to) : (state.to || prefs.defaultTarget || "auto");
+
+  if (ev.action === "speak_text") {
+    speakTextSmart(ev.payload);
+    return;
+  }
+
+  if (ev.action === "speak_query") {
+    speakTextSmart(q);
+    return;
+  }
 
   if (ev.action === "open_settings") {
     mioclip.showUI(buildSettingsDoc("card", { query: q, from: from, to: prefTo }));

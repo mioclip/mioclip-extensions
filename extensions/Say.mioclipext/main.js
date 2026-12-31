@@ -420,20 +420,11 @@ function saveApiKey(key) {
 }
 
 function randomHexUpper(byteLen) {
-  if (mioclip.crypto && typeof mioclip.crypto.randomBytes === "function") {
-    return String(mioclip.crypto.randomBytes(byteLen, "hex")).toUpperCase();
-  }
-  var hex = "0123456789ABCDEF";
-  var out = "";
-  for (var i = 0; i < byteLen * 2; i++) out += hex[Math.floor(Math.random() * 16)];
-  return out;
+  return String(mioclip.crypto.randomBytes(byteLen, "hex")).toUpperCase();
 }
 
 function connectId() {
-  if (mioclip.crypto && typeof mioclip.crypto.uuid === "function") {
-    return String(mioclip.crypto.uuid()).replace(/-/g, "").toLowerCase();
-  }
-  return randomHexUpper(16).toLowerCase();
+  return String(mioclip.crypto.uuid()).replace(/-/g, "").toLowerCase();
 }
 
 function edgeTimestamp() {
@@ -489,9 +480,6 @@ function resolveEdgeVoice(prefs, text, langHint) {
 // Synthesizers
 // ---------------------------------------------------------------------------
 async function synthesizeEdge(text, prefs, langHint) {
-  if (!mioclip.net || typeof mioclip.net.wsConnect !== "function") {
-    throw new Error(tr("请升级 MioClip 至支持 WebSocket 的 0.7.0 版本", "Please upgrade MioClip to 0.7.0 with WebSocket support"));
-  }
   var voice = resolveEdgeVoice(prefs, text, langHint);
   var url =
     EDGE_WSS_BASE +
@@ -631,7 +619,7 @@ function joinPath(a, b) {
 }
 
 function safeExists(p) {
-  if (!p || !mioclip.fs || typeof mioclip.fs.exists !== "function") return false;
+  if (!p) return false;
   try {
     return !!mioclip.fs.exists(p);
   } catch (_) {
@@ -641,15 +629,12 @@ function safeExists(p) {
 
 function safeFileReady(p) {
   if (!safeExists(p)) return false;
-  if (mioclip.fs && typeof mioclip.fs.stat === "function") {
-    try {
-      var st = mioclip.fs.stat(p);
-      return !!(st && st.isFile && Number(st.size) > 0);
-    } catch (_) {
-      return false;
-    }
+  try {
+    var st = mioclip.fs.stat(p);
+    return !!(st && st.isFile && Number(st.size) > 0);
+  } catch (_) {
+    return false;
   }
-  return true;
 }
 
 function formatMB(bytes) {
@@ -717,7 +702,7 @@ function cleanupDeprecatedMiliAfterReady(versions) {
 
   var root = getMiliRoot();
   var keepExe = (isWindowsOs() ? "mili-tts-cli.exe" : "mili-tts-cli").toLowerCase();
-  if (root && safeExists(root) && mioclip.fs && typeof mioclip.fs.readDir === "function") {
+  if (root && safeExists(root)) {
     try {
       var rootEntries = mioclip.fs.readDir(root) || [];
       for (var ri = 0; ri < rootEntries.length; ri++) {
@@ -733,7 +718,7 @@ function cleanupDeprecatedMiliAfterReady(versions) {
   }
 
   var modelsDir = getMiliModelsDir();
-  if (modelsDir && safeExists(modelsDir) && mioclip.fs && typeof mioclip.fs.readDir === "function") {
+  if (modelsDir && safeExists(modelsDir)) {
     var allowed = {};
     allowed[MILI_YOMI_FILE.toLowerCase()] = true;
     for (var ai = 0; ai < MILI_VOICES.length; ai++) {
@@ -779,7 +764,6 @@ function isMiliReady(voiceId) {
 function loadMiliVersions() {
   var fallback = { cliTag: "", yomiVersion: "", voices: {} };
   try {
-    if (!mioclip.storage || typeof mioclip.storage.get !== "function") return fallback;
     var raw = mioclip.storage.get(MILI_VERSIONS_KEY);
     if (!raw || typeof raw !== "object") return fallback;
     return {
@@ -796,7 +780,6 @@ function loadMiliVersions() {
 
 function saveMiliVersions(v) {
   try {
-    if (!mioclip.storage || typeof mioclip.storage.set !== "function") return;
     mioclip.storage.set(MILI_VERSIONS_KEY, {
       cliTag: typeof v.cliTag === "string" ? v.cliTag : "",
       yomiVersion: typeof v.yomiVersion === "string" ? v.yomiVersion : "",
@@ -832,7 +815,7 @@ function pitchToMiliSemitones(pitchStr) {
 }
 
 function pruneOldMiliWavs(cacheDir) {
-  if (!cacheDir || !mioclip.fs || typeof mioclip.fs.readDir !== "function") return;
+  if (!cacheDir) return;
   try {
     var items = mioclip.fs.readDir(cacheDir) || [];
     var wavs = [];
@@ -911,7 +894,7 @@ function synthesizeMili(text, prefs, includeBase64) {
     bytes: bytes,
     wavPath: wavPath
   };
-  if (includeBase64 && mioclip.fs && typeof mioclip.fs.readBase64 === "function") {
+  if (includeBase64) {
     out.base64 = mioclip.fs.readBase64(wavPath);
   }
   return out;
@@ -1001,7 +984,7 @@ async function downloadMiliCliArchive(task, taskIdx, totalTasks) {
   );
   mioclip.archive.unzip(zipPath, getMiliRoot(), { overwrite: true });
   try { mioclip.fs.remove(zipPath); } catch (_) {}
-  if (!isWindowsOs() && typeof mioclip.run === "function") {
+  if (!isWindowsOs()) {
     try {
       mioclip.run("chmod", ["+x", getMiliCliPath()], { hideWindow: true, timeout: 5000 });
     } catch (_) {}
@@ -1017,10 +1000,6 @@ async function downloadMiliCliArchive(task, taskIdx, totalTasks) {
 }
 
 async function handleDownloadMiliModels(prefs) {
-  if (!mioclip.download) {
-    mioclip.toast(tr("需要 MioClip 0.7.0+ 支持模型下载", "Requires MioClip 0.7.0+ for model download"), "error");
-    return;
-  }
   var modelsDir = getMiliModelsDir();
   if (!modelsDir) {
     mioclip.toast(tr("无法定位扩展数据目录", "Missing extension dataDir"), "error");
@@ -1030,13 +1009,6 @@ async function handleDownloadMiliModels(prefs) {
   var versions = loadMiliVersions();
   var tasks = [];
   if (!isMiliCliUpToDate(versions)) {
-    if (!mioclip.archive || typeof mioclip.archive.unzip !== "function") {
-      mioclip.toast(
-        tr("需要 MioClip 0.7.0+ 支持解压运行时", "Requires MioClip 0.7.0+ with archive.unzip"),
-        "error"
-      );
-      return;
-    }
     var asset = getMiliCliAssetName();
     tasks.push({
       kind: "cli",
@@ -1106,7 +1078,7 @@ async function handleDownloadMiliModels(prefs) {
 
 function handleDeleteMiliModels(prefs) {
   var modelsDir = getMiliModelsDir();
-  if (!modelsDir || !mioclip.fs || typeof mioclip.fs.remove !== "function") return;
+  if (!modelsDir) return;
   var removed = 0;
   var targets = [MILI_YOMI_FILE];
   for (var i = 0; i < MILI_VOICES.length; i++) targets.push(MILI_VOICES[i].file);

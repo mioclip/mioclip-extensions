@@ -411,12 +411,7 @@ function splitNonProtectedSmart(segment) {
 function segmentGapSmart(gap) {
   if (!gap || !gap.trim()) return [];
   const hasNonAscii = /[^\x00-\x7f]/.test(gap);
-  if (
-    hasNonAscii &&
-    typeof mioclip !== "undefined" &&
-    mioclip.text &&
-    typeof mioclip.text.segment === "function"
-  ) {
+  if (hasNonAscii) {
     try {
       const raw = mioclip.text.segment(gap, {
         granularity: "word",
@@ -479,16 +474,10 @@ function tokenizeLineChar(line) {
   let m;
   const pushChars = (seg) => {
     let chars = null;
-    if (
-      typeof mioclip !== "undefined" &&
-      mioclip.text &&
-      typeof mioclip.text.segment === "function"
-    ) {
-      try {
-        const res = mioclip.text.segment(seg, { granularity: "grapheme" });
-        if (Array.isArray(res) && res.length > 0) chars = res;
-      } catch (_e) {}
-    }
+    try {
+      const res = mioclip.text.segment(seg, { granularity: "grapheme" });
+      if (Array.isArray(res) && res.length > 0) chars = res;
+    } catch (_e) {}
     if (!chars) chars = Array.from(seg);
     for (let i = 0; i < chars.length; i++) {
       const ch = String(chars[i] || "").trim();
@@ -568,23 +557,17 @@ function tokenizeText(text, mode) {
     for (let i = 0; i < lines.length; i++) {
       const cleanLine = lines[i].trim();
       if (!cleanLine) continue;
-      if (
-        typeof mioclip !== "undefined" &&
-        mioclip.text &&
-        typeof mioclip.text.segment === "function"
-      ) {
-        try {
-          const nativeParts = mioclip.text.segment(cleanLine, { granularity: "sentence" });
-          if (Array.isArray(nativeParts) && nativeParts.length > 0) {
-            for (let j = 0; j < nativeParts.length; j++) {
-              const s = String(nativeParts[j] || "").trim();
-              if (s) push(s, i);
-            }
-            continue;
+      try {
+        const nativeParts = mioclip.text.segment(cleanLine, { granularity: "sentence" });
+        if (Array.isArray(nativeParts) && nativeParts.length > 0) {
+          for (let j = 0; j < nativeParts.length; j++) {
+            const s = String(nativeParts[j] || "").trim();
+            if (s) push(s, i);
           }
-        } catch (_e) {
-          // fall back to regex sentence split
+          continue;
         }
+      } catch (_e) {
+        // fall back to regex sentence split
       }
       // Split on CJK sentence terminators or ASCII terminators followed by space/EOL (keeps URLs & decimals intact).
       const parts = cleanLine.split(/(?<=[。！？；])|(?<=[.!?;])(?=\s|$)/);
@@ -717,16 +700,10 @@ function explodeTokenText(tokenStr) {
   }
   const camelParts = s.match(/[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[0-9]+|[^\x00-\x7f]+/g);
   if (camelParts && camelParts.length > 1) return camelParts;
-  if (
-    typeof mioclip !== "undefined" &&
-    mioclip.text &&
-    typeof mioclip.text.segment === "function"
-  ) {
-    try {
-      const gs = mioclip.text.segment(s, { granularity: "grapheme" });
-      if (Array.isArray(gs) && gs.length > 1) return gs;
-    } catch (_e) {}
-  }
+  try {
+    const gs = mioclip.text.segment(s, { granularity: "grapheme" });
+    if (Array.isArray(gs) && gs.length > 1) return gs;
+  } catch (_e) {}
   const chars = Array.from(s);
   if (chars.length > 1) return chars;
   return null;
@@ -1717,10 +1694,7 @@ module.exports = {
     if (action === "revealPath") {
       const val = payload.value != null ? String(payload.value) : "";
       if (val) {
-        const ok =
-          typeof mioclip.openPath === "function"
-            ? mioclip.openPath(val, { reveal: true })
-            : false;
+        const ok = mioclip.openPath(val, { reveal: true });
         if (!ok) {
           mioclip.toast(tr("路径不存在或无法定位", "Path not found or cannot be revealed"));
         }
@@ -2211,9 +2185,7 @@ module.exports = {
     if (action === "openActions") {
       const text = readEditorText(ev).trim();
       if (!text) return;
-      if (typeof mioclip.triggerActions === "function") {
-        mioclip.triggerActions(text);
-      }
+      mioclip.triggerActions(text);
       return;
     }
 

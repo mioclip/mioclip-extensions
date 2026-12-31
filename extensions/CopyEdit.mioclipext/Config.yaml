@@ -2,7 +2,7 @@ name:
   zh-CN: 复制并编辑
   en: Copy & Edit
 identifier: com.mioclip.extension.copy-edit
-version: "1.0.1"
+version: "1.0.2"
 mioclip version: "0.7.0"
 icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h6"/><path d="M14 6h6"/><path d="M4 11h4"/><path d="M12 11h4"/><path d="M4 17l1.5 1.5L13 11"/><path d="M14.5 15.5l4-4 2 2-4 4-3 1 1-3z"/></svg>'
 positionMode: cursor

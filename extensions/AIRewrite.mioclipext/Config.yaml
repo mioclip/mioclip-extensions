@@ -2,13 +2,15 @@ name:
   en: AI Rewrite & Agents
   zh-CN: AI 改写与智能体
 identifier: com.mioclip.extension.ai-rewrite
-version: "2.1.0"
+version: "2.1.1"
 mioclip version: "0.8.0"
 icon: "iconify:lucide:wand-sparkles"
 author:
   name: duanfu456
   url: https://github.com/duanfu456
 settingsUI: true
+provides:
+  - ai.ask
 entitlements:
   - network
 module: main.js
