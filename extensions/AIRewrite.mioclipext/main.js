@@ -595,7 +595,9 @@ function normalizeAgent(raw) {
   var id = String(raw.id || "").trim();
   if (!id || !/^[a-zA-Z0-9_-]{1,36}$/.test(id)) return null;
   var outMode = String(raw.outputMode || "").trim();
-  if (outMode !== "preview" && outMode !== "copy" && outMode !== "paste") outMode = "";
+  if (outMode !== "preview" && outMode !== "diff" && outMode !== "copy" && outMode !== "paste") {
+    outMode = "";
+  }
   var tempStr = raw.temperature === undefined || raw.temperature === null ? "" : String(raw.temperature).trim();
   if (tempStr !== "") {
     var tn = Number(tempStr);
@@ -679,7 +681,12 @@ function loadPrefs() {
   }
 
   var defaultOutputMode = String(src.defaultOutputMode || "preview");
-  if (defaultOutputMode !== "preview" && defaultOutputMode !== "copy" && defaultOutputMode !== "paste") {
+  if (
+    defaultOutputMode !== "preview" &&
+    defaultOutputMode !== "diff" &&
+    defaultOutputMode !== "copy" &&
+    defaultOutputMode !== "paste"
+  ) {
     defaultOutputMode = "preview";
   }
   var buttonStyle = String(src.buttonStyle || "icon");
@@ -1160,6 +1167,15 @@ async function runAgent(agentId, rawText) {
         acc += parsed.delta;
         if (outputMode === "preview") {
           mioclip.showText(acc, { preview: true });
+        } else if (outputMode === "diff") {
+          if (typeof mioclip.showDiff === "function") {
+            mioclip.showDiff(text, acc, {
+              mode: "inline",
+              title: agent.name
+            });
+          } else {
+            mioclip.showText(acc, { preview: true });
+          }
         }
       }
     } catch (_) {}
@@ -1226,6 +1242,15 @@ async function runAgent(agentId, rawText) {
   } else if (outputMode === "copy") {
     mioclip.copyText(out);
     mioclip.showSuccess(tr("已复制到剪贴板", "Copied to clipboard"));
+  } else if (outputMode === "diff") {
+    if (typeof mioclip.showDiff === "function") {
+      mioclip.showDiff(text, out, {
+        mode: "inline",
+        title: agent.name
+      });
+    } else {
+      mioclip.showText(out, { preview: true });
+    }
   } else {
     mioclip.showText(out, { preview: true });
   }
@@ -1241,6 +1266,7 @@ function getOutputModeOptions(includeInherit) {
   }
   opts.push(
     { value: "preview", label: tr("气泡预览（可点击粘贴）", "Preview Bubble") },
+    { value: "diff", label: tr("Diff 对比预览", "Diff Preview") },
     { value: "copy", label: tr("复制到剪贴板", "Copy to Clipboard") },
     { value: "paste", label: tr("直接粘贴替换", "Paste & Replace") }
   );
@@ -1358,7 +1384,11 @@ function buildSettingsDoc(activeTab, activeGroupFilter) {
       tagParts.push(
         ag.outputMode === "paste"
           ? tr("粘贴", "Paste")
-          : (ag.outputMode === "copy" ? tr("复制", "Copy") : tr("预览", "Preview"))
+          : ag.outputMode === "copy"
+            ? tr("复制", "Copy")
+            : ag.outputMode === "diff"
+              ? tr("Diff 对比", "Diff")
+              : tr("预览", "Preview")
       );
     }
     if (ag.displayMode) {
@@ -2738,7 +2768,9 @@ exports.onSettingsAction = async function (ev) {
       return;
     }
     if (aProv && !findProvider(prefs, aProv)) aProv = "";
-    if (aOut !== "preview" && aOut !== "copy" && aOut !== "paste") aOut = "";
+    if (aOut !== "preview" && aOut !== "diff" && aOut !== "copy" && aOut !== "paste") {
+      aOut = "";
+    }
 
     var record = normalizeAgent({
       id: editAid || nextId("ag_", prefs.agents),
@@ -2948,7 +2980,12 @@ exports.onSettingsAction = async function (ev) {
     if (vals.cfg_button_style === "icon" || vals.cfg_button_style === "labeled" || vals.cfg_button_style === "text") {
       prefs.buttonStyle = vals.cfg_button_style;
     }
-    if (vals.cfg_default_output === "preview" || vals.cfg_default_output === "copy" || vals.cfg_default_output === "paste") {
+    if (
+      vals.cfg_default_output === "preview" ||
+      vals.cfg_default_output === "diff" ||
+      vals.cfg_default_output === "copy" ||
+      vals.cfg_default_output === "paste"
+    ) {
       prefs.defaultOutputMode = vals.cfg_default_output;
     }
     savePrefs(prefs);
