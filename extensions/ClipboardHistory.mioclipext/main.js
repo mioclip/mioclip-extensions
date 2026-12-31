@@ -183,7 +183,8 @@ function loadClipPrefs(options) {
           : "1password,bitwarden,keepass,keepassxc";
 
   const ocrExtId = raw && typeof raw.ocrExtId === "string" ? raw.ocrExtId.trim() : "";
-  const prefs = { maxItems, saveImages, ignoredApps, ocrExtId };
+  const moveToTopOnPaste = raw && typeof raw.moveToTopOnPaste === "boolean" ? raw.moveToTopOnPaste : false;
+  const prefs = { maxItems, saveImages, moveToTopOnPaste, ignoredApps, ocrExtId };
 
   if (!raw && hasAnyLegacy) {
     saveClipPrefs(prefs);
@@ -195,6 +196,7 @@ function saveClipPrefs(prefs) {
   mioclip.storage.sync.set(CLIP_PREFS_KEY, {
     maxItems: Number(prefs.maxItems) || 100,
     saveImages: prefs.saveImages !== false,
+    moveToTopOnPaste: prefs.moveToTopOnPaste === true,
     ignoredApps: String(prefs.ignoredApps || ""),
     ocrExtId: String(prefs.ocrExtId || "").trim()
   });
@@ -256,6 +258,13 @@ function buildClipSettingsDoc(options) {
         id: "setSaveImages",
         label: tr("保存复制的图片", "Save copied images"),
         checked: prefs.saveImages,
+        on: { change: { action: "saveSettings" } }
+      },
+      {
+        type: "toggle",
+        id: "setMoveToTopOnPaste",
+        label: tr("粘贴或复制后将条目移至顶部", "Move item to top after paste or copy"),
+        checked: prefs.moveToTopOnPaste,
         on: { change: { action: "saveSettings" } }
       },
       {
@@ -2699,7 +2708,14 @@ function touchItem(items, id) {
   return items;
 }
 
-function runPaste({ items, tab, category, query, selectedIdx, payloadId, winPinned, plain }) {
+function findVisibleItemIndex(items, tab, category, query, id, fallbackIdx) {
+  const visible = filterItems(items, tab, category, query);
+  const idx = visible.findIndex((it) => it && it.id === id);
+  if (idx >= 0) return idx;
+  return Math.min(Math.max(0, Number(fallbackIdx) || 0), Math.max(0, visible.length - 1));
+}
+
+function runPaste({ items, options, tab, category, query, selectedIdx, payloadId, winPinned, plain }) {
   let target = payloadId ? items.find((x) => x.id === payloadId) : null;
   if (!target) {
     const visible = filterItems(items, tab, category, query);
@@ -2714,13 +2730,17 @@ function runPaste({ items, tab, category, query, selectedIdx, payloadId, winPinn
       : copyItemToClipboard(target);
   if (!wrote) return;
 
-  const updated = touchItem(items, target.id);
-  saveItems(updated);
+  const moveToTop = loadClipPrefs(options).moveToTopOnPaste === true;
+  const updated = moveToTop ? touchItem(items, target.id) : items;
+  if (moveToTop) {
+    saveItems(updated);
+  }
   if (!winPinned) mioclip.closeUI();
   const pasted = mioclip.paste();
   const okLabel = plain && target.kind === "text" ? tr("已无格式粘贴", "Pasted plain text") : tr("已粘贴", "Pasted");
   if (winPinned) {
-    patchMainView(tab, category, query, 0, updated, false);
+    const keepIdx = findVisibleItemIndex(updated, tab, category, query, target.id, selectedIdx);
+    patchMainView(tab, category, query, keepIdx, updated, false);
     mioclip.toast(pasted ? okLabel : tr(`已复制，请按 ${pasteShortcutLabel()} 粘贴`, `Copied; press ${pasteShortcutLabel()} to paste`));
   } else if (!pasted) {
     mioclip.toast(tr(`已复制，请按 ${pasteShortcutLabel()} 粘贴`, `Copied; press ${pasteShortcutLabel()} to paste`));
@@ -2858,12 +2878,16 @@ const CLIP_ACTIONS = {
     patchMainView(tab, category, query, 0, kept, false, true);
     mioclip.toast(isEn() ? `Cleared ${removed.length}` : `已清空 ${removed.length} 条`);
   },
-  copy({ items, tab, category, query, selectedIdx, payloadId }) {
+  copy({ items, options, tab, category, query, selectedIdx, payloadId }) {
     const it = items.find((x) => x.id === payloadId);
     if (copyItemToClipboard(it)) {
-      const updated = touchItem(items, payloadId);
-      saveItems(updated);
-      patchMainView(tab, category, query, selectedIdx, updated, false);
+      const moveToTop = loadClipPrefs(options).moveToTopOnPaste === true;
+      const updated = moveToTop ? touchItem(items, payloadId) : items;
+      if (moveToTop) {
+        saveItems(updated);
+      }
+      const keepIdx = findVisibleItemIndex(updated, tab, category, query, payloadId, selectedIdx);
+      patchMainView(tab, category, query, keepIdx, updated, false);
       mioclip.toast(tr("已复制", "Copied"));
     }
   },
@@ -4224,6 +4248,10 @@ module.exports = {
     saveClipPrefs({
       maxItems: values.setMaxItems != null ? Number(values.setMaxItems) : prev.maxItems,
       saveImages: typeof values.setSaveImages === "boolean" ? values.setSaveImages : prev.saveImages,
+      moveToTopOnPaste:
+        typeof values.setMoveToTopOnPaste === "boolean"
+          ? values.setMoveToTopOnPaste
+          : prev.moveToTopOnPaste,
       ignoredApps: values.setIgnoredApps != null ? String(values.setIgnoredApps) : prev.ignoredApps,
       ocrExtId: values.setOcrExt != null ? String(values.setOcrExt) : prev.ocrExtId
     });
