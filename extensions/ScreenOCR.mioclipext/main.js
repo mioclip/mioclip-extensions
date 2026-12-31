@@ -377,8 +377,45 @@ async function shutdownOcrDaemon() {
         timeout: 1000,
         headers: { "X-Mioclip-Token": info.token }
       });
-      mioclip.sleep(80);
     } catch (_) {}
+    for (let i = 0; i < 5; i++) {
+      mioclip.sleep(100);
+      const alive = await probeOcrDaemon(info, 150);
+      if (!alive) break;
+    }
+  }
+  if (isWindows()) {
+    if (info && info.pid > 0) {
+      try {
+        mioclip.run("taskkill", ["/F", "/PID", String(info.pid)], {
+          hideWindow: true,
+          timeout: 3000
+        });
+      } catch (_) {}
+    }
+    try {
+      mioclip.run("taskkill", ["/F", "/IM", "mioclip-ocr-cli.exe"], {
+        hideWindow: true,
+        timeout: 3000
+      });
+    } catch (_) {}
+    mioclip.sleep(150);
+  } else {
+    if (info && info.pid > 0) {
+      try {
+        mioclip.run("kill", ["-9", String(info.pid)], {
+          hideWindow: true,
+          timeout: 2000
+        });
+      } catch (_) {}
+    }
+    try {
+      mioclip.run("pkill", ["-9", "-x", "mioclip-ocr-cli"], {
+        hideWindow: true,
+        timeout: 2000
+      });
+    } catch (_) {}
+    mioclip.sleep(100);
   }
   removeOcrDaemonPortFile();
 }
